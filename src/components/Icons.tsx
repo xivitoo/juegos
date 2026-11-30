@@ -20,7 +20,7 @@ export const BrandLogo: React.FC<{ className?: string }> = ({ className = 'h-11 
   >
     <img
       src="./assets/aistudio/Gemini_Generated_Image_8g05qu8g05qu8g05_08895fc2.jpg"
-      alt="XIVIOT"
+      alt="Juegos by XivIoT"
       referrerPolicy="no-referrer"
       className="h-full w-full object-cover grayscale"
     />

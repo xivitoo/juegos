@@ -361,8 +361,8 @@ export const WordleGame: React.FC<WordleGameProps> = ({
       .join('\n');
     const header =
       mode === 'daily'
-        ? `XIVIOT Wordle ${today} (${length} letras) ${status === 'won' ? guesses.length : 'X'}/6`
-        : `XIVIOT Wordle Ilimitado (${length} letras) ${status === 'won' ? guesses.length : 'X'}/6`;
+        ? `Juegos by XivIoT · Wordle ${today} (${length} letras) ${status === 'won' ? guesses.length : 'X'}/6`
+        : `Juegos by XivIoT · Wordle Ilimitado (${length} letras) ${status === 'won' ? guesses.length : 'X'}/6`;
     return `${header}\n\n${gridText}\n\nJuega aquí: ${playUrl}`;
   }, [status, length, today, guesses, target, mode]);
 

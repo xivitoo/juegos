@@ -29,7 +29,7 @@ export function buildRecordsShareText(stats: SuiteStats, chips: number): string 
   const wordleMaxStreak = Math.max(...Object.values(stats.wordle).map((s) => s.maxStreak), 0);
 
   const lines = [
-    'Mis récords en XIVIOT Juegos Offline:',
+    'Mis récords en Juegos by XivIoT:',
     `- Wordle (4–8): ${wordleWon}/${wordlePlayed} ganadas (racha máx: ${wordleMaxStreak})`,
     `- Palabras Encadenadas: IA ${stats.wordChain.bestStreakAI} · Supervivencia ${stats.wordChain.bestStreakSurvival}`,
     `- Mastermind: ${stats.mastermind.won}/${stats.mastermind.played} (mín: ${stats.mastermind.bestAttempts ?? '—'} intentos)`,

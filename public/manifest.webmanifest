@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "XIVIOT · Juegos Clásicos Offline",
-  "short_name": "XIVIOT",
+  "name": "Juegos by XivIoT",
+  "short_name": "Juegos",
   "description": "Suite web progresiva 100 % offline de 8 juegos clásicos y de ingenio en español con diseño monocromo.",
   "start_url": "./",
   "scope": "./",

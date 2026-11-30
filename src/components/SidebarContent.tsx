@@ -259,7 +259,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         <div className="px-5 py-4 border-t border-neutral-100 dark:border-neutral-800 space-y-3">
           <a
             href={buildWhatsAppHref(
-              `Reto diario de Wordle · ${today}\n¿Adivinas la palabra española de hoy?\nJuega aquí: ${getPublicAppUrl('#wordle')}`
+              `Juegos by XivIoT · Reto diario de Wordle (${today})\n¿Adivinas la palabra española de hoy?\nJuega aquí: ${getPublicAppUrl('#wordle')}`
             )}
             target="_blank"
             rel="noopener noreferrer"
