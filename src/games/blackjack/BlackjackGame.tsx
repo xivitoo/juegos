@@ -1,0 +1,559 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { soundService } from '../../services/soundService';
+import { storageService, SuiteStats } from '../../services/storageService';
+
+type Suit = 'spades' | 'hearts' | 'diamonds' | 'clubs';
+type Rank = 'A' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K';
+
+interface Card {
+  suit: Suit;
+  rank: Rank;
+}
+
+interface PlayerHand {
+  cards: Card[];
+  bet: number;
+  stood: boolean;
+  doubled: boolean;
+  busted: boolean;
+  isBlackjack: boolean;
+  outcome?: string;
+}
+
+interface BlackjackGameProps {
+  chips: number;
+  onChipsChange: (chips: number) => void;
+  restartNonce: number;
+  stats: SuiteStats;
+  onStatsChange: (stats: SuiteStats) => void;
+  onMetaChange: (meta: string) => void;
+}
+
+const SUITS: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs'];
+const RANKS: Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const BET_OPTIONS = [10, 25, 50, 100, 250];
+
+function createShuffledDeck(): Card[] {
+  const deck: Card[] = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      deck.push({ suit, rank });
+    }
+  }
+  // Fisher-Yates
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function cardValue(rank: Rank): number {
+  if (rank === 'A') return 11;
+  if (['K', 'Q', 'J'].includes(rank)) return 10;
+  return parseInt(rank, 10);
+}
+
+function evaluateHand(cards: Card[]): { total: number; isSoft: boolean; isBust: boolean; isBlackjack: boolean } {
+  let total = 0;
+  let aces = 0;
+  for (const c of cards) {
+    if (c.rank === 'A') aces++;
+    total += cardValue(c.rank);
+  }
+  while (total > 21 && aces > 0) {
+    total -= 10;
+    aces--;
+  }
+  return {
+    total,
+    isSoft: aces > 0 && total <= 21,
+    isBust: total > 21,
+    isBlackjack: cards.length === 2 && total === 21,
+  };
+}
+
+const SuitIcon: React.FC<{ suit: Suit; className?: string }> = ({ suit, className = 'w-4 h-4' }) => {
+  switch (suit) {
+    case 'spades':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor">
+          <path d="M12 2C9 7 4 10 4 14.5C4 17 6 19 8.5 19C10 19 11 18.2 11.5 17.5C11.3 19.5 10.5 21 9 22H15C13.5 21 12.7 19.5 12.5 17.5C13 18.2 14 19 15.5 19C18 19 20 17 20 14.5C20 10 15 7 12 2Z" />
+        </svg>
+      );
+    case 'clubs':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor">
+          <path d="M12 3A3.5 3.5 0 0 0 8.5 6.5C8.5 7.5 9 8.4 9.7 9A3.5 3.5 0 0 0 4 12A3.5 3.5 0 0 0 7.5 15.5C9 15.5 10.2 14.6 10.8 13.4C10.5 16.5 9.8 19.5 8.5 21H15.5C14.2 19.5 13.5 16.5 13.2 13.4C13.8 14.6 15 15.5 16.5 15.5A3.5 3.5 0 0 0 20 12A3.5 3.5 0 0 0 14.3 9C15 8.4 15.5 7.5 15.5 6.5A3.5 3.5 0 0 0 12 3Z" />
+        </svg>
+      );
+    case 'hearts':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2">
+          <path d="M12 20.5S4 15.2 4 9.5A4.5 4.5 0 0 1 12 6.8A4.5 4.5 0 0 1 20 9.5C20 15.2 12 20.5 12 20.5Z" />
+        </svg>
+      );
+    case 'diamonds':
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.2">
+          <polygon points="12,3 20,12 12,21 4,12" />
+        </svg>
+      );
+  }
+};
+
+const PlayingCardView: React.FC<{ card?: Card; hidden?: boolean }> = ({ card, hidden }) => {
+  if (hidden || !card) {
+    return (
+      <div className="w-16 h-24 sm:w-20 sm:h-28 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm">
+        <div className="w-11 h-18 sm:w-14 sm:h-22 rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
+      </div>
+    );
+  }
+  const isOutlined = card.suit === 'hearts' || card.suit === 'diamonds';
+  return (
+    <div
+      className={`w-16 h-24 sm:w-20 sm:h-28 rounded-xl bg-white dark:bg-[#1c1c1c] border border-neutral-300 dark:border-neutral-700 shadow-sm p-1.5 sm:p-2 flex flex-col justify-between select-none ${
+        isOutlined ? 'text-neutral-600 dark:text-neutral-300' : 'text-neutral-950 dark:text-white'
+      }`}
+    >
+      <div className="flex items-center justify-between leading-none">
+        <span className="font-mono-tabular text-xs sm:text-sm font-bold">{card.rank}</span>
+        <SuitIcon suit={card.suit} className="w-3.5 h-3.5" />
+      </div>
+      <div className="flex items-center justify-center">
+        <SuitIcon suit={card.suit} className="w-7 h-7 sm:w-8 sm:h-8" />
+      </div>
+      <div className="flex items-center justify-between leading-none rotate-180">
+        <span className="font-mono-tabular text-xs sm:text-sm font-bold">{card.rank}</span>
+        <SuitIcon suit={card.suit} className="w-3.5 h-3.5" />
+      </div>
+    </div>
+  );
+};
+
+export const BlackjackGame: React.FC<BlackjackGameProps> = ({
+  chips,
+  onChipsChange,
+  restartNonce,
+  stats,
+  onStatsChange,
+  onMetaChange,
+}) => {
+  const [deck, setDeck] = useState<Card[]>(() => createShuffledDeck());
+  const [bet, setBet] = useState(25);
+  const [phase, setPhase] = useState<'betting' | 'playing' | 'settled'>('betting');
+  const [dealerCards, setDealerCards] = useState<Card[]>([]);
+  const [hands, setHands] = useState<PlayerHand[]>([]);
+  const [activeHandIdx, setActiveHandIdx] = useState(0);
+
+  useEffect(() => {
+    onMetaChange(`${chips.toLocaleString('es-ES')} fichas · Apuesta ${bet}`);
+  }, [chips, bet, onMetaChange]);
+
+  const resetTable = useCallback(() => {
+    setPhase('betting');
+    setDealerCards([]);
+    setHands([]);
+    setActiveHandIdx(0);
+  }, []);
+
+  useEffect(() => {
+    if (restartNonce > 0) resetTable();
+  }, [restartNonce, resetTable]);
+
+  const drawCard = (currentDeck: Card[]): [Card, Card[]] => {
+    const working = currentDeck.length < 15 ? createShuffledDeck() : [...currentDeck];
+    const card = working.pop()!;
+    return [card, working];
+  };
+
+  const settleRound = useCallback(
+    (finalHands: PlayerHand[], currentDealer: Card[], workingDeck: Card[], baseChips: number) => {
+      let dCards = [...currentDealer];
+      let dDeck = [...workingDeck];
+      const allPlayerBust = finalHands.every((h) => evaluateHand(h.cards).isBust);
+
+      if (!allPlayerBust) {
+        while (evaluateHand(dCards).total < 17) {
+          const [nextCard, nextDeck] = drawCard(dDeck);
+          dCards.push(nextCard);
+          dDeck = nextDeck;
+        }
+      }
+
+      const dEval = evaluateHand(dCards);
+      let returnedChips = 0;
+      let wonCount = 0;
+      let bjCount = 0;
+
+      const settledHands = finalHands.map((h) => {
+        const pEval = evaluateHand(h.cards);
+        let outcome = '';
+        if (pEval.isBust) {
+          outcome = 'Te pasaste';
+        } else if (h.isBlackjack && !dEval.isBlackjack) {
+          outcome = 'Blackjack (3:2)';
+          returnedChips += Math.floor(h.bet * 2.5);
+          wonCount++;
+          bjCount++;
+        } else if (dEval.isBlackjack && !h.isBlackjack) {
+          outcome = 'Banca tiene Blackjack';
+        } else if (dEval.isBust) {
+          outcome = 'Ganas (Banca se pasó)';
+          returnedChips += h.bet * 2;
+          wonCount++;
+        } else if (pEval.total > dEval.total) {
+          outcome = 'Ganas';
+          returnedChips += h.bet * 2;
+          wonCount++;
+        } else if (pEval.total === dEval.total) {
+          outcome = 'Empate';
+          returnedChips += h.bet;
+        } else {
+          outcome = 'Gana la banca';
+        }
+        return { ...h, outcome };
+      });
+
+      const finalBank = baseChips + returnedChips;
+      onChipsChange(finalBank);
+      setDeck(dDeck);
+      setDealerCards(dCards);
+      setHands(settledHands);
+      setPhase('settled');
+
+      if (wonCount > 0) soundService.win();
+      else if (returnedChips === 0) soundService.error();
+      else soundService.step();
+
+      const updated = storageService.updateStats((prev) => ({
+        ...prev,
+        blackjack: {
+          handsPlayed: prev.blackjack.handsPlayed + settledHands.length,
+          handsWon: prev.blackjack.handsWon + wonCount,
+          blackjacks: prev.blackjack.blackjacks + bjCount,
+          bestBank: Math.max(prev.blackjack.bestBank, finalBank),
+        },
+      }));
+      onStatsChange(updated);
+    },
+    [onChipsChange, onStatsChange]
+  );
+
+  const deal = () => {
+    if (chips < bet) {
+      soundService.error();
+      return;
+    }
+    soundService.tap();
+    const afterBetChips = chips - bet;
+    onChipsChange(afterBetChips);
+
+    let working = deck.length < 15 ? createShuffledDeck() : [...deck];
+    const p1 = working.pop()!;
+    const d1 = working.pop()!;
+    const p2 = working.pop()!;
+    const d2 = working.pop()!;
+
+    const pCards = [p1, p2];
+    const dCards = [d1, d2];
+    const pEval = evaluateHand(pCards);
+    const dEval = evaluateHand(dCards);
+
+    const initHand: PlayerHand = {
+      cards: pCards,
+      bet,
+      stood: false,
+      doubled: false,
+      busted: false,
+      isBlackjack: pEval.isBlackjack,
+    };
+
+    if (pEval.isBlackjack || dEval.isBlackjack) {
+      settleRound([initHand], dCards, working, afterBetChips);
+    } else {
+      setDeck(working);
+      setDealerCards(dCards);
+      setHands([initHand]);
+      setActiveHandIdx(0);
+      setPhase('playing');
+    }
+  };
+
+  const advanceOrSettle = (updatedHands: PlayerHand[], workingDeck: Card[], currentChips: number) => {
+    if (activeHandIdx + 1 < updatedHands.length) {
+      setDeck(workingDeck);
+      setHands(updatedHands);
+      setActiveHandIdx(activeHandIdx + 1);
+    } else {
+      settleRound(updatedHands, dealerCards, workingDeck, currentChips);
+    }
+  };
+
+  const hit = () => {
+    if (phase !== 'playing') return;
+    soundService.tap();
+    const [card, nextDeck] = drawCard(deck);
+    const nextHands = hands.map((h, i) => {
+      if (i !== activeHandIdx) return h;
+      const cards = [...h.cards, card];
+      const ev = evaluateHand(cards);
+      return { ...h, cards, busted: ev.isBust, stood: ev.total === 21 };
+    });
+
+    const cur = nextHands[activeHandIdx];
+    if (cur.busted || cur.stood) {
+      advanceOrSettle(nextHands, nextDeck, chips);
+    } else {
+      setDeck(nextDeck);
+      setHands(nextHands);
+    }
+  };
+
+  const stand = () => {
+    if (phase !== 'playing') return;
+    soundService.step();
+    const nextHands = hands.map((h, i) => (i === activeHandIdx ? { ...h, stood: true } : h));
+    advanceOrSettle(nextHands, deck, chips);
+  };
+
+  const doubleDown = () => {
+    const cur = hands[activeHandIdx];
+    if (phase !== 'playing' || !cur || cur.cards.length !== 2 || chips < cur.bet) return;
+    soundService.tap();
+    const afterDoubleChips = chips - cur.bet;
+    onChipsChange(afterDoubleChips);
+
+    const [card, nextDeck] = drawCard(deck);
+    const nextHands = hands.map((h, i) => {
+      if (i !== activeHandIdx) return h;
+      const cards = [...h.cards, card];
+      const ev = evaluateHand(cards);
+      return { ...h, cards, bet: h.bet * 2, doubled: true, stood: true, busted: ev.isBust };
+    });
+
+    advanceOrSettle(nextHands, nextDeck, afterDoubleChips);
+  };
+
+  const split = () => {
+    const cur = hands[activeHandIdx];
+    if (
+      phase !== 'playing' ||
+      hands.length > 1 ||
+      !cur ||
+      cur.cards.length !== 2 ||
+      chips < cur.bet ||
+      cardValue(cur.cards[0].rank) !== cardValue(cur.cards[1].rank)
+    ) {
+      return;
+    }
+    soundService.tap();
+    const afterSplitChips = chips - cur.bet;
+    onChipsChange(afterSplitChips);
+
+    let working = deck.length < 15 ? createShuffledDeck() : [...deck];
+    const c1 = working.pop()!;
+    const c2 = working.pop()!;
+
+    const h1: PlayerHand = {
+      cards: [cur.cards[0], c1],
+      bet: cur.bet,
+      stood: false,
+      doubled: false,
+      busted: false,
+      isBlackjack: false,
+    };
+    const h2: PlayerHand = {
+      cards: [cur.cards[1], c2],
+      bet: cur.bet,
+      stood: false,
+      doubled: false,
+      busted: false,
+      isBlackjack: false,
+    };
+
+    setDeck(working);
+    setHands([h1, h2]);
+    setActiveHandIdx(0);
+  };
+
+  const activeHand = hands[activeHandIdx];
+  const canDouble = phase === 'playing' && activeHand && activeHand.cards.length === 2 && chips >= activeHand.bet;
+  const canSplit =
+    phase === 'playing' &&
+    hands.length === 1 &&
+    activeHand &&
+    activeHand.cards.length === 2 &&
+    chips >= activeHand.bet &&
+    cardValue(activeHand.cards[0].rank) === cardValue(activeHand.cards[1].rank);
+
+  const dealerVisibleEval =
+    phase === 'playing' && dealerCards.length > 0
+      ? evaluateHand([dealerCards[0]]).total
+      : dealerCards.length > 0
+      ? evaluateHand(dealerCards).total
+      : 0;
+
+  return (
+    <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-2 px-3 sm:px-6">
+      {/* Bank header */}
+      <div className="shrink-0 flex items-center justify-between py-2 border-b border-neutral-200 dark:border-neutral-800">
+        <div>
+          <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Banco de fichas</div>
+          <div className="font-mono-tabular text-xl font-bold text-neutral-950 dark:text-white">
+            {chips.toLocaleString('es-ES')}
+          </div>
+        </div>
+        {chips < 10 && phase !== 'playing' && (
+          <button
+            type="button"
+            onClick={() => {
+              soundService.win();
+              onChipsChange(chips + 500);
+            }}
+            className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+          >
+            Recargar +500 fichas
+          </button>
+        )}
+      </div>
+
+      {/* Table center */}
+      <div className="flex-1 flex flex-col justify-center gap-6 py-2 min-h-0">
+        {/* Dealer */}
+        <div className="flex flex-col items-center gap-2">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+            <span>Banca</span>
+            {dealerCards.length > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white">
+                  {dealerVisibleEval}
+                </span>
+              </>
+            )}
+          </div>
+          <div className="flex items-center justify-center gap-2 min-h-[100px] sm:min-h-[116px]">
+            {dealerCards.length === 0 ? (
+              <div className="text-xs text-neutral-400">Selecciona tu apuesta y reparte</div>
+            ) : (
+              dealerCards.map((c, idx) => (
+                <PlayingCardView key={idx} card={c} hidden={phase === 'playing' && idx === 1} />
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Player hands */}
+        {hands.length > 0 && (
+          <div className="flex flex-wrap items-start justify-center gap-6">
+            {hands.map((hand, hIdx) => {
+              const ev = evaluateHand(hand.cards);
+              const isActive = phase === 'playing' && hIdx === activeHandIdx;
+              return (
+                <div
+                  key={hIdx}
+                  className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-colors ${
+                    isActive
+                      ? 'ring-2 ring-neutral-900 dark:ring-white bg-white/60 dark:bg-[#171717]/60'
+                      : ''
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {hand.cards.map((c, cIdx) => (
+                      <PlayingCardView key={cIdx} card={c} />
+                    ))}
+                  </div>
+                  <div className="text-xs text-neutral-600 dark:text-neutral-300 flex items-center gap-2">
+                    <span>{hands.length > 1 ? `Mano ${hIdx + 1}` : 'Tu mano'}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
+                      {ev.total}
+                      {ev.isSoft && ev.total !== 21 ? ' suave' : ''}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono-tabular">{hand.bet} fichas</span>
+                  </div>
+                  {hand.outcome && (
+                    <div className="text-xs font-bold text-neutral-950 dark:text-white">
+                      {hand.outcome}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Controls */}
+      <div className="shrink-0 space-y-2 pb-1">
+        {phase === 'playing' ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button
+              type="button"
+              onClick={hit}
+              className="min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs sm:text-sm font-semibold active:scale-[0.98]"
+            >
+              Pedir carta
+            </button>
+            <button
+              type="button"
+              onClick={stand}
+              className="min-h-[46px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white active:scale-[0.98]"
+            >
+              Plantarse
+            </button>
+            <button
+              type="button"
+              disabled={!canDouble}
+              onClick={doubleDown}
+              className="min-h-[46px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white disabled:opacity-35 active:scale-[0.98]"
+            >
+              Doblar
+            </button>
+            <button
+              type="button"
+              disabled={!canSplit}
+              onClick={split}
+              className="min-h-[46px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white disabled:opacity-35 active:scale-[0.98]"
+            >
+              Dividir
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <div className="flex items-center justify-center gap-1.5 flex-wrap">
+              {BET_OPTIONS.map((amount) => (
+                <button
+                  key={amount}
+                  type="button"
+                  onClick={() => {
+                    soundService.tap();
+                    setBet(amount);
+                  }}
+                  className={`min-h-[44px] px-3.5 rounded-xl font-mono-tabular text-xs font-semibold border transition-colors ${
+                    bet === amount
+                      ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
+                      : 'bg-white dark:bg-[#171717] border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200'
+                  }`}
+                >
+                  {amount}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={chips < bet}
+              onClick={deal}
+              className="w-full min-h-[48px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 active:scale-[0.98] transition-transform"
+            >
+              {phase === 'settled' ? `Nueva mano (${bet} fichas)` : `Repartir (${bet} fichas)`}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

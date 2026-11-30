@@ -1,0 +1,381 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { soundService } from '../../services/soundService';
+import { storageService, SuiteStats } from '../../services/storageService';
+import { formatSeconds } from '../../components/SidebarContent';
+import { IconFlag, IconRefresh } from '../../components/Icons';
+
+export type MinesDifficulty = 'beginner' | 'intermediate' | 'expert';
+
+interface MinesConfig {
+  cols: number;
+  rows: number;
+  mines: number;
+}
+
+const CONFIGS: Record<MinesDifficulty, MinesConfig> = {
+  beginner: { cols: 9, rows: 9, mines: 10 },
+  intermediate: { cols: 16, rows: 16, mines: 40 },
+  expert: { cols: 30, rows: 16, mines: 99 },
+};
+
+interface Cell {
+  mine: boolean;
+  revealed: boolean;
+  flagged: boolean;
+  adjacent: number;
+}
+
+interface MinesweeperGameProps {
+  difficulty: MinesDifficulty;
+  restartNonce: number;
+  stats: SuiteStats;
+  onStatsChange: (stats: SuiteStats) => void;
+  onMetaChange: (meta: string) => void;
+}
+
+function createEmptyGrid(rows: number, cols: number): Cell[] {
+  return Array.from({ length: rows * cols }, () => ({
+    mine: false,
+    revealed: false,
+    flagged: false,
+    adjacent: 0,
+  }));
+}
+
+function getNeighbors(idx: number, rows: number, cols: number): number[] {
+  const r = Math.floor(idx / cols);
+  const c = idx % cols;
+  const res: number[] = [];
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+        res.push(nr * cols + nc);
+      }
+    }
+  }
+  return res;
+}
+
+function populateMines(grid: Cell[], safeIdx: number, rows: number, cols: number, mines: number): Cell[] {
+  const next = grid.map((c) => ({ ...c }));
+  const forbidden = new Set<number>([safeIdx, ...getNeighbors(safeIdx, rows, cols)]);
+  const pool: number[] = [];
+  for (let i = 0; i < rows * cols; i++) {
+    if (!forbidden.has(i)) pool.push(i);
+  }
+
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  for (let i = 0; i < Math.min(mines, pool.length); i++) {
+    next[pool[i]].mine = true;
+  }
+
+  for (let i = 0; i < rows * cols; i++) {
+    if (!next[i].mine) {
+      next[i].adjacent = getNeighbors(i, rows, cols).filter((n) => next[n].mine).length;
+    }
+  }
+  return next;
+}
+
+export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
+  difficulty,
+  restartNonce,
+  onStatsChange,
+  onMetaChange,
+}) => {
+  const cfg = CONFIGS[difficulty];
+  const [grid, setGrid] = useState<Cell[]>(() => createEmptyGrid(cfg.rows, cfg.cols));
+  const [minesPlaced, setMinesPlaced] = useState(false);
+  const [flagMode, setFlagMode] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [status, setStatus] = useState<'ready' | 'playing' | 'won' | 'lost'>('ready');
+
+  const resetBoard = useCallback(() => {
+    const c = CONFIGS[difficulty];
+    setGrid(createEmptyGrid(c.rows, c.cols));
+    setMinesPlaced(false);
+    setSeconds(0);
+    setStatus('ready');
+  }, [difficulty]);
+
+  useEffect(() => {
+    resetBoard();
+  }, [resetBoard, restartNonce]);
+
+  const flaggedCount = grid.filter((c) => c.flagged).length;
+  const minesLeft = cfg.mines - flaggedCount;
+
+  useEffect(() => {
+    onMetaChange(`${minesLeft} minas · ${formatSeconds(seconds)}`);
+  }, [minesLeft, seconds, onMetaChange]);
+
+  useEffect(() => {
+    if (status !== 'playing') return;
+    const id = window.setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [status]);
+
+  const checkWin = useCallback(
+    (working: Cell[]) => {
+      const nonMinesRevealed = working.filter((c) => !c.mine && c.revealed).length;
+      if (nonMinesRevealed === cfg.rows * cfg.cols - cfg.mines) {
+        const finalGrid = working.map((c) => (c.mine ? { ...c, flagged: true } : c));
+        setGrid(finalGrid);
+        setStatus('won');
+        soundService.win();
+        const updated = storageService.updateStats((prev) => {
+          const m = { ...prev.minesweeper };
+          if (difficulty === 'beginner') {
+            m.wonBeginner += 1;
+            m.bestTimeBeginner =
+              m.bestTimeBeginner === null ? seconds : Math.min(m.bestTimeBeginner, seconds);
+          } else if (difficulty === 'intermediate') {
+            m.wonIntermediate += 1;
+            m.bestTimeIntermediate =
+              m.bestTimeIntermediate === null
+                ? seconds
+                : Math.min(m.bestTimeIntermediate, seconds);
+          } else {
+            m.wonExpert += 1;
+            m.bestTimeExpert =
+              m.bestTimeExpert === null ? seconds : Math.min(m.bestTimeExpert, seconds);
+          }
+          return { ...prev, minesweeper: m };
+        });
+        onStatsChange(updated);
+        return true;
+      }
+      return false;
+    },
+    [cfg.rows, cfg.cols, cfg.mines, difficulty, seconds, onStatsChange]
+  );
+
+  const floodReveal = (working: Cell[], startIdx: number): { hitMine: boolean } => {
+    const queue = [startIdx];
+    const visited = new Set<number>();
+
+    while (queue.length > 0) {
+      const idx = queue.shift()!;
+      if (visited.has(idx)) continue;
+      visited.add(idx);
+
+      const cell = working[idx];
+      if (cell.flagged || cell.revealed) continue;
+      cell.revealed = true;
+
+      if (cell.mine) {
+        return { hitMine: true };
+      }
+      if (cell.adjacent === 0) {
+        for (const n of getNeighbors(idx, cfg.rows, cfg.cols)) {
+          if (!working[n].revealed && !working[n].flagged) {
+            queue.push(n);
+          }
+        }
+      }
+    }
+    return { hitMine: false };
+  };
+
+  const handleCellClick = (idx: number) => {
+    if (status === 'won' || status === 'lost') return;
+
+    if (flagMode && !grid[idx].revealed) {
+      toggleFlag(idx);
+      return;
+    }
+
+    let working = grid.map((c) => ({ ...c }));
+    if (!minesPlaced) {
+      working = populateMines(working, idx, cfg.rows, cfg.cols, cfg.mines);
+      setMinesPlaced(true);
+      setStatus('playing');
+    }
+
+    const cell = working[idx];
+    if (cell.flagged) return;
+
+    // Chording on already revealed numbered cell
+    if (cell.revealed && cell.adjacent > 0) {
+      const neighbors = getNeighbors(idx, cfg.rows, cfg.cols);
+      const flagsAround = neighbors.filter((n) => working[n].flagged).length;
+      if (flagsAround === cell.adjacent) {
+        let hit = false;
+        for (const n of neighbors) {
+          if (!working[n].revealed && !working[n].flagged) {
+            const res = floodReveal(working, n);
+            if (res.hitMine) hit = true;
+          }
+        }
+        if (hit) {
+          working.forEach((c) => {
+            if (c.mine) c.revealed = true;
+          });
+          setGrid(working);
+          setStatus('lost');
+          soundService.error();
+          return;
+        }
+        soundService.step();
+        if (!checkWin(working)) setGrid(working);
+      }
+      return;
+    }
+
+    if (cell.revealed) return;
+
+    const { hitMine } = floodReveal(working, idx);
+    if (hitMine) {
+      working.forEach((c) => {
+        if (c.mine) c.revealed = true;
+      });
+      setGrid(working);
+      setStatus('lost');
+      soundService.error();
+      return;
+    }
+
+    soundService.tap();
+    if (!checkWin(working)) {
+      setGrid(working);
+    }
+  };
+
+  const toggleFlag = (idx: number, e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    if (status === 'won' || status === 'lost' || grid[idx].revealed) return;
+    soundService.tap();
+    setGrid((prev) =>
+      prev.map((c, i) => (i === idx ? { ...c, flagged: !c.flagged } : c))
+    );
+  };
+
+  const cellSizeClass =
+    difficulty === 'beginner'
+      ? 'w-9 h-9 sm:w-11 sm:h-11 text-sm'
+      : difficulty === 'intermediate'
+      ? 'w-7 h-7 sm:w-8 sm:h-8 text-xs'
+      : 'w-7 h-7 text-xs';
+
+  return (
+    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between py-2 px-3 sm:px-6">
+      {/* HUD */}
+      <div className="shrink-0 flex items-center justify-between gap-3 py-2 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center gap-4">
+          <div>
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Minas</div>
+            <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+              {String(minesLeft).padStart(2, '0')}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Tiempo</div>
+            <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+              {formatSeconds(seconds)}
+            </div>
+          </div>
+        </div>
+
+        {/* Prominent Touch Mode Switch */}
+        <div className="flex items-center gap-1 p-1 rounded-2xl bg-neutral-200/80 dark:bg-neutral-800">
+          <button
+            type="button"
+            onClick={() => setFlagMode(false)}
+            className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold transition-colors ${
+              !flagMode
+                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                : 'text-neutral-600 dark:text-neutral-300'
+            }`}
+          >
+            Descubrir
+          </button>
+          <button
+            type="button"
+            onClick={() => setFlagMode(true)}
+            className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+              flagMode
+                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                : 'text-neutral-600 dark:text-neutral-300'
+            }`}
+          >
+            <IconFlag className="w-3.5 h-3.5" />
+            Bandera
+          </button>
+        </div>
+      </div>
+
+      {/* Board */}
+      <div className="flex-1 min-h-0 flex items-center justify-center overflow-auto native-scroll my-2">
+        <div
+          className="inline-grid gap-1 p-2 rounded-2xl bg-neutral-200 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700"
+          style={{ gridTemplateColumns: `repeat(${cfg.cols}, minmax(0, 1fr))` }}
+        >
+          {grid.map((cell, idx) => {
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handleCellClick(idx)}
+                onContextMenu={(e) => toggleFlag(idx, e)}
+                className={`${cellSizeClass} rounded-md font-mono-tabular font-bold flex items-center justify-center select-none transition-colors border ${
+                  cell.revealed
+                    ? cell.mine
+                      ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
+                      : 'bg-neutral-100 text-neutral-900 border-neutral-300 dark:bg-[#171717] dark:text-neutral-100 dark:border-neutral-800'
+                    : cell.flagged
+                    ? 'bg-neutral-800 text-white border-neutral-900 dark:bg-neutral-200 dark:text-neutral-950 dark:border-neutral-300'
+                    : 'bg-white text-transparent border-neutral-400 hover:bg-neutral-50 dark:bg-[#262626] dark:border-neutral-600 dark:hover:bg-neutral-700 shadow-xs'
+                }`}
+              >
+                {cell.revealed ? (
+                  cell.mine ? (
+                    <span className="text-xs font-bold">✕</span>
+                  ) : cell.adjacent > 0 ? (
+                    cell.adjacent
+                  ) : (
+                    ''
+                  )
+                ) : cell.flagged ? (
+                  <IconFlag className="w-3.5 h-3.5" />
+                ) : (
+                  ''
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* End banner */}
+      <div className="shrink-0 pb-1">
+        {(status === 'won' || status === 'lost') && (
+          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-bold text-neutral-950 dark:text-white">
+                {status === 'won' ? '¡Campo despejado!' : 'Mina detonada'}
+              </div>
+              <div className="font-mono-tabular text-xs text-neutral-500 dark:text-neutral-400">
+                Tiempo: {formatSeconds(seconds)}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={resetBoard}
+              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-2"
+            >
+              <IconRefresh className="w-4 h-4" />
+              Reintentar
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

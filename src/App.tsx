@@ -1,0 +1,592 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { GAME_CATALOG, GameId, SidebarTab } from './types/games';
+import { DictionaryData, dictionaryService } from './services/dictionaryService';
+import { storageService, SuiteStats, ThemeMode } from './services/storageService';
+import { useOnlineStatus, usePWAInstall } from './services/pwaService';
+import { soundService } from './services/soundService';
+import {
+  BrandLogo,
+  GameIcon,
+  IconCalendar,
+  IconChevronDown,
+  IconDownload,
+  IconGamepad,
+  IconHelp,
+  IconMaximize,
+  IconMoon,
+  IconRefresh,
+  IconSun,
+  IconTrophy,
+  IconVolume,
+} from './components/Icons';
+import { SidebarContent } from './components/SidebarContent';
+import { MobileBottomSheet, SheetHeight } from './components/MobileBottomSheet';
+import { GameSelectorModal, IOSInstallModal, RulesModal } from './components/Modals';
+import { WordleGame, WordleLength, WordleMode } from './games/wordle/WordleGame';
+import { WordChainGame, WordChainMode } from './games/wordChain/WordChainGame';
+import { MastermindGame } from './games/mastermind/MastermindGame';
+import { BlackjackGame } from './games/blackjack/BlackjackGame';
+import { SlotsGame } from './games/slots/SlotsGame';
+import { SudokuGame } from './games/sudoku/SudokuGame';
+import { SudokuDifficulty } from './games/sudoku/sudokuEngine';
+import { MinesDifficulty, MinesweeperGame } from './games/minesweeper/MinesweeperGame';
+import { PongGame, PongMode } from './games/pong/PongGame';
+
+export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => storageService.getTheme());
+  const [muted, setMuted] = useState<boolean>(() => soundService.isMuted());
+  const [preserveEnie, setPreserveEnie] = useState<boolean>(() => storageService.getPreserveEnie());
+  const [activeGame, setActiveGame] = useState<GameId>(() => storageService.getActiveGame());
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('games');
+  const [sheetHeight, setSheetHeight] = useState<SheetHeight>('min');
+
+  const [stats, setStats] = useState<SuiteStats>(() => storageService.getStats());
+  const [chips, setChips] = useState<number>(() => storageService.getChips());
+  const [dictionary, setDictionary] = useState<DictionaryData | null>(null);
+  const [gameMeta, setGameMeta] = useState<string>('');
+  const [restartNonce, setRestartNonce] = useState(0);
+
+  // Contextual sub-bar states
+  const [wordleMode, setWordleMode] = useState<WordleMode>('daily');
+  const [wordleLength, setWordleLength] = useState<WordleLength>(5);
+  const [wordChainMode, setWordChainMode] = useState<WordChainMode>('ai');
+  const [mmLength, setMmLength] = useState<4 | 5>(4);
+  const [mmDuplicates, setMmDuplicates] = useState<boolean>(false);
+  const [slotsReels, setSlotsReels] = useState<3 | 5>(3);
+  const [sudokuDiff, setSudokuDiff] = useState<SudokuDifficulty>('easy');
+  const [minesDiff, setMinesDiff] = useState<MinesDifficulty>('beginner');
+  const [pongMode, setPongMode] = useState<PongMode>('ai-normal');
+
+  // Modals
+  const [selectorOpen, setSelectorOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [iosGuideOpen, setIosGuideOpen] = useState(false);
+
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const isOnline = useOnlineStatus();
+
+  // Apply dark mode class + theme-color meta
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#0f0f0f' : '#f5f5f5');
+    }
+    storageService.setTheme(theme);
+  }, [theme]);
+
+  // Load & normalize dictionary
+  useEffect(() => {
+    let active = true;
+    dictionaryService.getDictionary(preserveEnie).then((data) => {
+      if (active) setDictionary(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [preserveEnie]);
+
+  // Hash navigation sync
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveGame(storageService.getActiveGame());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const selectGame = useCallback((id: GameId) => {
+    soundService.tap();
+    setActiveGame(id);
+    storageService.setActiveGame(id);
+    setSheetHeight('min');
+  }, []);
+
+  const handleChipsChange = useCallback((next: number) => {
+    const clean = storageService.setChips(next);
+    setChips(clean);
+  }, []);
+
+  const handleToggleEnie = useCallback(() => {
+    const next = !preserveEnie;
+    setPreserveEnie(next);
+    storageService.setPreserveEnie(next);
+    soundService.tap();
+  }, [preserveEnie]);
+
+  const handleToggleMute = () => {
+    const next = !muted;
+    soundService.setMuted(next);
+    setMuted(next);
+  };
+
+  const handleToggleTheme = () => {
+    soundService.tap();
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+  };
+
+  const handleOpenDailyWordle = useCallback((len: number) => {
+    setWordleMode('daily');
+    setWordleLength(len as WordleLength);
+    setActiveGame('wordle');
+    storageService.setActiveGame('wordle');
+    setSheetHeight('min');
+    soundService.tap();
+  }, []);
+
+  const handleResetStats = useCallback(() => {
+    const fresh = storageService.resetAllStats();
+    setStats(fresh);
+    soundService.tap();
+  }, []);
+
+  const handleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
+
+  const handleMobileTabClick = (tab: SidebarTab) => {
+    soundService.tap();
+    if (sidebarTab === tab) {
+      setSheetHeight((h) => (h === 'min' ? 'mid' : 'min'));
+    } else {
+      setSidebarTab(tab);
+      if (sheetHeight === 'min') setSheetHeight('mid');
+    }
+  };
+
+  const currentCatalogGame = useMemo(
+    () => GAME_CATALOG.find((g) => g.id === activeGame) || GAME_CATALOG[0],
+    [activeGame]
+  );
+
+  const renderSegmentedBar = () => {
+    const pillBtn = (active: boolean, label: string, onClick: () => void, key: string) => (
+      <button
+        key={key}
+        type="button"
+        onClick={() => {
+          soundService.tap();
+          onClick();
+        }}
+        className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+          active
+            ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+            : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
+        }`}
+      >
+        {label}
+      </button>
+    );
+
+    switch (activeGame) {
+      case 'wordle':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(wordleMode === 'daily', 'Diario', () => setWordleMode('daily'), 'daily')}
+            {pillBtn(wordleMode === 'unlimited', 'Ilimitado', () => setWordleMode('unlimited'), 'unlim')}
+            <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1 shrink-0" />
+            {([4, 5, 6, 7, 8] as WordleLength[]).map((len) =>
+              pillBtn(wordleLength === len, `${len}`, () => setWordleLength(len), `len-${len}`)
+            )}
+          </div>
+        );
+      case 'wordChain':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(wordChainMode === 'ai', 'Vs IA', () => setWordChainMode('ai'), 'ai')}
+            {pillBtn(
+              wordChainMode === 'survival',
+              'Supervivencia',
+              () => setWordChainMode('survival'),
+              'surv'
+            )}
+          </div>
+        );
+      case 'mastermind':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(mmLength === 4, '4 pos.', () => setMmLength(4), 'mm4')}
+            {pillBtn(mmLength === 5, '5 pos.', () => setMmLength(5), 'mm5')}
+            <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1 shrink-0" />
+            {pillBtn(!mmDuplicates, 'Sin repetir', () => setMmDuplicates(false), 'nodup')}
+            {pillBtn(mmDuplicates, 'Con repetir', () => setMmDuplicates(true), 'dup')}
+          </div>
+        );
+      case 'slots':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(slotsReels === 3, '3×3', () => setSlotsReels(3), 'r3')}
+            {pillBtn(slotsReels === 5, '5×5', () => setSlotsReels(5), 'r5')}
+          </div>
+        );
+      case 'sudoku':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(sudokuDiff === 'easy', 'Fácil', () => setSudokuDiff('easy'), 'se')}
+            {pillBtn(sudokuDiff === 'medium', 'Medio', () => setSudokuDiff('medium'), 'sm')}
+            {pillBtn(sudokuDiff === 'hard', 'Difícil', () => setSudokuDiff('hard'), 'sh')}
+          </div>
+        );
+      case 'minesweeper':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(minesDiff === 'beginner', '9×9', () => setMinesDiff('beginner'), 'mb')}
+            {pillBtn(minesDiff === 'intermediate', '16×16', () => setMinesDiff('intermediate'), 'mi')}
+            {pillBtn(minesDiff === 'expert', '30×16', () => setMinesDiff('expert'), 'me')}
+          </div>
+        );
+      case 'pong':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(pongMode === 'ai-easy', '1J Fácil', () => setPongMode('ai-easy'), 'pe')}
+            {pillBtn(pongMode === 'ai-normal', '1J Normal', () => setPongMode('ai-normal'), 'pn')}
+            {pillBtn(pongMode === 'ai-impossible', '1J Imposible', () => setPongMode('ai-impossible'), 'pi')}
+            {pillBtn(pongMode === 'local-2p', '2J Local', () => setPongMode('local-2p'), 'p2')}
+          </div>
+        );
+      case 'blackjack':
+        return null;
+    }
+  };
+
+  const renderGame = () => {
+    switch (activeGame) {
+      case 'wordle':
+        return (
+          <WordleGame
+            dictionary={dictionary}
+            mode={wordleMode}
+            length={wordleLength}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'wordChain':
+        return (
+          <WordChainGame
+            dictionary={dictionary}
+            mode={wordChainMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'mastermind':
+        return (
+          <MastermindGame
+            codeLength={mmLength}
+            allowDuplicates={mmDuplicates}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'blackjack':
+        return (
+          <BlackjackGame
+            chips={chips}
+            onChipsChange={handleChipsChange}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'slots':
+        return (
+          <SlotsGame
+            reelsCount={slotsReels}
+            chips={chips}
+            onChipsChange={handleChipsChange}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'sudoku':
+        return (
+          <SudokuGame
+            difficulty={sudokuDiff}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'minesweeper':
+        return (
+          <MinesweeperGame
+            difficulty={minesDiff}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'pong':
+        return (
+          <PongGame
+            mode={pongMode}
+            isDark={theme === 'dark'}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+    }
+  };
+
+  const segmented = renderSegmentedBar();
+
+  return (
+    <div className="h-[100dvh] w-full overflow-hidden bg-neutral-100 dark:bg-[#0f0f0f] text-neutral-950 dark:text-neutral-100 lg:flex">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:flex lg:w-[410px] lg:shrink-0 lg:h-full border-r border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 flex-col">
+        <div className="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 shrink-0">
+          <BrandLogo className="h-11 w-11 rounded-xl" />
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto native-scroll">
+          <SidebarContent
+            tab={sidebarTab}
+            activeGame={activeGame}
+            stats={stats}
+            chips={chips}
+            wordCount={dictionary?.totalCount ?? 0}
+            preserveEnie={preserveEnie}
+            onToggleEnie={handleToggleEnie}
+            onSelectGame={selectGame}
+            onOpenDailyWordle={handleOpenDailyWordle}
+            onResetStats={handleResetStats}
+          />
+        </div>
+
+        <nav
+          aria-label="Navegación lateral"
+          className="shrink-0 border-t border-neutral-200 dark:border-neutral-800 grid grid-cols-3 gap-1 p-1.5"
+        >
+          {(
+            [
+              { id: 'games', label: 'Juegos', icon: IconGamepad },
+              { id: 'daily', label: 'Retos', icon: IconCalendar },
+              { id: 'records', label: 'Récords', icon: IconTrophy },
+            ] as const
+          ).map((item) => {
+            const active = sidebarTab === item.id;
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  soundService.tap();
+                  setSidebarTab(item.id);
+                }}
+                className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                  active
+                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                    : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800/60'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="text-[11px] font-semibold leading-none">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* Main Stage */}
+      <main className="flex-1 relative h-full flex flex-col overflow-hidden">
+        {/* Top Floating Controls */}
+        <header className="shrink-0 z-20 pt-safe w-full max-w-4xl mx-auto px-3 sm:px-6 pt-3 pb-1 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            {/* Compact Primary Game Selector */}
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                setSelectorOpen(true);
+              }}
+              className="min-h-[44px] px-3.5 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-2.5 text-sm font-semibold text-neutral-950 dark:text-white hover:bg-white dark:hover:bg-[#1c1c1c] transition-colors active:scale-[0.98] min-w-0"
+            >
+              <GameIcon id={activeGame} className="w-4 h-4 shrink-0" />
+              <span className="truncate">{currentCatalogGame.name}</span>
+              {!isOnline && (
+                <span className="text-[11px] font-normal text-neutral-500 dark:text-neutral-400 shrink-0">
+                  · Offline
+                </span>
+              )}
+              <IconChevronDown className="w-4 h-4 text-neutral-400 shrink-0" />
+            </button>
+
+            {/* Quick Square Action Buttons */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {!isInstalled && (isInstallable || isIOS) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isInstallable) void install();
+                    else if (isIOS) setIosGuideOpen(true);
+                  }}
+                  aria-label="Instalar aplicación PWA"
+                  className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+                >
+                  <IconDownload className="w-5 h-5" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleToggleMute}
+                aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
+                className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+              >
+                <IconVolume muted={muted} className="w-5 h-5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+              >
+                {theme === 'dark' ? <IconSun className="w-5 h-5" /> : <IconMoon className="w-5 h-5" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.tap();
+                  setRulesOpen(true);
+                }}
+                aria-label="Reglas y ayuda"
+                className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+              >
+                <IconHelp className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Row 2: Contextual Mode / Difficulty Selector */}
+          {segmented && <div className="flex justify-start sm:justify-center">{segmented}</div>}
+        </header>
+
+        {/* Active Game Stage */}
+        <section className="flex-1 min-h-0 overflow-hidden pb-[112px] lg:pb-4">
+          {renderGame()}
+        </section>
+
+        {/* Desktop Bottom-Right Secondary Floating Controls */}
+        <div className="hidden lg:flex fixed bottom-5 right-5 z-20 gap-2">
+          <button
+            type="button"
+            onClick={() => setRestartNonce((n) => n + 1)}
+            aria-label="Reiniciar partida"
+            title="Reiniciar partida"
+            className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+          >
+            <IconRefresh className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleFullscreen}
+            aria-label="Pantalla completa"
+            title="Pantalla completa"
+            className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+          >
+            <IconMaximize className="w-5 h-5" />
+          </button>
+        </div>
+      </main>
+
+      {/* Mobile Bottom Sheet */}
+      <MobileBottomSheet
+        height={sheetHeight}
+        onChangeHeight={setSheetHeight}
+        title={
+          sidebarTab === 'games'
+            ? currentCatalogGame.name
+            : sidebarTab === 'daily'
+            ? 'Retos diarios'
+            : 'Récords'
+        }
+        meta={gameMeta || currentCatalogGame.category}
+      >
+        <SidebarContent
+          tab={sidebarTab}
+          activeGame={activeGame}
+          stats={stats}
+          chips={chips}
+          wordCount={dictionary?.totalCount ?? 0}
+          preserveEnie={preserveEnie}
+          onToggleEnie={handleToggleEnie}
+          onSelectGame={selectGame}
+          onOpenDailyWordle={handleOpenDailyWordle}
+          onResetStats={handleResetStats}
+        />
+      </MobileBottomSheet>
+
+      {/* Mobile Fixed Bottom Nav */}
+      <nav
+        aria-label="Navegación principal móvil"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-40 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-safe grid grid-cols-3 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-xl border-t border-neutral-200 dark:border-neutral-800"
+      >
+        {(
+          [
+            { id: 'games', label: 'Juegos', icon: IconGamepad },
+            { id: 'daily', label: 'Retos', icon: IconCalendar },
+            { id: 'records', label: 'Récords', icon: IconTrophy },
+          ] as const
+        ).map((item) => {
+          const active = sidebarTab === item.id;
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleMobileTabClick(item.id)}
+              className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
+                active
+                  ? 'text-neutral-950 dark:text-white'
+                  : 'text-neutral-400 dark:text-neutral-500'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span className="text-[11px] font-semibold leading-none">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Modals */}
+      <GameSelectorModal
+        open={selectorOpen}
+        activeGame={activeGame}
+        onSelect={selectGame}
+        onClose={() => setSelectorOpen(false)}
+      />
+      <RulesModal
+        open={rulesOpen}
+        game={currentCatalogGame}
+        onClose={() => setRulesOpen(false)}
+      />
+      <IOSInstallModal open={iosGuideOpen} onClose={() => setIosGuideOpen(false)} />
+    </div>
+  );
+}

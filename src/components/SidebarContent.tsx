@@ -1,0 +1,472 @@
+import React, { useEffect, useState } from 'react';
+import { GAME_CATALOG, GameId, SidebarTab } from '../types/games';
+import { SuiteStats } from '../services/storageService';
+import { buildRecordsShareText, buildWhatsAppHref, getPublicAppUrl } from '../services/shareService';
+import { GameIcon, IconCheck, IconChevronRight, IconWhatsApp } from './Icons';
+
+interface SidebarContentProps {
+  tab: SidebarTab;
+  activeGame: GameId;
+  stats: SuiteStats;
+  chips: number;
+  wordCount: number;
+  preserveEnie: boolean;
+  onToggleEnie: () => void;
+  onSelectGame: (id: GameId) => void;
+  onOpenDailyWordle: (length: number) => void;
+  onResetStats: () => void;
+}
+
+export function getLocalDateKey(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function formatSeconds(sec: number | null): string {
+  if (sec === null || sec < 0) return '—';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export const SidebarContent: React.FC<SidebarContentProps> = ({
+  tab,
+  activeGame,
+  stats,
+  chips,
+  wordCount,
+  preserveEnie,
+  onToggleEnie,
+  onSelectGame,
+  onOpenDailyWordle,
+  onResetStats,
+}) => {
+  const [countdown, setCountdown] = useState('00:00:00');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const today = getLocalDateKey();
+
+  useEffect(() => {
+    const update = () => {
+      const now = new Date();
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const diff = Math.max(0, Math.floor((tomorrow.getTime() - now.getTime()) / 1000));
+      const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
+      setCountdown(`${h}:${m}:${s}`);
+    };
+    update();
+    const id = window.setInterval(update, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const getGameMeta = (id: GameId): string => {
+    switch (id) {
+      case 'wordle': {
+        const totalWon = Object.values(stats.wordle).reduce((acc, s) => acc + s.won, 0);
+        return `${totalWon} victorias · 4–8 letras`;
+      }
+      case 'wordChain':
+        return `Récord IA ${stats.wordChain.bestStreakAI} · Superv. ${stats.wordChain.bestStreakSurvival}`;
+      case 'mastermind':
+        return `${stats.mastermind.won}/${stats.mastermind.played} resueltos`;
+      case 'blackjack':
+        return `${chips.toLocaleString('es-ES')} fichas`;
+      case 'slots':
+        return `${stats.slots.spins} giros · Máx ${stats.slots.biggestWin}`;
+      case 'sudoku':
+        return `Fácil ${formatSeconds(stats.sudoku.bestTimeEasy)}`;
+      case 'minesweeper':
+        return `9×9 ${formatSeconds(stats.minesweeper.bestTimeBeginner)}`;
+      case 'pong':
+        return `${stats.pong.winsAI} victorias IA`;
+    }
+  };
+
+  if (tab === 'games') {
+    return (
+      <div>
+        <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800">
+          <h2 className="text-sm font-semibold tracking-tight text-neutral-950 dark:text-white">
+            Catálogo de juegos
+          </h2>
+          <span className="font-mono-tabular text-xs text-neutral-500 dark:text-neutral-400">
+            8 disponibles
+          </span>
+        </div>
+
+        <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+          {GAME_CATALOG.map((game) => {
+            const isSelected = activeGame === game.id;
+            return (
+              <button
+                key={game.id}
+                type="button"
+                onClick={() => onSelectGame(game.id)}
+                className={`w-full min-h-[68px] px-5 py-3 flex items-center gap-3.5 text-left transition-colors duration-150 ${
+                  isSelected
+                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                    : 'hover:bg-neutral-50 dark:hover:bg-neutral-900/60 text-neutral-950 dark:text-neutral-100'
+                }`}
+              >
+                <div
+                  className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                    isSelected
+                      ? 'border-white/25 bg-white/10 text-white dark:border-black/15 dark:bg-black/10 dark:text-neutral-950'
+                      : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#1c1c1c] text-neutral-700 dark:text-neutral-300'
+                  }`}
+                >
+                  <GameIcon id={game.id} className="w-5 h-5" />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold truncate">{game.name}</span>
+                    <span
+                      className={`text-[11px] shrink-0 ${
+                        isSelected
+                          ? 'text-neutral-300 dark:text-neutral-600'
+                          : 'text-neutral-500 dark:text-neutral-400'
+                      }`}
+                    >
+                      {game.category}
+                    </span>
+                  </div>
+                  <p
+                    className={`text-xs truncate mt-0.5 ${
+                      isSelected
+                        ? 'text-neutral-300 dark:text-neutral-600'
+                        : 'text-neutral-500 dark:text-neutral-400'
+                    }`}
+                  >
+                    {game.shortDesc}
+                  </p>
+                  <p
+                    className={`font-mono-tabular text-[11px] truncate mt-1 ${
+                      isSelected
+                        ? 'text-neutral-200 dark:text-neutral-700'
+                        : 'text-neutral-500 dark:text-neutral-400'
+                    }`}
+                  >
+                    {getGameMeta(game.id)}
+                  </p>
+                </div>
+
+                <IconChevronRight
+                  className={`w-4 h-4 shrink-0 ${
+                    isSelected ? 'text-white dark:text-neutral-950' : 'text-neutral-400'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="px-5 py-4 border-t border-neutral-100 dark:border-neutral-800 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                Tratamiento de la letra Ñ
+              </div>
+              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                Diccionario activo: <span className="font-mono-tabular">{wordCount.toLocaleString('es-ES')}</span> palabras
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleEnie}
+              className="min-h-[44px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#1c1c1c] text-xs font-semibold text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0"
+            >
+              {preserveEnie ? 'Conservar Ñ' : 'Convertir Ñ → N'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (tab === 'daily') {
+    const lengths = [4, 5, 6, 7, 8];
+    return (
+      <div>
+        <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800">
+          <div>
+            <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
+              Retos diarios
+            </h2>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+              Palabra determinista del {today}
+            </p>
+          </div>
+          <div className="text-right">
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Siguiente reto</div>
+            <div className="font-mono-tabular text-xs font-semibold text-neutral-950 dark:text-white">
+              {countdown}
+            </div>
+          </div>
+        </div>
+
+        <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+          {lengths.map((len) => {
+            const st = stats.wordle[len] || {
+              played: 0,
+              won: 0,
+              currentStreak: 0,
+              maxStreak: 0,
+            };
+            const doneToday = st.lastDailyDate === today;
+            return (
+              <button
+                key={len}
+                type="button"
+                onClick={() => onOpenDailyWordle(len)}
+                className="w-full min-h-[64px] px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-neutral-50 dark:hover:bg-neutral-900/60 transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-neutral-950 dark:text-white">
+                      Wordle · {len} letras
+                    </span>
+                    {doneToday && (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                        <IconCheck className="w-3.5 h-3.5" />
+                        {st.lastDailyWon ? 'Resuelto' : 'Finalizado'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-mono-tabular text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                    Racha actual {st.currentStreak} · Máxima {st.maxStreak} · {st.won}/{st.played} ganadas
+                  </p>
+                </div>
+
+                <span
+                  className={`min-h-[36px] px-3 rounded-xl flex items-center text-xs font-semibold whitespace-nowrap shrink-0 ${
+                    doneToday
+                      ? 'border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400'
+                      : 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                  }`}
+                >
+                  {doneToday ? 'Ver tablero' : 'Jugar'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="px-5 py-4 border-t border-neutral-100 dark:border-neutral-800 space-y-3">
+          <a
+            href={buildWhatsAppHref(
+              `Reto diario de Wordle · ${today}\n¿Adivinas la palabra española de hoy?\nJuega aquí: ${getPublicAppUrl('#wordle')}`
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center justify-center gap-2 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors active:scale-[0.98]"
+          >
+            <IconWhatsApp className="w-4 h-4" />
+            Compartir Wordle del día por WhatsApp
+          </a>
+          <div>
+            <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+              Banco de fichas compartido
+            </div>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+              Saldo disponible para Blackjack y Tragaperras:
+              <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white ml-1.5">
+                {chips.toLocaleString('es-ES')} fichas
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800">
+        <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
+          Récords y estadísticas
+        </h2>
+        <span className="font-mono-tabular text-xs font-semibold text-neutral-950 dark:text-white">
+          {chips.toLocaleString('es-ES')} fichas
+        </span>
+      </div>
+
+      <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Wordle (4–8)</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              Total partidas y mejor racha
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>
+              {Object.values(stats.wordle).reduce((a, b) => a + b.won, 0)} /{' '}
+              {Object.values(stats.wordle).reduce((a, b) => a + b.played, 0)}
+            </div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              Máx {Math.max(...Object.values(stats.wordle).map((s) => s.maxStreak), 0)}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">
+              Palabras Encadenadas
+            </div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              {stats.wordChain.totalWordsChained} palabras conectadas
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>IA: {stats.wordChain.bestStreakAI}</div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              Superv.: {stats.wordChain.bestStreakSurvival}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Mastermind</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              Mejor resolución en intentos
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>
+              {stats.mastermind.won} / {stats.mastermind.played}
+            </div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              Mín: {stats.mastermind.bestAttempts ?? '—'}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Blackjack</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              {stats.blackjack.blackjacks} Blackjacks naturales
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>
+              {stats.blackjack.handsWon} / {stats.blackjack.handsPlayed}
+            </div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              Banco máx: {stats.blackjack.bestBank}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Tragaperras</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              {stats.slots.wins} tiradas premiadas
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>{stats.slots.spins} giros</div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              Premio máx: {stats.slots.biggestWin}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Sudoku</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              F {stats.sudoku.completedEasy} · M {stats.sudoku.completedMedium} · D{' '}
+              {stats.sudoku.completedHard}
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>F: {formatSeconds(stats.sudoku.bestTimeEasy)}</div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              D: {formatSeconds(stats.sudoku.bestTimeHard)}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Buscaminas</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              Victorias: {stats.minesweeper.wonBeginner + stats.minesweeper.wonIntermediate + stats.minesweeper.wonExpert}
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>9×9: {formatSeconds(stats.minesweeper.bestTimeBeginner)}</div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              16×16: {formatSeconds(stats.minesweeper.bestTimeIntermediate)}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Ping Pong 2D</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              {stats.pong.matchesLocal} duelos locales
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>IA ganados: {stats.pong.winsAI}</div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              Derrotas: {stats.pong.lossesAI}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-5 py-4 border-t border-neutral-100 dark:border-neutral-800 space-y-2">
+        <a
+          href={buildWhatsAppHref(buildRecordsShareText(stats, chips))}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center justify-center gap-2 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors active:scale-[0.98]"
+        >
+          <IconWhatsApp className="w-4 h-4" />
+          Compartir récords por WhatsApp
+        </a>
+        {!confirmReset ? (
+          <button
+            type="button"
+            onClick={() => setConfirmReset(true)}
+            className="w-full min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          >
+            Reiniciar estadísticas locales
+          </button>
+        ) : (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onResetStats();
+                setConfirmReset(false);
+              }}
+              className="flex-1 min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+            >
+              Confirmar borrado
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmReset(false)}
+              className="flex-1 min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300"
+            >
+              Cancelar
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
