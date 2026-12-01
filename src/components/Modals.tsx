@@ -38,7 +38,17 @@ export const GameSelectorModal: React.FC<GameSelectorModalProps> = ({
       aria-label="Seleccionar juego"
     >
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-header-safe pb-3 flex items-center justify-between">
-        <BrandLogo className="h-11 w-11 rounded-xl" />
+        <div className="flex items-center gap-3">
+          <BrandLogo className="h-11 w-11 rounded-xl" />
+          <div>
+            <div className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">
+              Juegos by XivIoT
+            </div>
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              {GAME_CATALOG.length} juegos clásicos offline
+            </div>
+          </div>
+        </div>
         <button
           type="button"
           onClick={onClose}
@@ -147,7 +157,17 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, game, onClose }) =
       aria-label={`Reglas de ${game.name}`}
     >
       <div className="max-w-2xl w-full mx-auto px-4 sm:px-6 pt-header-safe pb-3 flex items-center justify-between">
-        <BrandLogo className="h-11 w-11 rounded-xl" />
+        <div className="flex items-center gap-3">
+          <BrandLogo className="h-11 w-11 rounded-xl" />
+          <div>
+            <div className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">
+              Juegos by XivIoT
+            </div>
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              Reglas y guía rápida
+            </div>
+          </div>
+        </div>
         <button
           type="button"
           onClick={onClose}
@@ -218,7 +238,17 @@ export const IOSInstallModal: React.FC<IOSInstallModalProps> = ({ open, onClose 
       aria-label="Instalar aplicación"
     >
       <div className="max-w-md w-full mx-auto px-4 pt-header-safe pb-3 flex items-center justify-between">
-        <BrandLogo className="h-11 w-11 rounded-xl" />
+        <div className="flex items-center gap-3">
+          <BrandLogo className="h-11 w-11 rounded-xl" />
+          <div>
+            <div className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">
+              Juegos by XivIoT
+            </div>
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              Aplicación web offline
+            </div>
+          </div>
+        </div>
         <button
           type="button"
           onClick={onClose}

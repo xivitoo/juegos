@@ -206,14 +206,14 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
   };
 
   return (
-    <div className="w-full h-full max-w-lg mx-auto flex flex-col justify-between py-2 px-3 sm:px-6">
+    <div className="w-full h-full max-w-lg mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6">
       {/* Secret header / Reveal */}
-      <div className="shrink-0 flex items-center justify-between py-2 border-b border-neutral-200 dark:border-neutral-800">
-        <div className="flex items-center gap-2">
+      <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {secret.map((sym, i) => (
             <div
               key={i}
-              className="w-9 h-9 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] flex items-center justify-center font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] flex items-center justify-center font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white"
             >
               {status === 'playing' ? '?' : (
                 <div className="flex items-center gap-0.5">
@@ -224,7 +224,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
           ))}
         </div>
 
-        <div className="text-right font-mono-tabular text-xs text-neutral-500 dark:text-neutral-400">
+        <div className="text-right font-mono-tabular text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400">
           <div>
             {rows.length}/{maxRows} intentos
           </div>
@@ -233,7 +233,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
       </div>
 
       {/* History + Current active row */}
-      <div className="flex-1 overflow-y-auto native-scroll my-2 space-y-1.5 pr-1">
+      <div className="flex-1 min-h-0 overflow-y-auto native-scroll my-1.5 space-y-1.5 pr-1">
         {rows.map((row, idx) => (
           <div
             key={idx}
@@ -319,9 +319,9 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
       </div>
 
       {/* Bottom symbol pad or game result */}
-      <div className="shrink-0 space-y-2 pb-1">
+      <div className="shrink-0 space-y-1.5 pb-0.5">
         {status !== 'playing' ? (
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
             <div>
               <div className="text-sm font-bold text-neutral-950 dark:text-white">
                 {status === 'won' ? '¡Código descifrado!' : 'Sin intentos restantes'}
@@ -335,7 +335,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
             <button
               type="button"
               onClick={resetGame}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-2"
+              className="min-h-[42px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-2 shrink-0"
             >
               <IconRefresh className="w-4 h-4" />
               Jugar otra
@@ -353,24 +353,24 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
                     type="button"
                     disabled={disabled}
                     onClick={() => pickSymbol(sym)}
-                    className={`min-h-[48px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-transform active:scale-[0.96] ${
+                    className={`h-[clamp(38px,5.6dvh,48px)] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-transform active:scale-[0.96] ${
                       disabled
                         ? 'opacity-30 border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 cursor-not-allowed'
                         : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800'
                     }`}
                   >
-                    <SymbolGlyph id={sym} className="w-4 h-4" />
-                    <span className="font-mono-tabular text-[11px] font-bold">{sym}</span>
+                    <SymbolGlyph id={sym} className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span className="font-mono-tabular text-[10px] sm:text-[11px] font-bold">{sym}</span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={clearSlot}
-                className="min-h-[44px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 flex items-center justify-center gap-1.5"
+                className="h-[clamp(36px,5.4dvh,44px)] px-3.5 sm:px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 flex items-center justify-center gap-1.5"
               >
                 <IconBackspace className="w-4 h-4" />
                 Borrar
@@ -379,7 +379,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
                 type="button"
                 disabled={current.some((v) => v === null)}
                 onClick={submitRow}
-                className="flex-1 min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-40 transition-transform active:scale-[0.98]"
+                className="flex-1 h-[clamp(36px,5.4dvh,44px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-40 transition-transform active:scale-[0.98]"
               >
                 <IconCheck className="w-4 h-4" />
                 Comprobar combinación

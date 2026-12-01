@@ -105,28 +105,28 @@ const SuitIcon: React.FC<{ suit: Suit; className?: string }> = ({ suit, classNam
 const PlayingCardView: React.FC<{ card?: Card; hidden?: boolean }> = ({ card, hidden }) => {
   if (hidden || !card) {
     return (
-      <div className="w-16 h-24 sm:w-20 sm:h-28 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm">
-        <div className="w-11 h-18 sm:w-14 sm:h-22 rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
+      <div className="w-[52px] h-[74px] sm:w-20 sm:h-28 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm">
+        <div className="w-9 h-14 sm:w-14 sm:h-22 rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
       </div>
     );
   }
   const isOutlined = card.suit === 'hearts' || card.suit === 'diamonds';
   return (
     <div
-      className={`w-16 h-24 sm:w-20 sm:h-28 rounded-xl bg-white dark:bg-[#1c1c1c] border border-neutral-300 dark:border-neutral-700 shadow-sm p-1.5 sm:p-2 flex flex-col justify-between select-none ${
+      className={`w-[52px] h-[74px] sm:w-20 sm:h-28 rounded-xl bg-white dark:bg-[#1c1c1c] border border-neutral-300 dark:border-neutral-700 shadow-sm p-1 sm:p-2 flex flex-col justify-between select-none ${
         isOutlined ? 'text-neutral-600 dark:text-neutral-300' : 'text-neutral-950 dark:text-white'
       }`}
     >
       <div className="flex items-center justify-between leading-none">
-        <span className="font-mono-tabular text-xs sm:text-sm font-bold">{card.rank}</span>
-        <SuitIcon suit={card.suit} className="w-3.5 h-3.5" />
+        <span className="font-mono-tabular text-[11px] sm:text-sm font-bold">{card.rank}</span>
+        <SuitIcon suit={card.suit} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
       </div>
       <div className="flex items-center justify-center">
-        <SuitIcon suit={card.suit} className="w-7 h-7 sm:w-8 sm:h-8" />
+        <SuitIcon suit={card.suit} className="w-5 h-5 sm:w-8 sm:h-8" />
       </div>
       <div className="flex items-center justify-between leading-none rotate-180">
-        <span className="font-mono-tabular text-xs sm:text-sm font-bold">{card.rank}</span>
-        <SuitIcon suit={card.suit} className="w-3.5 h-3.5" />
+        <span className="font-mono-tabular text-[11px] sm:text-sm font-bold">{card.rank}</span>
+        <SuitIcon suit={card.suit} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
       </div>
     </div>
   );
@@ -396,12 +396,12 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       : 0;
 
   return (
-    <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-2 px-3 sm:px-6">
+    <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6">
       {/* Bank header */}
-      <div className="shrink-0 flex items-center justify-between py-2 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-neutral-200 dark:border-neutral-800">
         <div>
           <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Banco de fichas</div>
-          <div className="font-mono-tabular text-xl font-bold text-neutral-950 dark:text-white">
+          <div className="font-mono-tabular text-lg sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
             {chips.toLocaleString('es-ES')}
           </div>
         </div>
@@ -412,7 +412,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               soundService.win();
               onChipsChange(chips + 500);
             }}
-            className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+            className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
           >
             Recargar +500 fichas
           </button>
@@ -420,9 +420,9 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       </div>
 
       {/* Table center */}
-      <div className="flex-1 flex flex-col justify-center gap-6 py-2 min-h-0">
+      <div className="flex-1 min-h-0 overflow-y-auto native-scroll flex flex-col justify-evenly sm:justify-center gap-2.5 sm:gap-5 py-1.5">
         {/* Dealer */}
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-1.5 shrink-0">
           <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
             <span>Banca</span>
             {dealerCards.length > 0 && (
@@ -434,7 +434,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               </>
             )}
           </div>
-          <div className="flex items-center justify-center gap-2 min-h-[100px] sm:min-h-[116px]">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 min-h-[76px] sm:min-h-[116px]">
             {dealerCards.length === 0 ? (
               <div className="text-xs text-neutral-400">Selecciona tu apuesta y reparte</div>
             ) : (
@@ -447,25 +447,25 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
 
         {/* Player hands */}
         {hands.length > 0 && (
-          <div className="flex flex-wrap items-start justify-center gap-6">
+          <div className="flex flex-wrap items-start justify-center gap-3 sm:gap-6 shrink-0">
             {hands.map((hand, hIdx) => {
               const ev = evaluateHand(hand.cards);
               const isActive = phase === 'playing' && hIdx === activeHandIdx;
               return (
                 <div
                   key={hIdx}
-                  className={`flex flex-col items-center gap-2 p-2.5 rounded-2xl transition-colors ${
+                  className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-colors ${
                     isActive
                       ? 'ring-2 ring-neutral-900 dark:ring-white bg-white/60 dark:bg-[#171717]/60'
                       : ''
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
                     {hand.cards.map((c, cIdx) => (
                       <PlayingCardView key={cIdx} card={c} />
                     ))}
                   </div>
-                  <div className="text-xs text-neutral-600 dark:text-neutral-300 flex items-center gap-2">
+                  <div className="text-xs text-neutral-600 dark:text-neutral-300 flex items-center gap-1.5 sm:gap-2">
                     <span>{hands.length > 1 ? `Mano ${hIdx + 1}` : 'Tu mano'}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
@@ -488,20 +488,20 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       </div>
 
       {/* Controls */}
-      <div className="shrink-0 space-y-2 pb-1">
+      <div className="shrink-0 space-y-1.5 pb-0.5">
         {phase === 'playing' ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={hit}
-              className="min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs sm:text-sm font-semibold active:scale-[0.98]"
+              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs sm:text-sm font-semibold active:scale-[0.98]"
             >
               Pedir carta
             </button>
             <button
               type="button"
               onClick={stand}
-              className="min-h-[46px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white active:scale-[0.98]"
+              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white active:scale-[0.98]"
             >
               Plantarse
             </button>
@@ -509,7 +509,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               type="button"
               disabled={!canDouble}
               onClick={doubleDown}
-              className="min-h-[46px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white disabled:opacity-35 active:scale-[0.98]"
+              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white disabled:opacity-35 active:scale-[0.98]"
             >
               Doblar
             </button>
@@ -517,13 +517,13 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               type="button"
               disabled={!canSplit}
               onClick={split}
-              className="min-h-[46px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white disabled:opacity-35 active:scale-[0.98]"
+              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white disabled:opacity-35 active:scale-[0.98]"
             >
               Dividir
             </button>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-center gap-1.5 flex-wrap">
               {BET_OPTIONS.map((amount) => (
                 <button
@@ -533,7 +533,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                     soundService.tap();
                     setBet(amount);
                   }}
-                  className={`min-h-[44px] px-3.5 rounded-xl font-mono-tabular text-xs font-semibold border transition-colors ${
+                  className={`h-[clamp(34px,5.2dvh,44px)] px-3 rounded-xl font-mono-tabular text-xs font-semibold border transition-colors ${
                     bet === amount
                       ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
                       : 'bg-white dark:bg-[#171717] border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200'
@@ -547,7 +547,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               type="button"
               disabled={chips < bet}
               onClick={deal}
-              className="w-full min-h-[48px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 active:scale-[0.98] transition-transform"
+              className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 active:scale-[0.98] transition-transform"
             >
               {phase === 'settled' ? `Nueva mano (${bet} fichas)` : `Repartir (${bet} fichas)`}
             </button>

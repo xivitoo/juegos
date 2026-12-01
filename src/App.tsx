@@ -28,6 +28,7 @@ import { WordChainGame, WordChainMode } from './games/wordChain/WordChainGame';
 import { MastermindGame } from './games/mastermind/MastermindGame';
 import { BlackjackGame } from './games/blackjack/BlackjackGame';
 import { SlotsGame } from './games/slots/SlotsGame';
+import { RouletteGame } from './games/roulette/RouletteGame';
 import { SudokuGame } from './games/sudoku/SudokuGame';
 import { SudokuDifficulty } from './games/sudoku/sudokuEngine';
 import { MinesDifficulty, MinesweeperGame } from './games/minesweeper/MinesweeperGame';
@@ -101,6 +102,25 @@ export default function App() {
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  // Dynamic SEO title, description & canonical sync per active game
+  useEffect(() => {
+    const game = GAME_CATALOG.find((g) => g.id === activeGame);
+    if (game) {
+      document.title = `${game.name} · Juegos by XivIoT`;
+    } else {
+      document.title = 'Juegos by XivIoT – 9 Juegos Clásicos Gratis y Offline';
+    }
+    const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical && !window.location.hostname.endsWith('github.io')) {
+      canonical.href = cleanUrl;
+    }
+    const ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+    if (ogUrl && !window.location.hostname.endsWith('github.io')) {
+      ogUrl.content = cleanUrl;
+    }
+  }, [activeGame]);
 
   // Detect open mobile keyboard / focused text input on compact viewports
   useEffect(() => {
@@ -254,7 +274,7 @@ export default function App() {
             window.requestAnimationFrame(() => focusWordChainInput());
           }
         }}
-        className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+        className={`min-h-[38px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
           active
             ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
             : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
@@ -331,6 +351,7 @@ export default function App() {
           </div>
         );
       case 'blackjack':
+      case 'roulette':
         return null;
     }
   };
@@ -394,6 +415,18 @@ export default function App() {
             onMetaChange={setGameMeta}
           />
         );
+      case 'roulette':
+        return (
+          <RouletteGame
+            chips={chips}
+            onChipsChange={handleChipsChange}
+            isDark={theme === 'dark'}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
       case 'sudoku':
         return (
           <SudokuGame
@@ -434,8 +467,16 @@ export default function App() {
     <div className="h-[100dvh] w-full overflow-hidden bg-neutral-100 dark:bg-[#0f0f0f] text-neutral-950 dark:text-neutral-100 lg:flex">
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:flex lg:w-[410px] lg:shrink-0 lg:h-full border-r border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 flex-col">
-        <div className="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 shrink-0">
+        <div className="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 shrink-0 flex items-center gap-3">
           <BrandLogo className="h-11 w-11 rounded-xl" />
+          <div className="min-w-0">
+            <h1 className="text-base font-bold tracking-tight text-neutral-950 dark:text-white truncate">
+              Juegos by XivIoT
+            </h1>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
+              {GAME_CATALOG.length} juegos clásicos · 100 % offline
+            </p>
+          </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto native-scroll">
@@ -491,7 +532,7 @@ export default function App() {
       {/* Main Stage */}
       <main className="flex-1 relative h-full flex flex-col overflow-hidden">
         {/* Top Floating Controls */}
-        <header className="shrink-0 z-20 pt-header-safe w-full max-w-4xl mx-auto px-3.5 sm:px-6 pb-2 space-y-2.5">
+        <header className="shrink-0 z-20 pt-header-safe w-full max-w-4xl mx-auto px-3.5 sm:px-6 pb-1 sm:pb-2 space-y-1.5 sm:space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             {/* Compact Primary Game Selector */}
             <button
@@ -567,7 +608,7 @@ export default function App() {
         {/* Active Game Stage */}
         <section
           className={`flex-1 min-h-0 overflow-hidden transition-[padding] duration-150 lg:pb-4 ${
-            isMobileKeyboardOpen ? 'pb-2' : 'pb-[calc(126px+env(safe-area-inset-bottom,0px))]'
+            isMobileKeyboardOpen ? 'pb-2' : 'pb-[calc(114px+env(safe-area-inset-bottom,0px))]'
           }`}
         >
           {renderGame()}

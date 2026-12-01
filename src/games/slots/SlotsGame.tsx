@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 import { IconChevronDown } from '../../components/Icons';
+import { useContainerSize } from '../../hooks/useContainerSize';
 
 type SlotSymbolId = 'seven' | 'crown' | 'diamond' | 'bell' | 'star' | 'bar';
 
@@ -145,6 +146,21 @@ interface SlotsGameProps {
 
 const BET_CHOICES = [10, 25, 50, 100];
 
+interface ReelRenderState {
+  tapes: SlotSymbolId[][];
+  totalSteps: number[];
+  positions: number[];
+  velocities: number[];
+  settledCols: boolean[];
+}
+
+function easeOutBackSoft(u: number): number {
+  if (u >= 1) return 1;
+  const c1 = 1.05;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
+}
+
 export const SlotsGame: React.FC<SlotsGameProps> = ({
   reelsCount,
   chips,
@@ -155,21 +171,27 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
 }) => {
   const [bet, setBet] = useState(25);
   const [spinning, setSpinning] = useState(false);
+  const [leverPulled, setLeverPulled] = useState(false);
   // grid[row][col]
   const [grid, setGrid] = useState<SlotSymbolId[][]>(() => createRandomGrid(reelsCount));
-  const [colOffsets, setColOffsets] = useState<number[]>(() => Array(reelsCount).fill(0));
+  const [reelAnim, setReelAnim] = useState<ReelRenderState | null>(null);
   const [winningCells, setWinningCells] = useState<Set<string>>(() => new Set());
   const [lastWin, setLastWin] = useState<{ amount: number; text: string } | null>(null);
   const [showPaytable, setShowPaytable] = useState(false);
   const rafRef = useRef<number | null>(null);
+  const leverTimerRef = useRef<number | null>(null);
+  const machineAreaRef = useRef<HTMLDivElement>(null);
+  const machineSize = useContainerSize(machineAreaRef);
 
   useEffect(() => {
     setGrid(createRandomGrid(reelsCount));
-    setColOffsets(Array(reelsCount).fill(0));
+    setReelAnim(null);
     setWinningCells(new Set());
     setLastWin(null);
     setSpinning(false);
+    setLeverPulled(false);
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (leverTimerRef.current) clearTimeout(leverTimerRef.current);
   }, [reelsCount, restartNonce]);
 
   useEffect(() => {
@@ -179,6 +201,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
   useEffect(() => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (leverTimerRef.current) clearTimeout(leverTimerRef.current);
     };
   }, []);
 
@@ -238,7 +261,6 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
             }
             winDescriptions.push(`${runLeft}× ${def.label}`);
           } else {
-            // Also check consecutive 3 or 4 from right if not already full 5
             const last = syms[n - 1];
             let runRight = 1;
             while (runRight < n && syms[n - 1 - runRight] === last) runRight++;
@@ -287,6 +309,12 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
     setWinningCells(new Set());
     soundService.tap();
 
+    setLeverPulled(true);
+    if (leverTimerRef.current) clearTimeout(leverTimerRef.current);
+    leverTimerRef.current = window.setTimeout(() => {
+      setLeverPulled(false);
+    }, 340);
+
     const targets = createRandomGrid(reelsCount);
     const reducedMotion =
       typeof window !== 'undefined' &&
@@ -294,7 +322,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
 
     const finalize = () => {
       setGrid(targets);
-      setColOffsets(Array(reelsCount).fill(0));
+      setReelAnim(null);
       setSpinning(false);
       const { payout, text, cells } = evaluateGrid(targets, bet);
       setWinningCells(cells);
@@ -323,35 +351,55 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
       return;
     }
 
+    // Build vertical symbol tapes per column:
+    // index 0..reelsCount-1 = target rows; index totalSteps..totalSteps+reelsCount-1 = starting rows
+    const totalSteps = Array.from({ length: reelsCount }, (_, c) => 16 + c * 6);
+    const tapes: SlotSymbolId[][] = Array.from({ length: reelsCount }, (_, c) => {
+      const steps = totalSteps[c];
+      const tape: SlotSymbolId[] = new Array(steps + reelsCount);
+      for (let r = 0; r < reelsCount; r++) {
+        tape[r] = targets[r][c];
+        tape[steps + r] = grid[r]?.[c] ?? pickRandomSymbol();
+      }
+      for (let i = reelsCount; i < steps; i++) {
+        tape[i] = pickRandomSymbol();
+      }
+      return tape;
+    });
+
     const startTime = performance.now();
-    const stopTimes = Array.from({ length: reelsCount }, (_, c) => 480 + c * 170);
-    let lastSwap = 0;
+    const durations = Array.from({ length: reelsCount }, (_, c) => 950 + c * 280);
+    const delays = Array.from({ length: reelsCount }, (_, c) => c * 70);
+    const settled = Array(reelsCount).fill(false);
 
     const frame = (now: number) => {
       const elapsed = now - startTime;
-      const nextOffsets = Array(reelsCount).fill(0);
+      const positions = new Array<number>(reelsCount);
+      const velocities = new Array<number>(reelsCount);
       let allDone = true;
 
-      if (now - lastSwap > 70) {
-        lastSwap = now;
-        setGrid((prev) =>
-          prev.map((rowArr, r) =>
-            rowArr.map((sym, c) =>
-              elapsed < stopTimes[c] ? pickRandomSymbol() : targets[r][c] || sym
-            )
-          )
-        );
-      }
-
       for (let c = 0; c < reelsCount; c++) {
-        if (elapsed < stopTimes[c]) {
+        const localElapsed = Math.max(0, elapsed - delays[c]);
+        const u = Math.min(1, localElapsed / durations[c]);
+        const eased = easeOutBackSoft(u);
+        positions[c] = eased * totalSteps[c];
+        velocities[c] = u < 0.72 && u > 0.05 ? 1 - u : 0;
+
+        if (u < 1) {
           allDone = false;
-          nextOffsets[c] = Math.sin(elapsed * 0.045 + c) * 10;
-        } else {
-          nextOffsets[c] = 0;
+        } else if (!settled[c]) {
+          settled[c] = true;
+          soundService.step();
         }
       }
-      setColOffsets(nextOffsets);
+
+      setReelAnim({
+        tapes,
+        totalSteps,
+        positions,
+        velocities,
+        settledCols: [...settled],
+      });
 
       if (!allDone) {
         rafRef.current = requestAnimationFrame(frame);
@@ -361,7 +409,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
     };
 
     rafRef.current = requestAnimationFrame(frame);
-  }, [spinning, chips, bet, onChipsChange, reelsCount, evaluateGrid, onStatsChange]);
+  }, [spinning, chips, bet, onChipsChange, reelsCount, grid, evaluateGrid, onStatsChange]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -376,15 +424,43 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [spin]);
 
+  const paytableReserve = showPaytable ? 116 : 0;
+  const gridMaxWidthPx =
+    machineSize.width > 0 && machineSize.height > 0
+      ? Math.max(
+          156,
+          Math.min(
+            reelsCount === 3 ? 310 : 380,
+            Math.floor(
+              Math.min(
+                machineSize.width - 88,
+                machineSize.height - 68 - paytableReserve
+              )
+            )
+          )
+        )
+      : reelsCount === 3
+      ? 260
+      : 320;
+
+  const iconSizeClass =
+    reelsCount === 3
+      ? gridMaxWidthPx < 220
+        ? 'w-6 h-6 sm:w-8 sm:h-8'
+        : 'w-8 h-8 sm:w-10 sm:h-10'
+      : gridMaxWidthPx < 240
+      ? 'w-4 h-4 sm:w-6 sm:h-6'
+      : 'w-5 h-5 sm:w-7 sm:h-7';
+
   return (
-    <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-2 px-3 sm:px-6">
+    <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6">
       {/* Bank header */}
-      <div className="shrink-0 flex items-center justify-between py-2 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-neutral-200 dark:border-neutral-800">
         <div>
           <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
             Fichas disponibles
           </div>
-          <div className="font-mono-tabular text-xl font-bold text-neutral-950 dark:text-white">
+          <div className="font-mono-tabular text-lg sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
             {chips.toLocaleString('es-ES')}
           </div>
         </div>
@@ -395,7 +471,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
               soundService.win();
               onChipsChange(chips + 500);
             }}
-            className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+            className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
           >
             Recargar +500
           </button>
@@ -403,7 +479,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
           <button
             type="button"
             onClick={() => setShowPaytable((v) => !v)}
-            className="min-h-[44px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5"
+            className="min-h-[38px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5"
           >
             Tabla de premios
             <IconChevronDown
@@ -413,19 +489,22 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
         )}
       </div>
 
-      {/* Center machine */}
-      <div className="flex-1 flex flex-col items-center justify-center min-h-0 gap-2.5 my-1">
+      {/* Center machine + Pull Lever */}
+      <div
+        ref={machineAreaRef}
+        className="flex-1 w-full flex flex-col items-center justify-center min-h-0 overflow-hidden gap-2 my-0.5"
+      >
         {showPaytable && (
-          <div className="w-full p-3 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 grid grid-cols-2 sm:grid-cols-3 gap-1.5 shrink-0">
+          <div className="w-full max-h-[108px] overflow-y-auto native-scroll p-2.5 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 grid grid-cols-2 sm:grid-cols-3 gap-1 shrink-0">
             {SYMBOLS.map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-2 px-2 py-1">
-                <div className="flex items-center gap-2">
-                  <SlotGlyph id={s.id} className="w-4 h-4 text-neutral-950 dark:text-white" />
-                  <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+              <div key={s.id} className="flex items-center justify-between gap-2 px-1.5 py-0.5">
+                <div className="flex items-center gap-1.5">
+                  <SlotGlyph id={s.id} className="w-3.5 h-3.5 text-neutral-950 dark:text-white" />
+                  <span className="text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
                     {s.label}
                   </span>
                 </div>
-                <span className="font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white">
+                <span className="font-mono-tabular text-[11px] font-bold text-neutral-950 dark:text-white">
                   ×{reelsCount === 3 ? s.mult3 : s.mult5}
                 </span>
               </div>
@@ -433,66 +512,140 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
           </div>
         )}
 
-        <div className="w-full p-3 sm:p-4 rounded-3xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 shadow-sm">
-          <div
-            className={`grid gap-1.5 sm:gap-2 mx-auto ${
-              reelsCount === 3 ? 'grid-cols-3 max-w-[330px]' : 'grid-cols-5 max-w-[420px]'
-            }`}
-          >
-            {grid.map((rowArr, r) =>
-              rowArr.map((sym, c) => {
-                const isWinning = winningCells.has(`${r}-${c}`);
-                return (
-                  <div
-                    key={`${r}-${c}`}
-                    className={`aspect-square rounded-xl border overflow-hidden flex items-center justify-center transition-colors ${
-                      isWinning
-                        ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
-                        : 'bg-neutral-50 text-neutral-950 border-neutral-200 dark:bg-[#0f0f0f] dark:text-white dark:border-neutral-800'
-                    }`}
-                  >
+        <div className="w-full flex items-center justify-center gap-2 sm:gap-3 min-h-0">
+          <div className="flex-1 min-w-0 p-2.5 sm:p-4 rounded-3xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 shadow-sm">
+            <div
+              style={{ maxWidth: `${gridMaxWidthPx}px` }}
+              className={`grid gap-1 sm:gap-2 mx-auto ${
+                reelsCount === 3 ? 'grid-cols-3' : 'grid-cols-5'
+              }`}
+            >
+              {grid.map((rowArr, r) =>
+                rowArr.map((sym, c) => {
+                  const isWinning = winningCells.has(`${r}-${c}`);
+                  const pos = reelAnim ? reelAnim.positions[c] : 0;
+                  const steps = reelAnim ? reelAnim.totalSteps[c] : 0;
+                  const tape = reelAnim ? reelAnim.tapes[c] : null;
+                  const vel = reelAnim ? reelAnim.velocities[c] : 0;
+
+                  let currentSym = sym;
+                  let nextSym = sym;
+                  let frac = 0;
+
+                  if (tape) {
+                    const maxIdx = tape.length - 1;
+                    const clampedPos = Math.max(0, Math.min(steps + 0.25, pos));
+                    if (clampedPos >= steps) {
+                      // Slight mechanical overshoot settle on final symbol
+                      const over = clampedPos - steps;
+                      currentSym = tape[r];
+                      nextSym = tape[r];
+                      frac = over * 0.45;
+                    } else {
+                      const baseStep = Math.floor(clampedPos);
+                      frac = clampedPos - baseStep;
+                      const currIdx = Math.max(0, Math.min(maxIdx, steps - baseStep + r));
+                      const nextIdx = Math.max(0, Math.min(maxIdx, currIdx - 1));
+                      currentSym = tape[currIdx];
+                      nextSym = tape[nextIdx];
+                    }
+                  }
+
+                  return (
                     <div
-                      className="flex items-center justify-center will-change-transform"
-                      style={{ transform: `translateY(${colOffsets[c] || 0}px)` }}
+                      key={`${r}-${c}`}
+                      className={`relative aspect-square rounded-xl border overflow-hidden flex items-center justify-center transition-colors ${
+                        isWinning
+                          ? 'animate-tile-pop bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
+                          : 'bg-neutral-50 text-neutral-950 border-neutral-200 dark:bg-[#0f0f0f] dark:text-white dark:border-neutral-800'
+                      }`}
                     >
-                      <SlotGlyph
-                        id={sym}
-                        className={
-                          reelsCount === 3
-                            ? 'w-8 h-8 sm:w-10 sm:h-10'
-                            : 'w-5 h-5 sm:w-7 sm:h-7'
-                        }
-                      />
+                      {tape ? (
+                        <>
+                          <div
+                            className="absolute inset-0 flex items-center justify-center will-change-transform"
+                            style={{
+                              transform: `translateY(${(frac - 1) * 100}%)`,
+                              opacity: vel > 0.25 ? 0.88 : 1,
+                            }}
+                          >
+                            <SlotGlyph id={nextSym} className={iconSizeClass} />
+                          </div>
+                          <div
+                            className="absolute inset-0 flex items-center justify-center will-change-transform"
+                            style={{
+                              transform: `translateY(${frac * 100}%)`,
+                              opacity: vel > 0.25 ? 0.88 : 1,
+                            }}
+                          >
+                            <SlotGlyph id={currentSym} className={iconSizeClass} />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex items-center justify-center">
+                          <SlotGlyph id={sym} className={iconSizeClass} />
+                        </div>
+                      )}
                     </div>
-                  </div>
-                );
-              })
-            )}
+                  );
+                })
+              )}
+            </div>
+
+            <div className="mt-2 min-h-[20px] flex items-center justify-center">
+              {spinning ? (
+                <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                  Girando rodillos {reelsCount}×{reelsCount}...
+                </span>
+              ) : lastWin ? (
+                <span className="font-mono-tabular text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
+                  {lastWin.amount > 0
+                    ? `${lastWin.text} · +${lastWin.amount.toLocaleString('es-ES')} fichas`
+                    : lastWin.text}
+                </span>
+              ) : (
+                <span className="text-[11px] sm:text-xs text-neutral-400">
+                  Alinea símbolos en filas o diagonales
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="mt-3 min-h-[24px] flex items-center justify-center">
-            {spinning ? (
-              <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-                Girando {reelsCount}×{reelsCount}...
-              </span>
-            ) : lastWin ? (
-              <span className="font-mono-tabular text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
-                {lastWin.amount > 0
-                  ? `${lastWin.text} · +${lastWin.amount.toLocaleString('es-ES')} fichas`
-                  : lastWin.text}
-              </span>
-            ) : (
-              <span className="text-xs text-neutral-400">
-                Alinea símbolos en filas o diagonales
-              </span>
-            )}
-          </div>
+          {/* Interactive Mechanical Pull Lever */}
+          <button
+            type="button"
+            disabled={spinning || chips < bet}
+            onClick={spin}
+            aria-label="Tirar de la palanca"
+            title="Tirar de la palanca"
+            className="shrink-0 w-9 sm:w-11 h-[clamp(132px,24dvh,208px)] rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col items-center justify-center relative disabled:opacity-45 group cursor-pointer select-none"
+          >
+            {/* Vertical slot track */}
+            <div className="w-2 h-24 sm:h-32 rounded-full bg-neutral-200 dark:bg-neutral-800 relative">
+              {/* Pivot base */}
+              <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-neutral-400 dark:bg-neutral-600" />
+              {/* Moving shaft + knob */}
+              <div
+                className="absolute inset-x-0 top-0 flex flex-col items-center transition-transform duration-300 ease-out"
+                style={{
+                  transform: leverPulled ? 'translateY(56px)' : 'translateY(0px)',
+                }}
+              >
+                <div className="w-6 h-6 sm:w-7 sm:h-7 -mt-2 rounded-full bg-neutral-900 dark:bg-white border-2 border-white dark:border-neutral-900 shadow-md group-hover:scale-105 transition-transform" />
+                <div
+                  className={`w-1.5 bg-neutral-700 dark:bg-neutral-300 rounded-full transition-all duration-300 ${
+                    leverPulled ? 'h-6' : 'h-16 sm:h-24'
+                  }`}
+                />
+              </div>
+            </div>
+          </button>
         </div>
       </div>
 
       {/* Controls */}
-      <div className="shrink-0 space-y-2 pb-1">
-        <div className="flex items-center justify-center gap-2">
+      <div className="shrink-0 space-y-1.5 pb-0.5">
+        <div className="flex items-center justify-center gap-1.5 sm:gap-2">
           {BET_CHOICES.map((val) => (
             <button
               key={val}
@@ -502,7 +655,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
                 soundService.tap();
                 setBet(val);
               }}
-              className={`min-h-[44px] flex-1 rounded-xl border font-mono-tabular text-xs font-semibold transition-colors ${
+              className={`h-[clamp(34px,5.2dvh,44px)] flex-1 rounded-xl border font-mono-tabular text-xs font-semibold transition-colors ${
                 bet === val
                   ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
                   : 'bg-white dark:bg-[#171717] border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100'
@@ -517,9 +670,9 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
           type="button"
           disabled={spinning || chips < bet}
           onClick={spin}
-          className="w-full min-h-[50px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-transform"
+          className="w-full h-[clamp(40px,6dvh,50px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-transform"
         >
-          {spinning ? 'Girando...' : `Girar (${bet} fichas)`}
+          {spinning ? 'Girando...' : `Tirar (${bet} fichas)`}
         </button>
       </div>
     </div>

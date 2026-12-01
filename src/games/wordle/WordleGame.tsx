@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DictionaryData, dictionaryService } from '../../services/dictionaryService';
 import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 import { getLocalDateKey } from '../../components/SidebarContent';
 import { buildWhatsAppHref, getPublicAppUrl } from '../../services/shareService';
 import { IconBackspace, IconCheck, IconShare, IconTrophy, IconWhatsApp } from '../../components/Icons';
+import { useContainerSize } from '../../hooks/useContainerSize';
 
 export type WordleMode = 'daily' | 'unlimited';
 export type WordleLength = 4 | 5 | 6 | 7 | 8;
@@ -72,6 +73,8 @@ export const WordleGame: React.FC<WordleGameProps> = ({
   const [showStatsModal, setShowStatsModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [countdown, setCountdown] = useState('00:00:00');
+  const gridBoxRef = useRef<HTMLDivElement>(null);
+  const gridBoxSize = useContainerSize(gridBoxRef);
 
   const today = getLocalDateKey();
   const stateKey = mode === 'daily' ? `wordle_daily_${length}` : `wordle_unlim_${length}`;
@@ -393,15 +396,20 @@ export const WordleGame: React.FC<WordleGameProps> = ({
     distribution: [0, 0, 0, 0, 0, 0],
   };
 
-  // Dynamic sizing so 4 to 8 letters fits cleanly on 375px mobile & desktop without horizontal scroll
-  const tileSizeClass =
-    length <= 5
-      ? 'w-12 h-12 sm:w-14 sm:h-14 text-xl sm:text-2xl'
-      : length === 6
-      ? 'w-11 h-11 sm:w-12 sm:h-12 text-lg sm:text-xl'
-      : length === 7
-      ? 'w-10 h-10 sm:w-11 sm:h-11 text-base sm:text-lg'
-      : 'w-9 h-9 sm:w-10 sm:h-10 text-sm sm:text-base';
+  // Measure available grid area so 6 rows + optional banner never overlap the keyboard
+  const gapPx = gridBoxSize.width > 0 && gridBoxSize.width < 380 ? 5 : 7;
+  const endBannerReserve = status !== 'playing' ? 52 : 0;
+  const tilePx = (() => {
+    if (gridBoxSize.width <= 0 || gridBoxSize.height <= 0) {
+      return length <= 5 ? 44 : length === 6 ? 40 : 36;
+    }
+    const maxW = Math.floor((gridBoxSize.width - gapPx * (length - 1) - 4) / length);
+    const usableH = Math.max(140, gridBoxSize.height - endBannerReserve);
+    const maxH = Math.floor((usableH - gapPx * (MAX_ATTEMPTS - 1) - 4) / MAX_ATTEMPTS);
+    return Math.max(24, Math.min(56, maxW, maxH));
+  })();
+  const tileFontClass =
+    tilePx >= 46 ? 'text-xl sm:text-2xl' : tilePx >= 36 ? 'text-base sm:text-lg' : 'text-sm';
 
   const getTileStyle = (st: LetterState) => {
     switch (st) {
@@ -432,11 +440,11 @@ export const WordleGame: React.FC<WordleGameProps> = ({
   };
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-between py-2 px-2 sm:px-4 max-w-2xl mx-auto">
+    <div className="w-full h-full flex flex-col items-center justify-between py-1 sm:py-2 px-2 sm:px-4 max-w-2xl mx-auto">
       {/* Status / Toast bar */}
-      <div className="h-8 flex items-center justify-center gap-3 shrink-0">
+      <div className="h-7 sm:h-8 flex items-center justify-center gap-3 shrink-0">
         {message ? (
-          <div className="px-3.5 py-1.5 rounded-xl bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold shadow-md">
+          <div className="px-3.5 py-1 rounded-xl bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold shadow-md">
             {message}
           </div>
         ) : (
@@ -469,8 +477,11 @@ export const WordleGame: React.FC<WordleGameProps> = ({
       </div>
 
       {/* Grid */}
-      <div className="flex-1 flex flex-col items-center justify-center min-h-0 my-1">
-        <div className="flex flex-col gap-1.5 sm:gap-2">
+      <div
+        ref={gridBoxRef}
+        className="flex-1 w-full flex flex-col items-center justify-center min-h-0 overflow-hidden my-0.5"
+      >
+        <div className="flex flex-col" style={{ gap: `${gapPx}px` }}>
           {Array.from({ length: MAX_ATTEMPTS }).map((_, rowIdx) => {
             const isSubmitted = rowIdx < guesses.length;
             const isCurrent = rowIdx === guesses.length && status === 'playing';
@@ -480,7 +491,8 @@ export const WordleGame: React.FC<WordleGameProps> = ({
             return (
               <div
                 key={rowIdx}
-                className={`flex gap-1.5 sm:gap-2 ${isCurrent && shakeRow ? 'animate-wordle-shake' : ''}`}
+                className={`flex ${isCurrent && shakeRow ? 'animate-wordle-shake' : ''}`}
+                style={{ gap: `${gapPx}px` }}
               >
                 {Array.from({ length }).map((__, colIdx) => {
                   const char = word[colIdx] || '';
@@ -493,7 +505,8 @@ export const WordleGame: React.FC<WordleGameProps> = ({
                   return (
                     <div
                       key={colIdx}
-                      className={`relative rounded-xl font-mono-tabular font-bold flex items-center justify-center select-none transition-colors duration-150 ${tileSizeClass} ${getTileStyle(
+                      style={{ width: `${tilePx}px`, height: `${tilePx}px` }}
+                      className={`relative rounded-xl font-mono-tabular font-bold flex items-center justify-center select-none transition-colors duration-150 ${tileFontClass} ${getTileStyle(
                         cellState
                       )}`}
                     >
@@ -514,35 +527,35 @@ export const WordleGame: React.FC<WordleGameProps> = ({
 
         {/* End of round action banner */}
         {status !== 'playing' && (
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={shareResult}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-2 active:scale-[0.98] transition-transform"
+              className="h-9 sm:min-h-[42px] px-3 sm:px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98] transition-transform"
             >
-              {copied ? <IconCheck className="w-4 h-4" /> : <IconShare className="w-4 h-4" />}
+              {copied ? <IconCheck className="w-3.5 h-3.5" /> : <IconShare className="w-3.5 h-3.5" />}
               {copied ? 'Copiado' : 'Copiar'}
             </button>
             <a
               href={buildWhatsAppHref(buildShareMessage())}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-2 active:scale-[0.98] transition-transform"
+              className="h-9 sm:min-h-[42px] px-3 sm:px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98] transition-transform"
             >
-              <IconWhatsApp className="w-4 h-4" />
+              <IconWhatsApp className="w-3.5 h-3.5" />
               WhatsApp
             </a>
             {mode === 'unlimited' ? (
               <button
                 type="button"
                 onClick={startNewUnlimited}
-                className="min-h-[44px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-950 dark:text-white active:scale-[0.98] transition-transform"
+                className="h-9 sm:min-h-[42px] px-3 sm:px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-950 dark:text-white active:scale-[0.98] transition-transform"
               >
                 Siguiente palabra
               </button>
             ) : (
-              <div className="min-h-[44px] px-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80 flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300">
-                <span>Próximo reto:</span>
+              <div className="h-9 sm:min-h-[42px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80 flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300">
+                <span>Próximo:</span>
                 <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white">
                   {countdown}
                 </span>
@@ -553,7 +566,7 @@ export const WordleGame: React.FC<WordleGameProps> = ({
       </div>
 
       {/* QWERTY Touch Keyboard */}
-      <div className="w-full max-w-lg shrink-0 flex flex-col gap-1.5 pb-1 select-none">
+      <div className="w-full max-w-lg shrink-0 flex flex-col gap-1 pb-0.5 select-none">
         {keyboardRows.map((row, rIdx) => (
           <div key={rIdx} className="flex justify-center gap-1">
             {row.map((key) => {
@@ -565,8 +578,8 @@ export const WordleGame: React.FC<WordleGameProps> = ({
                   type="button"
                   onClick={() => handleKey(key)}
                   aria-label={key === 'BACKSPACE' ? 'Borrar letra' : key === 'ENTER' ? 'Enviar palabra' : key}
-                  className={`min-h-[44px] rounded-xl border font-semibold text-xs sm:text-sm flex items-center justify-center transition-transform active:scale-[0.96] ${
-                    isAction ? 'px-2.5 sm:px-3.5 flex-[1.45]' : 'flex-1 min-w-0'
+                  className={`h-[clamp(34px,5.4dvh,46px)] rounded-xl border font-semibold text-[11px] sm:text-sm flex items-center justify-center transition-transform active:scale-[0.96] ${
+                    isAction ? 'px-2 sm:px-3.5 flex-[1.45]' : 'flex-1 min-w-0'
                   } ${getKeyStyle(st)}`}
                 >
                   {key === 'BACKSPACE' ? (

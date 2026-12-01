@@ -35,6 +35,7 @@ export function buildRecordsShareText(stats: SuiteStats, chips: number): string 
     `- Mastermind: ${stats.mastermind.won}/${stats.mastermind.played} (mín: ${stats.mastermind.bestAttempts ?? '—'} intentos)`,
     `- Blackjack: ${stats.blackjack.handsWon}/${stats.blackjack.handsPlayed} manos · Banco máx ${stats.blackjack.bestBank}`,
     `- Tragaperras: ${stats.slots.spins} giros · Premio máx ${stats.slots.biggestWin} · Banco ${chips} fichas`,
+    `- Ruleta: ${stats.roulette.spins} giros · Premio máx ${stats.roulette.biggestWin}`,
     `- Sudoku: F ${fmtTime(stats.sudoku.bestTimeEasy)} · M ${fmtTime(stats.sudoku.bestTimeMedium)} · D ${fmtTime(stats.sudoku.bestTimeHard)}`,
     `- Buscaminas: 9×9 ${fmtTime(stats.minesweeper.bestTimeBeginner)} · 16×16 ${fmtTime(stats.minesweeper.bestTimeIntermediate)} · 30×16 ${fmtTime(stats.minesweeper.bestTimeExpert)}`,
     `- Ping Pong 2D: ${stats.pong.winsAI} victorias vs IA`,

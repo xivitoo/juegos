@@ -73,6 +73,18 @@ export const GameIcon: React.FC<{ id: GameId; className?: string }> = ({ id, cla
           <path d="M17.5 10h1.5l-1 4" />
         </svg>
       );
+    case 'roulette':
+      return (
+        <svg {...baseSvg} className={className}>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="4.5" />
+          <line x1="12" y1="3" x2="12" y2="7.5" />
+          <line x1="12" y1="16.5" x2="12" y2="21" />
+          <line x1="3" y1="12" x2="7.5" y2="12" />
+          <line x1="16.5" y1="12" x2="21" y2="12" />
+          <circle cx="16" cy="8" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
     case 'sudoku':
       return (
         <svg {...baseSvg} className={className}>

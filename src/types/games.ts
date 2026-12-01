@@ -4,6 +4,7 @@ export type GameId =
   | 'mastermind'
   | 'blackjack'
   | 'slots'
+  | 'roulette'
   | 'sudoku'
   | 'minesweeper'
   | 'pong';
@@ -87,6 +88,19 @@ export const GAME_CATALOG: GameCatalogItem[] = [
       'Las fichas son compartidas con Blackjack y se recargan gratis si caen bajo el mínimo.'
     ],
     controls: 'Ajusta la apuesta y pulsa Girar (o barra espaciadora).'
+  },
+  {
+    id: 'roulette',
+    name: 'Ruleta',
+    shortDesc: 'Ruleta europea con bola física y tablero completo',
+    category: 'Azar',
+    rules: [
+      'Ruleta europea clásica de 37 casillas: 0 verde y números del 1 al 36 en rojo y negro (blanco en modo oscuro).',
+      'Elige el valor de tu ficha y toca números individuales (35:1), docenas/columnas (2:1) o apuestas sencillas como Rojo, Negro, Par/Impar y 1–18/19–36 (1:1).',
+      'Puedes combinar varias apuestas en la misma tirada, repetir la anterior o doblarla.',
+      'Las fichas son compartidas con Blackjack y Tragaperras y se recargan gratis si caen bajo el mínimo.'
+    ],
+    controls: 'Selecciona ficha, toca el tapete para apostar y pulsa Girar (o barra espaciadora).'
   },
   {
     id: 'sudoku',

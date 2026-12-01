@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 import { formatSeconds } from '../../components/SidebarContent';
 import { IconFlag, IconRefresh } from '../../components/Icons';
+import { useContainerSize } from '../../hooks/useContainerSize';
 
 export type MinesDifficulty = 'beginner' | 'intermediate' | 'expert';
 
@@ -96,6 +97,8 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
   const [flagMode, setFlagMode] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [status, setStatus] = useState<'ready' | 'playing' | 'won' | 'lost'>('ready');
+  const boardBoxRef = useRef<HTMLDivElement>(null);
+  const boardBoxSize = useContainerSize(boardBoxRef);
 
   const resetBoard = useCallback(() => {
     const c = CONFIGS[difficulty];
@@ -257,27 +260,34 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
     );
   };
 
+  const beginnerCellPx =
+    boardBoxSize.width > 0 && boardBoxSize.height > 0
+      ? Math.max(24, Math.min(44, Math.floor((Math.min(boardBoxSize.width, boardBoxSize.height) - 22 - 8 * 4) / 9)))
+      : 32;
+
   const cellSizeClass =
     difficulty === 'beginner'
-      ? 'w-9 h-9 sm:w-11 sm:h-11 text-sm'
+      ? beginnerCellPx < 30
+        ? 'text-xs'
+        : 'text-sm'
       : difficulty === 'intermediate'
       ? 'w-7 h-7 sm:w-8 sm:h-8 text-xs'
       : 'w-7 h-7 text-xs';
 
   return (
-    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between py-2 px-3 sm:px-6">
+    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6">
       {/* HUD */}
-      <div className="shrink-0 flex items-center justify-between gap-3 py-2 border-b border-neutral-200 dark:border-neutral-800">
-        <div className="flex items-center gap-4">
+      <div className="shrink-0 flex items-center justify-between gap-2 py-1.5 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="flex items-center gap-3 sm:gap-4">
           <div>
             <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Minas</div>
-            <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+            <div className="font-mono-tabular text-base sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
               {String(minesLeft).padStart(2, '0')}
             </div>
           </div>
           <div>
             <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Tiempo</div>
-            <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+            <div className="font-mono-tabular text-base sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
               {formatSeconds(seconds)}
             </div>
           </div>
@@ -288,7 +298,7 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
           <button
             type="button"
             onClick={() => setFlagMode(false)}
-            className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold transition-colors ${
+            className={`min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold transition-colors ${
               !flagMode
                 ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
                 : 'text-neutral-600 dark:text-neutral-300'
@@ -299,7 +309,7 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
           <button
             type="button"
             onClick={() => setFlagMode(true)}
-            className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+            className={`min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               flagMode
                 ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
                 : 'text-neutral-600 dark:text-neutral-300'
@@ -312,7 +322,10 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
       </div>
 
       {/* Board */}
-      <div className="flex-1 min-h-0 flex items-center justify-center overflow-auto native-scroll my-2">
+      <div
+        ref={boardBoxRef}
+        className="flex-1 min-h-0 flex items-center justify-center overflow-auto native-scroll my-1"
+      >
         <div
           className="inline-grid gap-1 p-2 rounded-2xl bg-neutral-200 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700"
           style={{ gridTemplateColumns: `repeat(${cfg.cols}, minmax(0, 1fr))` }}
@@ -324,6 +337,11 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
                 type="button"
                 onClick={() => handleCellClick(idx)}
                 onContextMenu={(e) => toggleFlag(idx, e)}
+                style={
+                  difficulty === 'beginner'
+                    ? { width: `${beginnerCellPx}px`, height: `${beginnerCellPx}px` }
+                    : undefined
+                }
                 className={`${cellSizeClass} rounded-md font-mono-tabular font-bold flex items-center justify-center select-none transition-colors border ${
                   cell.revealed
                     ? cell.mine

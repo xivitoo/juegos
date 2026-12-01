@@ -77,6 +77,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         return `${chips.toLocaleString('es-ES')} fichas`;
       case 'slots':
         return `${stats.slots.spins} giros · Máx ${stats.slots.biggestWin}`;
+      case 'roulette':
+        return `${stats.roulette.spins} giros · Máx ${stats.roulette.biggestWin}`;
       case 'sudoku':
         return `Fácil ${formatSeconds(stats.sudoku.bestTimeEasy)}`;
       case 'minesweeper':
@@ -94,7 +96,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
             Catálogo de juegos
           </h2>
           <span className="font-mono-tabular text-xs text-neutral-500 dark:text-neutral-400">
-            8 disponibles
+            {GAME_CATALOG.length} disponibles
           </span>
         </div>
 
@@ -273,7 +275,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
               Banco de fichas compartido
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-              Saldo disponible para Blackjack y Tragaperras:
+              Saldo disponible para Blackjack, Tragaperras y Ruleta:
               <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white ml-1.5">
                 {chips.toLocaleString('es-ES')} fichas
               </span>
@@ -376,6 +378,21 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
             <div>{stats.slots.spins} giros</div>
             <div className="text-neutral-500 dark:text-neutral-400">
               Premio máx: {stats.slots.biggestWin}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Ruleta</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              {stats.roulette.wins} tiradas premiadas
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>{stats.roulette.spins} giros</div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              Premio máx: {stats.roulette.biggestWin}
             </div>
           </div>
         </div>

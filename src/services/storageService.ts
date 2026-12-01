@@ -38,6 +38,12 @@ export interface SlotsStats {
   biggestWin: number;
 }
 
+export interface RouletteStats {
+  spins: number;
+  wins: number;
+  biggestWin: number;
+}
+
 export interface SudokuStats {
   completedEasy: number;
   completedMedium: number;
@@ -68,6 +74,7 @@ export interface SuiteStats {
   mastermind: MastermindStats;
   blackjack: BlackjackStats;
   slots: SlotsStats;
+  roulette: RouletteStats;
   sudoku: SudokuStats;
   minesweeper: MinesweeperStats;
   pong: PongStats;
@@ -104,6 +111,7 @@ export function getDefaultStats(): SuiteStats {
     mastermind: { played: 0, won: 0, bestAttempts: null },
     blackjack: { handsPlayed: 0, handsWon: 0, blackjacks: 0, bestBank: 1000 },
     slots: { spins: 0, wins: 0, biggestWin: 0 },
+    roulette: { spins: 0, wins: 0, biggestWin: 0 },
     sudoku: {
       completedEasy: 0,
       completedMedium: 0,
@@ -188,6 +196,7 @@ class StorageService {
         'mastermind',
         'blackjack',
         'slots',
+        'roulette',
         'sudoku',
         'minesweeper',
         'pong',
@@ -248,6 +257,7 @@ class StorageService {
         mastermind: { ...defaults.mastermind, ...(parsed.mastermind || {}) },
         blackjack: { ...defaults.blackjack, ...(parsed.blackjack || {}) },
         slots: { ...defaults.slots, ...(parsed.slots || {}) },
+        roulette: { ...defaults.roulette, ...(parsed.roulette || {}) },
         sudoku: { ...defaults.sudoku, ...(parsed.sudoku || {}) },
         minesweeper: { ...defaults.minesweeper, ...(parsed.minesweeper || {}) },
         pong: { ...defaults.pong, ...(parsed.pong || {}) },
