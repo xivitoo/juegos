@@ -7,6 +7,7 @@ interface MobileBottomSheetProps {
   onChangeHeight: (h: SheetHeight) => void;
   title: string;
   meta: string;
+  hidden?: boolean;
   children: React.ReactNode;
 }
 
@@ -15,6 +16,7 @@ export const MobileBottomSheet: React.FC<MobileBottomSheetProps> = ({
   onChangeHeight,
   title,
   meta,
+  hidden = false,
   children,
 }) => {
   const dragStartY = useRef<number | null>(null);
@@ -52,6 +54,7 @@ export const MobileBottomSheet: React.FC<MobileBottomSheetProps> = ({
   };
 
   const getTranslateY = (): string => {
+    if (hidden) return 'translateY(calc(100% + 120px))';
     if (height === 'full') return 'translateY(0%)';
     if (height === 'mid') return 'translateY(42%)';
     return 'translateY(calc(100% - 46px))';
@@ -59,12 +62,16 @@ export const MobileBottomSheet: React.FC<MobileBottomSheetProps> = ({
 
   return (
     <div
-      className="lg:hidden fixed inset-x-0 z-30 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] h-[78dvh] rounded-t-3xl bg-white/95 dark:bg-[#171717]/95 backdrop-blur-xl shadow-2xl border-t border-neutral-200 dark:border-neutral-800 flex flex-col will-change-transform"
+      aria-hidden={hidden}
+      className={`lg:hidden fixed inset-x-0 z-30 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] h-[78dvh] rounded-t-3xl bg-white/95 dark:bg-[#171717]/95 backdrop-blur-xl shadow-2xl border-t border-neutral-200 dark:border-neutral-800 flex flex-col will-change-transform transition-opacity duration-200 ${
+        hidden ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
       style={{
-        transform: draggingDelta
-          ? `translateY(calc(${height === 'full' ? '0%' : height === 'mid' ? '42%' : '100% - 46px'} + ${draggingDelta}px))`
-          : getTranslateY(),
-        transition: draggingDelta ? 'none' : 'transform 240ms cubic-bezier(0.16, 1, 0.3, 1)',
+        transform:
+          draggingDelta && !hidden
+            ? `translateY(calc(${height === 'full' ? '0%' : height === 'mid' ? '42%' : '100% - 46px'} + ${draggingDelta}px))`
+            : getTranslateY(),
+        transition: draggingDelta && !hidden ? 'none' : 'transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease',
       }}
     >
       <button

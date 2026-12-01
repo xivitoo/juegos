@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'xiviot-offline-v1';
+const CACHE_VERSION = 'xiviot-offline-v2';
 const FONT_CACHE = 'xiviot-fonts-v1';
 
 const INJECTED_ASSETS = /* __PRECACHE_MANIFEST__ */ [];
@@ -78,32 +78,34 @@ self.addEventListener('fetch', (event) => {
   // Only handle same-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Navigation requests: serve cached index.html offline-first with background refresh or network fallback
+  // Never cache Vite dev modules if registered during development
+  if (
+    url.pathname.includes('/src/') ||
+    url.pathname.includes('/@vite') ||
+    url.pathname.includes('/@react-refresh') ||
+    url.pathname.includes('/node_modules/')
+  ) {
+    return;
+  }
+
+  // Navigation requests: network-first when online so new deploys apply immediately, with offline cache fallback
   if (request.mode === 'navigate') {
     event.respondWith(
-      caches.match(request).then(async (cached) => {
-        if (cached) {
-          fetch(request)
-            .then((resp) => {
-              if (resp && resp.ok) {
-                caches.open(CACHE_VERSION).then((c) => c.put(request, resp));
-              }
-            })
-            .catch(() => {});
-          return cached;
-        }
-        try {
-          const networkResp = await fetch(request);
+      fetch(request)
+        .then((networkResp) => {
           if (networkResp && networkResp.ok) {
-            const cache = await caches.open(CACHE_VERSION);
-            cache.put(request, networkResp.clone());
+            const copy = networkResp.clone();
+            caches.open(CACHE_VERSION).then((c) => c.put(request, copy));
           }
           return networkResp;
-        } catch {
-          const fallback = (await caches.match('./index.html')) || (await caches.match('./'));
-          return fallback || new Response('Sin conexión', { status: 503 });
-        }
-      })
+        })
+        .catch(async () => {
+          const cached =
+            (await caches.match(request)) ||
+            (await caches.match('./index.html')) ||
+            (await caches.match('./'));
+          return cached || new Response('Sin conexión', { status: 503 });
+        })
     );
     return;
   }

@@ -29,8 +29,14 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.pt-safe {
-  padding-top: env(safe-area-inset-top, 0px);
+.pt-header-safe {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+}
+
+@media (min-width: 640px) {
+  .pt-header-safe {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+  }
 }
 
 /* Native discreet scrollbar */

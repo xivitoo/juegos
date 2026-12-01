@@ -57,10 +57,10 @@ export default defineConfig(() => {
           const builtFiles = walkFiles(distDir, distDir);
           const precacheList = Array.from(new Set(['./', ...builtFiles]));
           const swSource = fs.readFileSync(swPath, 'utf8');
-          const injected = swSource.replace(
-            '/* __PRECACHE_MANIFEST__ */ []',
-            JSON.stringify(precacheList)
-          );
+          const buildVersion = `xiviot-offline-${Date.now()}`;
+          const injected = swSource
+            .replace("'xiviot-offline-v2'", `'${buildVersion}'`)
+            .replace('/* __PRECACHE_MANIFEST__ */ []', JSON.stringify(precacheList));
           fs.writeFileSync(swPath, injected, 'utf8');
         },
       },

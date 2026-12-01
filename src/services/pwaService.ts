@@ -8,6 +8,13 @@ interface BeforeInstallPromptEvent extends Event {
 export function registerServiceWorker(): void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   window.addEventListener('load', () => {
+    if (import.meta.env.DEV) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => {});
+      return;
+    }
     navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
       // Ignore registration error in restricted preview environments
     });

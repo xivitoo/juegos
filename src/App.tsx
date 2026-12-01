@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { GAME_CATALOG, GameId, SidebarTab } from './types/games';
 import { DictionaryData, dictionaryService } from './services/dictionaryService';
 import { storageService, SuiteStats, ThemeMode } from './services/storageService';
@@ -61,6 +62,7 @@ export default function App() {
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
+  const [isMobileKeyboardOpen, setIsMobileKeyboardOpen] = useState(false);
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const isOnline = useOnlineStatus();
@@ -100,12 +102,84 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const selectGame = useCallback((id: GameId) => {
-    soundService.tap();
-    setActiveGame(id);
-    storageService.setActiveGame(id);
-    setSheetHeight('min');
+  // Detect open mobile keyboard / focused text input on compact viewports
+  useEffect(() => {
+    let blurTimer: number | null = null;
+    const isTextField = (el: EventTarget | null) => {
+      if (!(el instanceof HTMLElement)) return false;
+      if (el instanceof HTMLTextAreaElement) return true;
+      if (el instanceof HTMLInputElement) {
+        const type = el.type.toLowerCase();
+        return !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'file'].includes(type);
+      }
+      return false;
+    };
+
+    const syncKeyboardState = () => {
+      const compact = window.innerWidth < 1024;
+      if (!compact) {
+        setIsMobileKeyboardOpen(false);
+        return;
+      }
+      const activeIsInput = isTextField(document.activeElement);
+      const vv = window.visualViewport;
+      const viewportShrunk = vv ? vv.height < window.innerHeight * 0.78 : false;
+      setIsMobileKeyboardOpen(activeIsInput || viewportShrunk);
+    };
+
+    const onFocusIn = (e: FocusEvent) => {
+      if (blurTimer) {
+        window.clearTimeout(blurTimer);
+        blurTimer = null;
+      }
+      if (isTextField(e.target)) {
+        syncKeyboardState();
+      }
+    };
+
+    const onFocusOut = () => {
+      if (blurTimer) window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(syncKeyboardState, 80);
+    };
+
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    window.addEventListener('resize', syncKeyboardState);
+    window.visualViewport?.addEventListener('resize', syncKeyboardState);
+
+    return () => {
+      if (blurTimer) window.clearTimeout(blurTimer);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      window.removeEventListener('resize', syncKeyboardState);
+      window.visualViewport?.removeEventListener('resize', syncKeyboardState);
+    };
   }, []);
+
+  const focusWordChainInput = useCallback(() => {
+    const el = document.querySelector<HTMLInputElement>('[data-wordchain-input="true"]');
+    el?.focus({ preventScroll: true });
+  }, []);
+
+  const selectGame = useCallback(
+    (id: GameId) => {
+      soundService.tap();
+      if (id === 'wordChain') {
+        flushSync(() => {
+          setSelectorOpen(false);
+          setActiveGame(id);
+          storageService.setActiveGame(id);
+          setSheetHeight('min');
+        });
+        focusWordChainInput();
+      } else {
+        setActiveGame(id);
+        storageService.setActiveGame(id);
+        setSheetHeight('min');
+      }
+    },
+    [focusWordChainInput]
+  );
 
   const handleChipsChange = useCallback((next: number) => {
     const clean = storageService.setChips(next);
@@ -176,6 +250,9 @@ export default function App() {
         onClick={() => {
           soundService.tap();
           onClick();
+          if (activeGame === 'wordChain') {
+            window.requestAnimationFrame(() => focusWordChainInput());
+          }
         }}
         className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
           active
@@ -414,7 +491,7 @@ export default function App() {
       {/* Main Stage */}
       <main className="flex-1 relative h-full flex flex-col overflow-hidden">
         {/* Top Floating Controls */}
-        <header className="shrink-0 z-20 pt-safe w-full max-w-4xl mx-auto px-3 sm:px-6 pt-3 pb-1 space-y-2">
+        <header className="shrink-0 z-20 pt-header-safe w-full max-w-4xl mx-auto px-3.5 sm:px-6 pb-2 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             {/* Compact Primary Game Selector */}
             <button
@@ -488,7 +565,11 @@ export default function App() {
         </header>
 
         {/* Active Game Stage */}
-        <section className="flex-1 min-h-0 overflow-hidden pb-[112px] lg:pb-4">
+        <section
+          className={`flex-1 min-h-0 overflow-hidden transition-[padding] duration-150 lg:pb-4 ${
+            isMobileKeyboardOpen ? 'pb-2' : 'pb-[calc(126px+env(safe-area-inset-bottom,0px))]'
+          }`}
+        >
           {renderGame()}
         </section>
 
@@ -519,6 +600,7 @@ export default function App() {
       <MobileBottomSheet
         height={sheetHeight}
         onChangeHeight={setSheetHeight}
+        hidden={isMobileKeyboardOpen}
         title={
           sidebarTab === 'games'
             ? currentCatalogGame.name
@@ -545,7 +627,10 @@ export default function App() {
       {/* Mobile Fixed Bottom Nav */}
       <nav
         aria-label="Navegación principal móvil"
-        className="lg:hidden fixed inset-x-0 bottom-0 z-40 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-safe grid grid-cols-3 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-xl border-t border-neutral-200 dark:border-neutral-800"
+        aria-hidden={isMobileKeyboardOpen}
+        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-safe grid grid-cols-3 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-xl border-t border-neutral-200 dark:border-neutral-800 transition-all duration-200 ${
+          isMobileKeyboardOpen ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+        }`}
       >
         {(
           [
