@@ -1,0 +1,881 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { soundService } from '../../services/soundService';
+import { storageService, SuiteStats } from '../../services/storageService';
+import { IconRefresh } from '../../components/Icons';
+
+export type BriscaDifficulty = 'normal' | 'hard';
+export type SpanishSuit = 'oros' | 'copas' | 'espadas' | 'bastos';
+
+interface BriscaCard {
+  id: string;
+  suit: SpanishSuit;
+  rank: number; // 1,2,3,4,5,6,7,10,11,12
+}
+
+interface BriscaGameProps {
+  difficulty: BriscaDifficulty;
+  restartNonce: number;
+  stats: SuiteStats;
+  onStatsChange: (stats: SuiteStats) => void;
+  onMetaChange: (meta: string) => void;
+}
+
+const SUITS: SpanishSuit[] = ['oros', 'copas', 'espadas', 'bastos'];
+const RANKS = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
+const STRENGTH_ORDER = [2, 4, 5, 6, 7, 10, 11, 12, 3, 1];
+
+const SUIT_LABELS: Record<SpanishSuit, string> = {
+  oros: 'Oros',
+  copas: 'Copas',
+  espadas: 'Espadas',
+  bastos: 'Bastos',
+};
+
+function getCardPoints(rank: number): number {
+  switch (rank) {
+    case 1:
+      return 11;
+    case 3:
+      return 10;
+    case 12:
+      return 4;
+    case 11:
+      return 3;
+    case 10:
+      return 2;
+    default:
+      return 0;
+  }
+}
+
+function getCardStrength(rank: number): number {
+  return STRENGTH_ORDER.indexOf(rank);
+}
+
+function getRankShort(rank: number): string {
+  return String(rank);
+}
+
+function getRankTitle(rank: number): string {
+  if (rank === 1) return 'As';
+  if (rank === 3) return 'Tres';
+  if (rank === 10) return 'Sota';
+  if (rank === 11) return 'Caballo';
+  if (rank === 12) return 'Rey';
+  return String(rank);
+}
+
+function createSpanishDeck(): BriscaCard[] {
+  const deck: BriscaCard[] = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      deck.push({ id: `${suit}-${rank}`, suit, rank });
+    }
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function resolveTrickWinner(
+  lead: BriscaCard,
+  follow: BriscaCard,
+  trumpSuit: SpanishSuit
+): 'lead' | 'follow' {
+  if (lead.suit === follow.suit) {
+    return getCardStrength(follow.rank) > getCardStrength(lead.rank) ? 'follow' : 'lead';
+  }
+  if (follow.suit === trumpSuit) {
+    return 'follow';
+  }
+  return 'lead';
+}
+
+function chooseAICard(
+  aiHand: BriscaCard[],
+  playerCardOnTable: BriscaCard | null,
+  trumpSuit: SpanishSuit,
+  difficulty: BriscaDifficulty,
+  deckRemaining: number
+): BriscaCard {
+  const sortedSafe = [...aiHand].sort((a, b) => {
+    const aTrump = a.suit === trumpSuit ? 1 : 0;
+    const bTrump = b.suit === trumpSuit ? 1 : 0;
+    if (aTrump !== bTrump) return aTrump - bTrump;
+    const aPts = getCardPoints(a.rank);
+    const bPts = getCardPoints(b.rank);
+    if (aPts !== bPts) return aPts - bPts;
+    return getCardStrength(a.rank) - getCardStrength(b.rank);
+  });
+
+  // AI Leads
+  if (!playerCardOnTable) {
+    if (difficulty === 'hard' && deckRemaining === 0 && aiHand.length <= 2) {
+      // Late endgame: lead strongest non-losing or trump
+      const trumps = aiHand.filter((c) => c.suit === trumpSuit);
+      if (trumps.length > 0) {
+        return trumps.sort((a, b) => getCardStrength(b.rank) - getCardStrength(a.rank))[0];
+      }
+    }
+    return sortedSafe[0];
+  }
+
+  // AI Follows
+  const leadPts = getCardPoints(playerCardOnTable.rank);
+  const winningCards = aiHand.filter(
+    (c) => resolveTrickWinner(playerCardOnTable, c, trumpSuit) === 'follow'
+  );
+
+  if (winningCards.length > 0) {
+    const sameSuitWins = winningCards
+      .filter((c) => c.suit === playerCardOnTable.suit)
+      .sort((a, b) => getCardStrength(a.rank) - getCardStrength(b.rank));
+
+    const trumpWins = winningCards
+      .filter((c) => c.suit === trumpSuit && c.suit !== playerCardOnTable.suit)
+      .sort((a, b) => getCardStrength(a.rank) - getCardStrength(b.rank));
+
+    // Always try to grab big points (10 or 11) or high same-suit wins
+    if (leadPts >= 10) {
+      if (sameSuitWins.length > 0) return sameSuitWins[sameSuitWins.length - 1];
+      if (trumpWins.length > 0) return trumpWins[0];
+    }
+
+    if (leadPts >= 2) {
+      if (sameSuitWins.length > 0) return sameSuitWins[0];
+      if (difficulty === 'hard' && trumpWins.length > 0) {
+        const cheapTrump = trumpWins.find((c) => getCardPoints(c.rank) <= 4);
+        if (cheapTrump && (leadPts >= 4 || deckRemaining <= 4)) {
+          return cheapTrump;
+        }
+      }
+    }
+
+    if (difficulty === 'hard' && leadPts === 0 && sameSuitWins.length > 0) {
+      // Catch free 0-pt card only if winning with an Ace/3 isn't wasteful, or grab with 10/11/12
+      const safeWin = sameSuitWins.find((c) => getCardPoints(c.rank) <= 4);
+      if (safeWin) return safeWin;
+    }
+  }
+
+  // Cannot or chooses not to win: throw lowest value non-trump card
+  return sortedSafe[0];
+}
+
+const SpanishSuitSvg: React.FC<{ suit: SpanishSuit; className?: string }> = ({
+  suit,
+  className = 'w-5 h-5',
+}) => {
+  switch (suit) {
+    case 'oros':
+      return (
+        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+          <circle cx="12" cy="12" r="9" className="fill-amber-400 stroke-amber-700 dark:stroke-amber-300" strokeWidth="1.6" />
+          <circle cx="12" cy="12" r="5.5" fill="none" className="stroke-amber-800/80" strokeWidth="1.2" />
+          <path d="M12 7.5v9M7.5 12h9" className="stroke-amber-800/80" strokeWidth="1.2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'copas':
+      return (
+        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+          <path
+            d="M6.5 4h11l-1 6.2a4.6 4.6 0 0 1-9 0L6.5 4Z"
+            className="fill-red-500 stroke-red-800 dark:stroke-red-300"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path d="M12 14v5M8.5 19.5h7" className="stroke-red-700 dark:stroke-red-300" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'espadas':
+      return (
+        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+          <path
+            d="M12 2.5 14.2 6v9.5h-4.4V6L12 2.5Z"
+            className="fill-sky-500 stroke-sky-800 dark:stroke-sky-200"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <path d="M7.5 15.5h9M12 15.5v5M10 20.5h4" className="stroke-sky-700 dark:stroke-sky-200" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'bastos':
+      return (
+        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+          <path
+            d="M10.2 20.5 9.2 7.2C9 4.8 10.4 3.2 12 3.2s3 1.6 2.8 4l-1 13.3h-3.6Z"
+            className="fill-emerald-600 stroke-emerald-900 dark:stroke-emerald-300"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path d="M9.6 9.5l-2-1.2M14.4 12.5l2-1.2" className="stroke-emerald-800 dark:stroke-emerald-200" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+  }
+};
+
+export const BriscaGame: React.FC<BriscaGameProps> = ({
+  difficulty,
+  restartNonce,
+  onStatsChange,
+  onMetaChange,
+}) => {
+  const [deck, setDeck] = useState<BriscaCard[]>([]);
+  const [trumpCard, setTrumpCard] = useState<BriscaCard | null>(null);
+  const [trumpSuit, setTrumpSuit] = useState<SpanishSuit>('oros');
+  const [trumpTaken, setTrumpTaken] = useState(false);
+
+  const [playerHand, setPlayerHand] = useState<BriscaCard[]>([]);
+  const [aiHand, setAiHand] = useState<BriscaCard[]>([]);
+
+  const [playerPlayed, setPlayerPlayed] = useState<BriscaCard | null>(null);
+  const [aiPlayed, setAiPlayed] = useState<BriscaCard | null>(null);
+  const [trickLeader, setTrickLeader] = useState<'player' | 'ai'>('player');
+  const [turn, setTurn] = useState<'player' | 'ai' | 'resolving' | 'finished'>('player');
+  const [sweepTarget, setSweepTarget] = useState<'player' | 'ai' | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string>('Tu turno');
+
+  const [playerPoints, setPlayerPoints] = useState(0);
+  const [aiPoints, setAiPoints] = useState(0);
+  const [playerTricks, setPlayerTricks] = useState(0);
+  const [aiTricks, setAiTricks] = useState(0);
+
+  const [isShuffling, setIsShuffling] = useState(false);
+  const [isDealing, setIsDealing] = useState(false);
+  const [trumpFlipAnim, setTrumpFlipAnim] = useState(false);
+
+  const timersRef = useRef<number[]>([]);
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  }, []);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
+
+  useEffect(() => () => clearTimers(), [clearTimers]);
+
+  useEffect(() => {
+    onMetaChange(`Tú ${playerPoints} – ${aiPoints} IA`);
+  }, [playerPoints, aiPoints, onMetaChange]);
+
+  const startNewGame = useCallback(() => {
+    clearTimers();
+    const shuffled = createSpanishDeck();
+    const pInit = shuffled.slice(0, 3);
+    const aInit = shuffled.slice(3, 6);
+    const tCard = shuffled[6];
+    const restStack = shuffled.slice(7); // 33 face-down cards; tCard sits face-up at bottom
+
+    setPlayerPlayed(null);
+    setAiPlayed(null);
+    setSweepTarget(null);
+    setPlayerPoints(0);
+    setAiPoints(0);
+    setPlayerTricks(0);
+    setAiTricks(0);
+    setTrumpTaken(false);
+    setTrumpFlipAnim(false);
+    setTrickLeader('player');
+
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reduced) {
+      setIsShuffling(false);
+      setIsDealing(false);
+      setDeck(restStack);
+      setTrumpCard(tCard);
+      setTrumpSuit(tCard.suit);
+      setPlayerHand(pInit);
+      setAiHand(aInit);
+      setTurn('player');
+      setStatusMsg(`Triunfo: ${SUIT_LABELS[tCard.suit]} · Tu turno`);
+      return;
+    }
+
+    setIsShuffling(true);
+    setIsDealing(false);
+    setDeck([]);
+    setTrumpCard(null);
+    setPlayerHand([]);
+    setAiHand([]);
+    setTurn('resolving');
+    setStatusMsg('Barajando baraja española...');
+    soundService.step();
+
+    scheduleTimer(() => {
+      setIsShuffling(false);
+      setIsDealing(true);
+      setDeck(restStack);
+      setTrumpCard(tCard);
+      setTrumpSuit(tCard.suit);
+      setPlayerHand(pInit);
+      setAiHand(aInit);
+      soundService.tap();
+
+      scheduleTimer(() => {
+        setIsDealing(false);
+        setTurn('player');
+        setStatusMsg(`Triunfo: ${SUIT_LABELS[tCard.suit]} · Tu turno`);
+      }, 380);
+    }, 460);
+  }, [clearTimers, scheduleTimer]);
+
+  useEffect(() => {
+    startNewGame();
+  }, [restartNonce, difficulty, startNewGame]);
+
+  const remainingStackCount = deck.length + (!trumpTaken && trumpCard ? 1 : 0);
+
+  // Can player swap 7 of trump for a higher-ranked face-up trumpCard?
+  const canSwapSeven = useMemo(() => {
+    if (turn !== 'player' || isShuffling || isDealing || trumpTaken || !trumpCard) return false;
+    if (getCardPoints(trumpCard.rank) === 0) return false; // only 1,3,12,11,10 are strictly > 7
+    return playerHand.some((c) => c.suit === trumpSuit && c.rank === 7);
+  }, [turn, isShuffling, isDealing, trumpTaken, trumpCard, playerHand, trumpSuit]);
+
+  const handleSwapSeven = () => {
+    if (!canSwapSeven || !trumpCard) return;
+    soundService.step();
+    const sevenCard = playerHand.find((c) => c.suit === trumpSuit && c.rank === 7);
+    if (!sevenCard) return;
+
+    setPlayerHand((prev) =>
+      prev.map((c) => (c.id === sevenCard.id ? trumpCard : c))
+    );
+    setTrumpCard(sevenCard);
+    setTrumpFlipAnim(true);
+    setStatusMsg(`Cambiaste el 7 por el ${getRankTitle(trumpCard.rank)} de ${SUIT_LABELS[trumpSuit]}`);
+    scheduleTimer(() => setTrumpFlipAnim(false), 300);
+  };
+
+  // Resolve complete trick once both playerPlayed and aiPlayed are placed
+  const resolveCurrentTrick = useCallback(
+    (
+      pCard: BriscaCard,
+      aCard: BriscaCard,
+      leader: 'player' | 'ai',
+      nextPlayerHand: BriscaCard[],
+      nextAiHand: BriscaCard[],
+      currentDeck: BriscaCard[],
+      currentTrumpCard: BriscaCard | null,
+      isTrumpTaken: boolean,
+      currentPScore: number,
+      currentAScore: number
+    ) => {
+      setTurn('resolving');
+      const leadCard = leader === 'player' ? pCard : aCard;
+      const followCard = leader === 'player' ? aCard : pCard;
+      const outcome = resolveTrickWinner(leadCard, followCard, trumpSuit);
+      const winner: 'player' | 'ai' =
+        (leader === 'player' && outcome === 'lead') ||
+        (leader === 'ai' && outcome === 'follow')
+          ? 'player'
+          : 'ai';
+
+      const pts = getCardPoints(pCard.rank) + getCardPoints(aCard.rank);
+      const newPScore = currentPScore + (winner === 'player' ? pts : 0);
+      const newAScore = currentAScore + (winner === 'ai' ? pts : 0);
+
+      setStatusMsg(
+        winner === 'player'
+          ? pts > 0
+            ? `¡Baza para ti! (+${pts} pts)`
+            : 'Baza para ti'
+          : pts > 0
+          ? `Baza para la IA (+${pts} pts)`
+          : 'Baza para la IA'
+      );
+
+      if (winner === 'player') soundService.step();
+      else soundService.tap();
+
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const pauseMs = reduced ? 120 : 760;
+      const sweepMs = reduced ? 0 : 270;
+
+      scheduleTimer(() => {
+        setSweepTarget(winner);
+
+        scheduleTimer(() => {
+          setSweepTarget(null);
+          setPlayerPlayed(null);
+          setAiPlayed(null);
+          setPlayerPoints(newPScore);
+          setAiPoints(newAScore);
+          if (winner === 'player') setPlayerTricks((t) => t + 1);
+          else setAiTricks((t) => t + 1);
+
+          // Draw replacement cards (winner draws first, loser draws second / trumpCard last)
+          const workingDeck = [...currentDeck];
+          let nextTrumpTaken = isTrumpTaken;
+          const drawOne = (): BriscaCard | null => {
+            if (workingDeck.length > 0) return workingDeck.shift()!;
+            if (!nextTrumpTaken && currentTrumpCard) {
+              nextTrumpTaken = true;
+              return currentTrumpCard;
+            }
+            return null;
+          };
+
+          const winnerDraw = drawOne();
+          const loserDraw = drawOne();
+
+          const updatedPHand = [...nextPlayerHand];
+          const updatedAHand = [...nextAiHand];
+
+          if (winner === 'player') {
+            if (winnerDraw) updatedPHand.push(winnerDraw);
+            if (loserDraw) updatedAHand.push(loserDraw);
+          } else {
+            if (winnerDraw) updatedAHand.push(winnerDraw);
+            if (loserDraw) updatedPHand.push(loserDraw);
+          }
+
+          setDeck(workingDeck);
+          setTrumpTaken(nextTrumpTaken);
+          setPlayerHand(updatedPHand);
+          setAiHand(updatedAHand);
+
+          // Check end of match
+          if (updatedPHand.length === 0 && updatedAHand.length === 0) {
+            setTurn('finished');
+            if (newPScore > newAScore) {
+              soundService.win();
+              setStatusMsg(`¡Victoria! ${newPScore} a ${newAScore}`);
+            } else if (newPScore < newAScore) {
+              soundService.error();
+              setStatusMsg(`Derrota · ${newPScore} a ${newAScore}`);
+            } else {
+              soundService.step();
+              setStatusMsg('Empate a 60 puntos');
+            }
+
+            const updated = storageService.updateStats((prev) => ({
+              ...prev,
+              brisca: {
+                played: prev.brisca.played + 1,
+                won: prev.brisca.won + (newPScore > newAScore ? 1 : 0),
+                bestScore: Math.max(prev.brisca.bestScore, newPScore),
+              },
+            }));
+            onStatsChange(updated);
+            return;
+          }
+
+          setTrickLeader(winner);
+
+          if (winner === 'player') {
+            setTurn('player');
+            setStatusMsg('Tu turno');
+          } else {
+            // AI leads next trick after short thinking pause
+            setTurn('ai');
+            setStatusMsg('IA pensando...');
+
+            scheduleTimer(() => {
+              // Hard AI swaps 7 for high face-up trump when leading if eligible
+              let aiCardsNow = updatedAHand;
+              let tableTrumpNow = currentTrumpCard;
+              if (
+                difficulty === 'hard' &&
+                !nextTrumpTaken &&
+                tableTrumpNow &&
+                getCardPoints(tableTrumpNow.rank) > 0
+              ) {
+                const sevenIdx = aiCardsNow.findIndex(
+                  (c) => c.suit === trumpSuit && c.rank === 7
+                );
+                if (sevenIdx >= 0) {
+                  const swapped = tableTrumpNow;
+                  tableTrumpNow = aiCardsNow[sevenIdx];
+                  aiCardsNow = aiCardsNow.map((c, idx) =>
+                    idx === sevenIdx ? swapped : c
+                  );
+                  setAiHand(aiCardsNow);
+                  setTrumpCard(tableTrumpNow);
+                }
+              }
+
+              const chosen = chooseAICard(
+                aiCardsNow,
+                null,
+                trumpSuit,
+                difficulty,
+                workingDeck.length + (!nextTrumpTaken && tableTrumpNow ? 1 : 0)
+              );
+              soundService.tap();
+              setAiHand(aiCardsNow.filter((c) => c.id !== chosen.id));
+              setAiPlayed(chosen);
+              setTurn('player');
+              setStatusMsg('Responde a la carta de la IA');
+            }, reduced ? 120 : 520);
+          }
+        }, sweepMs);
+      }, pauseMs);
+    },
+    [trumpSuit, scheduleTimer, onStatsChange, difficulty]
+  );
+
+  const handlePlayCard = (card: BriscaCard) => {
+    if (turn !== 'player' || isShuffling || isDealing || playerPlayed) return;
+
+    soundService.tap();
+    const nextPlayerHand = playerHand.filter((c) => c.id !== card.id);
+    setPlayerHand(nextPlayerHand);
+    setPlayerPlayed(card);
+
+    // If AI led already, resolve trick directly
+    if (trickLeader === 'ai' && aiPlayed) {
+      resolveCurrentTrick(
+        card,
+        aiPlayed,
+        'ai',
+        nextPlayerHand,
+        aiHand,
+        deck,
+        trumpCard,
+        trumpTaken,
+        playerPoints,
+        aiPoints
+      );
+      return;
+    }
+
+    // Player led -> AI responds after brief delay
+    setTurn('ai');
+    setStatusMsg('IA pensando...');
+
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    scheduleTimer(() => {
+      const chosen = chooseAICard(
+        aiHand,
+        card,
+        trumpSuit,
+        difficulty,
+        remainingStackCount
+      );
+      const nextAiHand = aiHand.filter((c) => c.id !== chosen.id);
+      soundService.tap();
+      setAiHand(nextAiHand);
+      setAiPlayed(chosen);
+
+      resolveCurrentTrick(
+        card,
+        chosen,
+        'player',
+        nextPlayerHand,
+        nextAiHand,
+        deck,
+        trumpCard,
+        trumpTaken,
+        playerPoints,
+        aiPoints
+      );
+    }, reduced ? 120 : 520);
+  };
+
+  const renderSpanishCard = (
+    card: BriscaCard,
+    options: {
+      interactive?: boolean;
+      compact?: boolean;
+      animClass?: string;
+      onClick?: () => void;
+    } = {}
+  ) => {
+    const { interactive = false, compact = false, animClass = '', onClick } = options;
+    const pts = getCardPoints(card.rank);
+    const isTrump = card.suit === trumpSuit;
+
+    const sizeClass = compact
+      ? 'w-[56px] h-[82px] sm:w-[70px] sm:h-[102px]'
+      : 'w-[84px] h-[120px] sm:w-[98px] sm:h-[140px]';
+
+    const inner = (
+      <div
+        className={`${sizeClass} rounded-xl bg-white dark:bg-[#1c1c1c] border select-none flex flex-col justify-between p-1.5 sm:p-2 shadow-sm transition-transform ${
+          isTrump
+            ? 'border-amber-500/80 ring-1 ring-amber-400/50'
+            : 'border-neutral-300 dark:border-neutral-700'
+        } ${
+          interactive
+            ? 'hover:-translate-y-1.5 active:scale-[0.96] cursor-pointer'
+            : ''
+        } ${animClass}`}
+      >
+        <div className="flex items-start justify-between leading-none">
+          <div className="flex flex-col items-start">
+            <span className="font-mono-tabular text-sm sm:text-base font-extrabold text-neutral-950 dark:text-white leading-none">
+              {getRankShort(card.rank)}
+            </span>
+            {!compact && pts > 0 && (
+              <span className="font-mono-tabular text-[9px] font-bold text-amber-700 dark:text-amber-300 mt-0.5">
+                +{pts}
+              </span>
+            )}
+          </div>
+          <SpanishSuitSvg
+            suit={card.suit}
+            className={compact ? 'w-3.5 h-3.5 sm:w-4 sm:h-4' : 'w-4 h-4 sm:w-5 sm:h-5'}
+          />
+        </div>
+
+        <div className="flex-1 flex items-center justify-center">
+          <SpanishSuitSvg
+            suit={card.suit}
+            className={compact ? 'w-6 h-6 sm:w-8 sm:h-8' : 'w-9 h-9 sm:w-11 sm:h-11'}
+          />
+        </div>
+
+        <div className="flex items-end justify-between leading-none">
+          <span className="text-[9px] sm:text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 truncate">
+            {compact ? SUIT_LABELS[card.suit].slice(0, 3) : getRankTitle(card.rank)}
+          </span>
+          <span className="font-mono-tabular text-xs font-extrabold text-neutral-950 dark:text-white rotate-180">
+            {getRankShort(card.rank)}
+          </span>
+        </div>
+      </div>
+    );
+
+    if (!onClick) return inner;
+
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={`${getRankTitle(card.rank)} de ${SUIT_LABELS[card.suit]}`}
+        className="text-left focus:outline-none"
+      >
+        {inner}
+      </button>
+    );
+  };
+
+  const renderCardBack = (className = 'w-11 h-16 sm:w-14 sm:h-20') => (
+    <div
+      className={`${className} rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm`}
+    >
+      <div className="w-[74%] h-[78%] rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
+    </div>
+  );
+
+  return (
+    <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-1.5 sm:gap-2.5">
+      {/* Top Scoreboard HUD */}
+      <div className="shrink-0 grid grid-cols-3 items-center py-1.5 px-2.5 rounded-2xl bg-white/80 dark:bg-[#171717]/80 border border-neutral-200 dark:border-neutral-800">
+        <div>
+          <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+            Tú ({playerTricks} bazas)
+          </div>
+          <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+            {playerPoints} pts
+          </div>
+        </div>
+
+        <div className="text-center">
+          <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+            Triunfo
+          </div>
+          <div className="inline-flex items-center justify-center gap-1 mt-0.5">
+            <SpanishSuitSvg suit={trumpSuit} className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
+              {SUIT_LABELS[trumpSuit]}
+            </span>
+          </div>
+        </div>
+
+        <div className="text-right">
+          <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+            IA ({aiTricks} bazas)
+          </div>
+          <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+            {aiPoints} pts
+          </div>
+        </div>
+      </div>
+
+      {/* Opponent Row */}
+      <div className="shrink-0 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          {aiHand.map((c, idx) => (
+            <div
+              key={c.id}
+              style={isDealing ? { animationDelay: `${idx * 65}ms` } : undefined}
+              className={isDealing ? 'animate-card-deal' : ''}
+            >
+              {renderCardBack('w-10 h-14 sm:w-12 sm:h-[68px]')}
+            </div>
+          ))}
+        </div>
+
+        <div className="text-right">
+          <div className="text-xs sm:text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+            {statusMsg}
+          </div>
+          <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 font-mono-tabular">
+            Mazo: {remainingStackCount} cartas
+          </div>
+        </div>
+      </div>
+
+      {/* Center Table: Deck + Trump & Battle Trick Area */}
+      <div className="relative flex-1 min-h-0 flex items-center justify-between gap-2 sm:gap-6 px-1 sm:px-4">
+        {isShuffling ? (
+          <div className="w-full flex flex-col items-center justify-center gap-3">
+            <div className="relative w-24 h-24 flex items-center justify-center">
+              <div className="absolute w-14 h-20 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-left" />
+              <div className="absolute w-14 h-20 rounded-xl bg-neutral-800 dark:bg-neutral-300 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-right" />
+            </div>
+            <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+              Barajando 40 cartas españolas...
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Left: Stock Deck + Visible Trump Card */}
+            <div className="shrink-0 flex flex-col items-center gap-2">
+              <div className="relative flex items-center justify-center min-w-[96px] sm:min-w-[126px] min-h-[104px] sm:min-h-[120px]">
+                {!trumpTaken && trumpCard && (
+                  <div
+                    className={`translate-x-4 sm:translate-x-6 rotate-12 ${
+                      trumpFlipAnim ? 'animate-card-flip' : isDealing ? 'animate-card-deal' : ''
+                    }`}
+                  >
+                    {renderSpanishCard(trumpCard, { compact: true })}
+                  </div>
+                )}
+                {deck.length > 0 && (
+                  <div className="relative -translate-x-4 sm:-translate-x-5 z-10">
+                    {renderCardBack('w-[54px] h-[78px] sm:w-[68px] sm:h-[98px]')}
+                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-white/90 dark:bg-neutral-900/90 font-mono-tabular text-[10px] font-bold text-neutral-900 dark:text-white">
+                      {remainingStackCount}
+                    </span>
+                  </div>
+                )}
+                {remainingStackCount === 0 && (
+                  <div className="w-[56px] h-[82px] sm:w-[68px] sm:h-[98px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-[10px] font-semibold text-neutral-400 text-center px-1">
+                    Sin mazo
+                  </div>
+                )}
+              </div>
+
+              {canSwapSeven && (
+                <button
+                  type="button"
+                  onClick={handleSwapSeven}
+                  className="min-h-[34px] px-2.5 rounded-xl bg-amber-400 text-neutral-950 border border-neutral-950 text-[11px] font-extrabold shadow-sm active:scale-[0.96] transition-transform animate-tile-pop"
+                >
+                  Cambiar 7
+                </button>
+              )}
+            </div>
+
+            {/* Right: Center Trick Arena */}
+            <div
+              className={`flex-1 min-w-0 flex items-center justify-center gap-3 sm:gap-6 ${
+                sweepTarget === 'player'
+                  ? 'animate-sweep-player'
+                  : sweepTarget === 'ai'
+                  ? 'animate-sweep-ai'
+                  : ''
+              }`}
+            >
+              <div className="flex flex-col items-center gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                  IA
+                </span>
+                {aiPlayed ? (
+                  renderSpanishCard(aiPlayed, { animClass: 'animate-card-deal' })
+                ) : (
+                  <div className="w-[84px] h-[120px] sm:w-[98px] sm:h-[140px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                )}
+              </div>
+
+              <div className="flex flex-col items-center gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                  Tú
+                </span>
+                {playerPlayed ? (
+                  renderSpanishCard(playerPlayed, { animClass: 'animate-card-deal' })
+                ) : (
+                  <div className="w-[84px] h-[120px] sm:w-[98px] sm:h-[140px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Match End Overlay */}
+        {turn === 'finished' && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-neutral-100/85 dark:bg-[#0f0f0f]/85 backdrop-blur-sm p-3">
+            <div className="w-full max-w-xs rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 text-center shadow-xl space-y-3 animate-tile-pop">
+              <div className="text-lg font-bold text-neutral-950 dark:text-white">
+                {playerPoints > aiPoints
+                  ? '¡Has ganado la Brisca!'
+                  : playerPoints < aiPoints
+                  ? 'Gana la banca (IA)'
+                  : '¡Empate exacto!'}
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-2.5">
+                  <div className="text-neutral-500 dark:text-neutral-400">Tus puntos</div>
+                  <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+                    {playerPoints}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-2.5">
+                  <div className="text-neutral-500 dark:text-neutral-400">Puntos IA</div>
+                  <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+                    {aiPoints}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={startNewGame}
+                className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold flex items-center justify-center gap-2"
+              >
+                <IconRefresh className="w-4 h-4" />
+                Jugar otra
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Player Hand Row */}
+      <div className="shrink-0 flex items-center justify-center gap-2 sm:gap-4 pb-0.5">
+        {playerHand.map((card, idx) => (
+          <div
+            key={card.id}
+            style={isDealing ? { animationDelay: `${idx * 70 + 80}ms` } : undefined}
+            className={isDealing ? 'animate-card-deal' : ''}
+          >
+            {renderSpanishCard(card, {
+              interactive: turn === 'player' && !isShuffling && !isDealing && !playerPlayed,
+              onClick: () => handlePlayCard(card),
+            })}
+          </div>
+        ))}
+        {playerHand.length === 0 && !isShuffling && turn !== 'finished' && (
+          <div className="h-[120px] sm:h-[140px]" />
+        )}
+      </div>
+    </div>
+  );
+};

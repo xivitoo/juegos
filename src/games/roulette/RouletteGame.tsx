@@ -21,7 +21,100 @@ export function getPocketColor(n: number): PocketColor {
   return RED_NUMBERS.has(n) ? 'red' : 'black';
 }
 
-type BetKey = string; // e.g. 'num:17', 'color:red', 'color:black', 'parity:even', 'parity:odd', 'half:low', 'half:high', 'dozen:1'..'3', 'col:1'..'3'
+type BetKey = string; // e.g. 'num:17', 'split:14-17', 'color:red', 'color:black', 'parity:even', 'parity:odd', 'half:low', 'half:high', 'dozen:1'..'3', 'col:1'..'3'
+
+type BetBatch = Array<{ key: BetKey; amount: number }>;
+
+interface SectorDef {
+  id: 'jeuZero' | 'voisins' | 'orphelins' | 'tiers';
+  name: string;
+  shortDesc: string;
+  numbers: number[];
+}
+
+const ROULETTE_SECTORS: SectorDef[] = [
+  {
+    id: 'jeuZero',
+    name: 'Jeu Zéro',
+    shortDesc: '7 núms alrededor del 0',
+    numbers: [12, 35, 3, 26, 0, 32, 15],
+  },
+  {
+    id: 'voisins',
+    name: 'Voisins du Zéro',
+    shortDesc: '17 núms del arco del 0',
+    numbers: [22, 18, 29, 7, 28, 12, 35, 3, 26, 0, 32, 15, 19, 4, 21, 2, 25],
+  },
+  {
+    id: 'orphelins',
+    name: 'Orphelins',
+    shortDesc: '8 núms laterales',
+    numbers: [1, 20, 14, 31, 9, 17, 34, 6],
+  },
+  {
+    id: 'tiers',
+    name: 'Tiers du Cylindre',
+    shortDesc: '12 núms opuestos al 0',
+    numbers: [27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33],
+  },
+];
+
+const JEU_ZERO_SET = new Set([12, 35, 3, 26, 0, 32, 15]);
+const VOISINS_SET = new Set([22, 18, 29, 7, 28, 12, 35, 3, 26, 0, 32, 15, 19, 4, 21, 2, 25]);
+const ORPHELINS_SET = new Set([1, 20, 14, 31, 9, 17, 34, 6]);
+
+function getWheelSectorLabel(n: number): { label: string; badgeClass: string } {
+  if (JEU_ZERO_SET.has(n)) {
+    return {
+      label: 'Zéro',
+      badgeClass: 'bg-emerald-600/20 text-emerald-700 dark:text-emerald-300',
+    };
+  }
+  if (VOISINS_SET.has(n)) {
+    return {
+      label: 'Voisins',
+      badgeClass: 'bg-amber-500/20 text-amber-800 dark:text-amber-300',
+    };
+  }
+  if (ORPHELINS_SET.has(n)) {
+    return {
+      label: 'Orphel.',
+      badgeClass: 'bg-sky-500/20 text-sky-800 dark:text-sky-300',
+    };
+  }
+  return {
+    label: 'Tiers',
+    badgeClass: 'bg-purple-500/20 text-purple-800 dark:text-purple-300',
+  };
+}
+
+function makeSplitKey(a: number, b: number): BetKey {
+  const min = Math.min(a, b);
+  const max = Math.max(a, b);
+  return `split:${min}-${max}`;
+}
+
+function getSplitNeighbors(n: number): number[] {
+  if (n === 0) return [1, 2, 3];
+  const res: number[] = [];
+  if (n <= 3) res.push(0);
+  if (n >= 4) res.push(n - 3);
+  if (n <= 33) res.push(n + 3);
+  if (n % 3 !== 1) res.push(n - 1);
+  if (n % 3 !== 0) res.push(n + 1);
+  return res;
+}
+
+function getWheelNeighbors(centerNum: number, radius = 2): number[] {
+  const idx = WHEEL_ORDER.indexOf(centerNum);
+  if (idx < 0) return [centerNum];
+  const nums: number[] = [];
+  for (let d = -radius; d <= radius; d++) {
+    const pos = (idx + d + WHEEL_ORDER.length) % WHEEL_ORDER.length;
+    nums.push(WHEEL_ORDER[pos]);
+  }
+  return nums;
+}
 
 const CHIP_VALUES = [5, 10, 25, 50, 100];
 const SECTOR = (Math.PI * 2) / 37;
@@ -58,6 +151,12 @@ function evaluateBet(key: BetKey, amount: number, winningNumber: number): number
   if (key.startsWith('num:')) {
     const target = parseInt(key.slice(4), 10);
     return target === winningNumber ? amount * 36 : 0;
+  }
+  if (key.startsWith('split:')) {
+    const [aStr, bStr] = key.slice(6).split('-');
+    const a = parseInt(aStr, 10);
+    const b = parseInt(bStr, 10);
+    return winningNumber === a || winningNumber === b ? amount * 18 : 0;
   }
   if (winningNumber === 0) return 0;
 
@@ -101,10 +200,15 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
 }) => {
   const [selectedChip, setSelectedChip] = useState<number>(10);
   const [bets, setBets] = useState<Record<BetKey, number>>({});
-  const [betHistory, setBetHistory] = useState<Array<{ key: BetKey; amount: number }>>([]);
+  const [betHistory, setBetHistory] = useState<BetBatch[]>([]);
   const [lastRoundBets, setLastRoundBets] = useState<Record<BetKey, number> | null>(null);
   const [spinning, setSpinning] = useState(false);
-  const [mobileView, setMobileView] = useState<'table' | 'wheel'>('table');
+  const [mobileView, setMobileView] = useState<'table' | 'sectors' | 'wheel'>('table');
+  const [desktopTab, setDesktopTab] = useState<'table' | 'sectors'>('table');
+  const [betMode, setBetMode] = useState<'straight' | 'split'>('straight');
+  const [splitFirst, setSplitFirst] = useState<number | null>(null);
+  const [wheelNeighborsMode, setWheelNeighborsMode] = useState<boolean>(true);
+  const [hoveredWheelNum, setHoveredWheelNum] = useState<number | null>(null);
   const [history, setHistory] = useState<number[]>([]);
   const [lastResult, setLastResult] = useState<{
     number: number;
@@ -130,6 +234,28 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     [bets]
   );
 
+  const activeSplits = useMemo(
+    () =>
+      Object.entries(bets)
+        .filter(([k]) => k.startsWith('split:'))
+        .map(([k, amount]) => ({
+          key: k,
+          pair: k.slice(6),
+          amount,
+        })),
+    [bets]
+  );
+
+  const splitNeighborsSet = useMemo(() => {
+    if (splitFirst === null) return null;
+    return new Set(getSplitNeighbors(splitFirst));
+  }, [splitFirst]);
+
+  const highlightedWheelNeighbors = useMemo(() => {
+    if (!wheelNeighborsMode || hoveredWheelNum === null) return null;
+    return new Set(getWheelNeighbors(hoveredWheelNum, 2));
+  }, [wheelNeighborsMode, hoveredWheelNum]);
+
   const availableChips = spinning ? chips : Math.max(0, chips - totalBet);
 
   useEffect(() => {
@@ -142,6 +268,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       setBets({});
       setBetHistory([]);
       setLastResult(null);
+      setSplitFirst(null);
       setMobileView('table');
     }
   }, [restartNonce]);
@@ -527,21 +654,79 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       }
       soundService.tap();
       setBets((prev) => ({ ...prev, [key]: (prev[key] || 0) + selectedChip }));
-      setBetHistory((prev) => [...prev, { key, amount: selectedChip }]);
+      setBetHistory((prev) => [...prev, [{ key, amount: selectedChip }]]);
     },
     [spinning, availableChips, selectedChip]
+  );
+
+  const placeMultiNumberBet = useCallback(
+    (numbers: number[]) => {
+      if (spinning || numbers.length === 0) return;
+      const needed = selectedChip * numbers.length;
+      if (availableChips < needed) {
+        soundService.error();
+        return;
+      }
+      soundService.tap();
+      const batch: BetBatch = numbers.map((n) => ({
+        key: `num:${n}`,
+        amount: selectedChip,
+      }));
+      setBets((prev) => {
+        const next = { ...prev };
+        for (const item of batch) {
+          next[item.key] = (next[item.key] || 0) + item.amount;
+        }
+        return next;
+      });
+      setBetHistory((prev) => [...prev, batch]);
+    },
+    [spinning, availableChips, selectedChip]
+  );
+
+  const handleNumberTap = useCallback(
+    (num: number) => {
+      if (spinning) return;
+      if (betMode === 'straight') {
+        placeBet(`num:${num}`);
+        return;
+      }
+      // Caballo (2-number split) selection mode
+      if (splitFirst === null) {
+        soundService.tap();
+        setSplitFirst(num);
+        return;
+      }
+      if (splitFirst === num) {
+        soundService.tap();
+        setSplitFirst(null);
+        return;
+      }
+      const neighbors = getSplitNeighbors(splitFirst);
+      if (neighbors.includes(num)) {
+        placeBet(makeSplitKey(splitFirst, num));
+        setSplitFirst(null);
+      } else {
+        // Re-anchor selection to the tapped number
+        soundService.tap();
+        setSplitFirst(num);
+      }
+    },
+    [spinning, betMode, splitFirst, placeBet]
   );
 
   const undoLastBet = useCallback(() => {
     if (spinning || betHistory.length === 0) return;
     soundService.tap();
-    const last = betHistory[betHistory.length - 1];
+    const lastBatch = betHistory[betHistory.length - 1];
     setBetHistory((prev) => prev.slice(0, -1));
     setBets((prev) => {
       const next = { ...prev };
-      const rem = (next[last.key] || 0) - last.amount;
-      if (rem <= 0) delete next[last.key];
-      else next[last.key] = rem;
+      for (const item of lastBatch) {
+        const rem = (next[item.key] || 0) - item.amount;
+        if (rem <= 0) delete next[item.key];
+        else next[item.key] = rem;
+      }
       return next;
     });
   }, [spinning, betHistory]);
@@ -551,6 +736,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     soundService.tap();
     setBets({});
     setBetHistory([]);
+    setSplitFirst(null);
   }, [spinning, totalBet]);
 
   const repeatLastBets = useCallback(() => {
@@ -562,9 +748,9 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     }
     soundService.tap();
     setBets({ ...lastRoundBets });
-    setBetHistory(
-      Object.entries(lastRoundBets).map(([key, amount]) => ({ key, amount }))
-    );
+    setBetHistory([
+      Object.entries(lastRoundBets).map(([key, amount]) => ({ key, amount })),
+    ]);
   }, [spinning, lastRoundBets, chips]);
 
   const doubleBets = useCallback(() => {
@@ -574,6 +760,10 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       return;
     }
     soundService.tap();
+    const batch: BetBatch = Object.entries(bets).map(([key, amount]) => ({
+      key,
+      amount,
+    }));
     setBets((prev) => {
       const next: Record<BetKey, number> = {};
       for (const [k, v] of Object.entries(prev)) {
@@ -581,10 +771,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       }
       return next;
     });
-    setBetHistory((prev) => [
-      ...prev,
-      ...Object.entries(bets).map(([key, amount]) => ({ key, amount })),
-    ]);
+    setBetHistory((prev) => [...prev, batch]);
   }, [spinning, totalBet, availableChips, bets]);
 
   const spin = useCallback(() => {
@@ -596,6 +783,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     const bankAfterBet = chips - totalBet;
     onChipsChange(bankAfterBet);
     setSpinning(true);
+    setSplitFirst(null);
     setMobileView('wheel');
     setLastResult(null);
     soundService.tap();
@@ -722,6 +910,186 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       ? Math.max(156, Math.min(340, Math.floor(Math.min(wheelBoxSize.width, wheelBoxSize.height - 34))))
       : 240;
 
+  const renderSplitModeBar = (compact = false) => (
+    <div className="shrink-0 flex items-center justify-between gap-1.5">
+      <div className="inline-flex rounded-lg p-0.5 bg-neutral-200/80 dark:bg-neutral-800/80">
+        <button
+          type="button"
+          disabled={spinning}
+          onClick={() => {
+            soundService.tap();
+            setBetMode('straight');
+            setSplitFirst(null);
+          }}
+          className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+            betMode === 'straight'
+              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+              : 'text-neutral-600 dark:text-neutral-300'
+          }`}
+        >
+          Pleno (35:1)
+        </button>
+        <button
+          type="button"
+          disabled={spinning}
+          onClick={() => {
+            soundService.tap();
+            setBetMode('split');
+            setSplitFirst(null);
+          }}
+          className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+            betMode === 'split'
+              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+              : 'text-neutral-600 dark:text-neutral-300'
+          }`}
+        >
+          Caballo · 2 núms (17:1)
+        </button>
+      </div>
+
+      <span className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+        {betMode === 'split'
+          ? splitFirst !== null
+            ? `Elige adyacente al ${splitFirst}`
+            : compact
+            ? 'Toca 2 números vecinos'
+            : 'Toca un borde o 2 vecinos'
+          : compact
+          ? 'Toca un número'
+          : 'Bordes entre casillas = Caballo'}
+      </span>
+    </div>
+  );
+
+  const renderActiveSplitsBar = () => {
+    if (activeSplits.length === 0) return null;
+    return (
+      <div className="shrink-0 flex items-center gap-1 overflow-x-auto native-scroll py-0.5">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400 shrink-0">
+          Caballos:
+        </span>
+        {activeSplits.map((sp) => (
+          <span
+            key={sp.key}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-500/40 text-amber-800 dark:text-amber-300 font-mono-tabular text-[10px] font-bold shrink-0"
+          >
+            {sp.pair} ({sp.amount})
+          </span>
+        ))}
+      </div>
+    );
+  };
+
+  const renderSectorsPanel = () => (
+    <div className="flex-1 min-h-0 flex flex-col justify-between gap-1.5 sm:gap-2">
+      {/* 4 Classic French Call Sectors */}
+      <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        {ROULETTE_SECTORS.map((sec) => {
+          const cost = sec.numbers.length * selectedChip;
+          const canAfford = !spinning && availableChips >= cost;
+          return (
+            <button
+              key={sec.id}
+              type="button"
+              disabled={!canAfford}
+              onClick={() => placeMultiNumberBet(sec.numbers)}
+              className="rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] p-2 text-left hover:border-neutral-500 dark:hover:border-neutral-500 disabled:opacity-45 active:scale-[0.98] transition-all"
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-xs font-bold text-neutral-950 dark:text-white truncate">
+                  {sec.name}
+                </span>
+                <span className="font-mono-tabular text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 shrink-0">
+                  ×{sec.numbers.length} ({cost})
+                </span>
+              </div>
+              <div className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
+                {sec.shortDesc}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Wheel-order Racetrack Toggle */}
+      <div className="shrink-0 flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+          Orden real en la ruleta (37 casillas)
+        </span>
+        <div className="inline-flex rounded-lg p-0.5 bg-neutral-200/80 dark:bg-neutral-800/80">
+          <button
+            type="button"
+            disabled={spinning}
+            onClick={() => {
+              soundService.tap();
+              setWheelNeighborsMode(true);
+            }}
+            className={`px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold ${
+              wheelNeighborsMode
+                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                : 'text-neutral-600 dark:text-neutral-300'
+            }`}
+          >
+            Vecinos ±2 (×5)
+          </button>
+          <button
+            type="button"
+            disabled={spinning}
+            onClick={() => {
+              soundService.tap();
+              setWheelNeighborsMode(false);
+            }}
+            className={`px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold ${
+              !wheelNeighborsMode
+                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                : 'text-neutral-600 dark:text-neutral-300'
+            }`}
+          >
+            Pleno (×1)
+          </button>
+        </div>
+      </div>
+
+      {/* 37 Pockets in Exact Clockwise Wheel Order */}
+      <div className="flex-1 min-h-0 grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-10 gap-1 content-start overflow-y-auto native-scroll pr-0.5">
+        {WHEEL_ORDER.map((num) => {
+          const secTag = getWheelSectorLabel(num);
+          const isHoveredNeighbor = highlightedWheelNeighbors?.has(num) ?? false;
+          const isLastWin = lastResult?.number === num && !spinning;
+          return (
+            <button
+              key={`wheel-${num}`}
+              type="button"
+              disabled={spinning}
+              onMouseEnter={() => setHoveredWheelNum(num)}
+              onMouseLeave={() => setHoveredWheelNum(null)}
+              onClick={() =>
+                wheelNeighborsMode
+                  ? placeMultiNumberBet(getWheelNeighbors(num, 2))
+                  : placeBet(`num:${num}`)
+              }
+              className={`relative rounded-lg border p-1 flex flex-col items-center justify-center min-h-[38px] sm:min-h-[42px] transition-transform active:scale-[0.95] ${getCellColorClass(
+                num
+              )} ${
+                isLastWin
+                  ? 'ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-[#0f0f0f]'
+                  : isHoveredNeighbor
+                  ? 'ring-2 ring-amber-300/90'
+                  : ''
+              }`}
+            >
+              <span className="font-mono-tabular text-xs font-bold leading-none">{num}</span>
+              <span className="text-[8px] font-semibold opacity-80 leading-tight mt-0.5">
+                {secTag.label}
+              </span>
+              {renderBetBadge(`num:${num}`)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1.5 sm:gap-2">
       {/* Top Bank & Result Strip */}
@@ -784,8 +1152,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
         )}
       </div>
 
-      {/* Mobile View Switcher (Tapete / Ruleta) */}
-      <div className="lg:hidden shrink-0 grid grid-cols-2 gap-1 p-1 rounded-xl bg-neutral-200/80 dark:bg-neutral-800/80">
+      {/* Mobile View Switcher (Tapete / Sectores / Ruleta) */}
+      <div className="lg:hidden shrink-0 grid grid-cols-3 gap-1 p-1 rounded-xl bg-neutral-200/80 dark:bg-neutral-800/80">
         <button
           type="button"
           onClick={() => {
@@ -804,6 +1172,20 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           type="button"
           onClick={() => {
             soundService.tap();
+            setMobileView('sectors');
+          }}
+          className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors ${
+            mobileView === 'sectors'
+              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+              : 'text-neutral-600 dark:text-neutral-300'
+          }`}
+        >
+          Sectores
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            soundService.tap();
             setMobileView('wheel');
           }}
           className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors ${
@@ -812,18 +1194,18 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
               : 'text-neutral-600 dark:text-neutral-300'
           }`}
         >
-          {spinning ? 'Ruleta · Girando' : 'Ruleta'}
+          {spinning ? 'Girando...' : 'Ruleta'}
         </button>
       </div>
 
-      {/* Main Content: Wheel + Betting Table */}
+      {/* Main Content: Wheel + Betting Table / Sectors */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row items-stretch justify-between gap-2 lg:gap-5">
         {/* Wheel Column (visible on desktop or when mobileView === 'wheel') */}
         <div
           ref={wheelBoxRef}
           className={`${
             mobileView === 'wheel' ? 'flex-1 min-h-0 flex' : 'hidden lg:flex'
-          } lg:w-[340px] lg:shrink-0 flex-col items-center justify-center gap-1.5`}
+          } lg:w-[320px] xl:w-[340px] lg:shrink-0 flex-col items-center justify-center gap-1.5`}
         >
           <div
             className="relative flex items-center justify-center shrink-0"
@@ -872,269 +1254,421 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           </div>
         </div>
 
-        {/* Betting Felt (visible on desktop or when mobileView === 'table', ZERO SCROLL) */}
+        {/* Right Side: Desktop Tabs + Mobile/Desktop Views */}
         <div
           className={`${
-            mobileView === 'table' ? 'flex-1 min-h-0 flex' : 'hidden lg:flex lg:flex-1 lg:min-h-0'
+            mobileView !== 'wheel' ? 'flex-1 min-h-0 flex' : 'hidden lg:flex lg:flex-1 lg:min-h-0'
           } flex-col justify-between lg:justify-center gap-1.5 sm:gap-2`}
         >
+          {/* Desktop View Toggle (Tapete vs Sectores) */}
+          <div className="hidden lg:flex items-center justify-between gap-2">
+            <div className="inline-flex rounded-xl p-1 bg-neutral-200/80 dark:bg-neutral-800/80">
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.tap();
+                  setDesktopTab('table');
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                  desktopTab === 'table'
+                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                    : 'text-neutral-600 dark:text-neutral-300'
+                }`}
+              >
+                Tapete clásico
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.tap();
+                  setDesktopTab('sectors');
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                  desktopTab === 'sectors'
+                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                    : 'text-neutral-600 dark:text-neutral-300'
+                }`}
+              >
+                Sectores de la ruleta
+              </button>
+            </div>
+            {desktopTab === 'table' && renderSplitModeBar(false)}
+          </div>
+
+          {/* Mobile Sectors Panel */}
+          {mobileView === 'sectors' && (
+            <div className="lg:hidden flex-1 min-h-0 flex flex-col">
+              {renderSectorsPanel()}
+            </div>
+          )}
+
           {/* Mobile Zero-Scroll Felt (< lg) */}
-          <div className="lg:hidden flex-1 min-h-0 flex flex-col gap-1">
-            {/* Row 1: 0 + Dozens */}
-            <div className="shrink-0 grid grid-cols-4 gap-1">
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('num:0')}
-                className={`relative h-[clamp(30px,4.8dvh,40px)] rounded-lg border font-mono-tabular text-xs font-bold flex items-center justify-center active:scale-[0.97] transition-transform ${getCellColorClass(
-                  0
-                )} ${lastResult?.number === 0 && !spinning ? 'ring-2 ring-amber-400' : ''}`}
-              >
-                0
-                {renderBetBadge('num:0')}
-              </button>
-              {([
-                { id: 'dozen:1', label: '1ª 1–12' },
-                { id: 'dozen:2', label: '2ª 13–24' },
-                { id: 'dozen:3', label: '3ª 25–36' },
-              ] as const).map((d) => (
+          {mobileView === 'table' && (
+            <div className="lg:hidden flex-1 min-h-0 flex flex-col gap-1">
+              {renderSplitModeBar(true)}
+              {renderActiveSplitsBar()}
+
+              {/* Row 1: 0 + Dozens */}
+              <div className="shrink-0 grid grid-cols-4 gap-1">
                 <button
-                  key={d.id}
                   type="button"
                   disabled={spinning}
-                  onClick={() => placeBet(d.id)}
-                  className="relative h-[clamp(30px,4.8dvh,40px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
-                >
-                  {d.label}
-                  {renderBetBadge(d.id)}
-                </button>
-              ))}
-            </div>
-
-            {/* Row 2: 6 Outside Even-Money Bets */}
-            <div className="shrink-0 grid grid-cols-6 gap-1">
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('half:low')}
-                className="relative h-[clamp(30px,4.8dvh,40px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
-              >
-                1–18
-                {renderBetBadge('half:low')}
-              </button>
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('parity:even')}
-                className="relative h-[clamp(30px,4.8dvh,40px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
-              >
-                Par
-                {renderBetBadge('parity:even')}
-              </button>
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('color:red')}
-                className="relative h-[clamp(30px,4.8dvh,40px)] rounded-lg border border-red-700 bg-red-600 text-white text-[11px] font-bold active:scale-[0.97]"
-              >
-                Rojo
-                {renderBetBadge('color:red')}
-              </button>
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('color:black')}
-                className="relative h-[clamp(30px,4.8dvh,40px)] rounded-lg border border-neutral-800 bg-neutral-950 text-white dark:border-neutral-300 dark:bg-white dark:text-neutral-950 text-[11px] font-bold active:scale-[0.97]"
-              >
-                {isDark ? 'Blanco' : 'Negro'}
-                {renderBetBadge('color:black')}
-              </button>
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('parity:odd')}
-                className="relative h-[clamp(30px,4.8dvh,40px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
-              >
-                Impar
-                {renderBetBadge('parity:odd')}
-              </button>
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('half:high')}
-                className="relative h-[clamp(30px,4.8dvh,40px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
-              >
-                19–36
-                {renderBetBadge('half:high')}
-              </button>
-            </div>
-
-            {/* Row 3: Flex 6x6 Grid of Numbers 1..36 (fills remaining height cleanly with ZERO scroll) */}
-            <div className="flex-1 min-h-0 grid grid-cols-6 grid-rows-6 gap-1">
-              {Array.from({ length: 36 }, (_, i) => i + 1).map((num) => (
-                <button
-                  key={num}
-                  type="button"
-                  disabled={spinning}
-                  onClick={() => placeBet(`num:${num}`)}
-                  className={`relative h-full min-h-0 rounded-lg border font-mono-tabular text-xs sm:text-sm font-bold flex items-center justify-center active:scale-[0.95] transition-transform ${getCellColorClass(
-                    num
+                  onClick={() => handleNumberTap(0)}
+                  className={`relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border font-mono-tabular text-xs font-bold flex items-center justify-center active:scale-[0.97] transition-transform ${getCellColorClass(
+                    0
                   )} ${
-                    lastResult?.number === num && !spinning
-                      ? 'ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-[#0f0f0f]'
+                    betMode === 'split' && splitFirst === 0
+                      ? 'ring-2 ring-amber-400 scale-[1.03]'
+                      : betMode === 'split' && splitNeighborsSet?.has(0)
+                      ? 'ring-2 ring-dashed ring-amber-400'
+                      : lastResult?.number === 0 && !spinning
+                      ? 'ring-2 ring-amber-400'
                       : ''
                   }`}
                 >
-                  {num}
-                  {renderBetBadge(`num:${num}`)}
-                </button>
-              ))}
-            </div>
-
-            {/* Row 4: 3 Column Bets (2:1) */}
-            <div className="shrink-0 grid grid-cols-3 gap-1">
-              {(['col:1', 'col:2', 'col:3'] as const).map((colId, idx) => (
-                <button
-                  key={colId}
-                  type="button"
-                  disabled={spinning}
-                  onClick={() => placeBet(colId)}
-                  className="relative h-[clamp(28px,4.4dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] font-mono-tabular text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center active:scale-[0.97]"
-                >
-                  Columna {idx + 1} (2:1)
-                  {renderBetBadge(colId)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Desktop Classic Horizontal Roulette Board (lg+) */}
-          <div className="hidden lg:flex flex-col gap-2">
-            <div className="grid grid-cols-6 gap-1.5">
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('half:low')}
-                className="relative min-h-[40px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
-              >
-                1–18
-                {renderBetBadge('half:low')}
-              </button>
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('parity:even')}
-                className="relative min-h-[40px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
-              >
-                Par
-                {renderBetBadge('parity:even')}
-              </button>
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('color:red')}
-                className="relative min-h-[40px] rounded-xl border border-red-700 bg-red-600 text-white text-xs font-bold active:scale-[0.97] transition-transform"
-              >
-                Rojo
-                {renderBetBadge('color:red')}
-              </button>
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('color:black')}
-                className="relative min-h-[40px] rounded-xl border border-neutral-800 bg-neutral-950 text-white dark:border-neutral-300 dark:bg-white dark:text-neutral-950 text-xs font-bold active:scale-[0.97] transition-transform"
-              >
-                {isDark ? 'Blanco' : 'Negro'}
-                {renderBetBadge('color:black')}
-              </button>
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('parity:odd')}
-                className="relative min-h-[40px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
-              >
-                Impar
-                {renderBetBadge('parity:odd')}
-              </button>
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('half:high')}
-                className="relative min-h-[40px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
-              >
-                19–36
-                {renderBetBadge('half:high')}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-1.5">
-              {([
-                { id: 'dozen:1', label: '1ª 1–12' },
-                { id: 'dozen:2', label: '2ª 13–24' },
-                { id: 'dozen:3', label: '3ª 25–36' },
-              ] as const).map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  disabled={spinning}
-                  onClick={() => placeBet(d.id)}
-                  className="relative min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
-                >
-                  {d.label}
-                  {renderBetBadge(d.id)}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-[44px_repeat(12,minmax(0,1fr))_40px] gap-1">
-              <button
-                type="button"
-                disabled={spinning}
-                onClick={() => placeBet('num:0')}
-                className={`relative row-span-3 rounded-xl border font-mono-tabular text-sm font-bold flex items-center justify-center active:scale-[0.97] transition-transform ${getCellColorClass(
                   0
-                )} ${lastResult?.number === 0 && !spinning ? 'ring-2 ring-amber-400' : ''}`}
-              >
-                0
-                {renderBetBadge('num:0')}
-              </button>
+                  {renderBetBadge('num:0')}
+                </button>
+                {([
+                  { id: 'dozen:1', label: '1ª 1–12' },
+                  { id: 'dozen:2', label: '2ª 13–24' },
+                  { id: 'dozen:3', label: '3ª 25–36' },
+                ] as const).map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    disabled={spinning}
+                    onClick={() => placeBet(d.id)}
+                    className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                  >
+                    {d.label}
+                    {renderBetBadge(d.id)}
+                  </button>
+                ))}
+              </div>
 
-              {desktopRows.map((rowNums, rIdx) => {
-                const colId = `col:${3 - rIdx}` as BetKey;
-                return (
-                  <React.Fragment key={rIdx}>
-                    {rowNums.map((num) => (
-                      <button
-                        key={num}
-                        type="button"
-                        disabled={spinning}
-                        onClick={() => placeBet(`num:${num}`)}
-                        className={`relative min-h-[44px] rounded-lg border font-mono-tabular text-xs font-bold flex items-center justify-center active:scale-[0.95] transition-transform ${getCellColorClass(
-                          num
-                        )} ${
-                          lastResult?.number === num && !spinning
-                            ? 'ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-[#0f0f0f]'
-                            : ''
-                        }`}
-                      >
-                        {num}
-                        {renderBetBadge(`num:${num}`)}
-                      </button>
-                    ))}
+              {/* Row 2: 6 Outside Even-Money Bets */}
+              <div className="shrink-0 grid grid-cols-6 gap-1">
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('half:low')}
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                >
+                  1–18
+                  {renderBetBadge('half:low')}
+                </button>
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('parity:even')}
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                >
+                  Par
+                  {renderBetBadge('parity:even')}
+                </button>
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('color:red')}
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-red-700 bg-red-600 text-white text-[11px] font-bold active:scale-[0.97]"
+                >
+                  Rojo
+                  {renderBetBadge('color:red')}
+                </button>
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('color:black')}
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-800 bg-neutral-950 text-white dark:border-neutral-300 dark:bg-white dark:text-neutral-950 text-[11px] font-bold active:scale-[0.97]"
+                >
+                  {isDark ? 'Blanco' : 'Negro'}
+                  {renderBetBadge('color:black')}
+                </button>
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('parity:odd')}
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                >
+                  Impar
+                  {renderBetBadge('parity:odd')}
+                </button>
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('half:high')}
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                >
+                  19–36
+                  {renderBetBadge('half:high')}
+                </button>
+              </div>
+
+              {/* Row 3: Flex 6x6 Grid of Numbers 1..36 */}
+              <div className="flex-1 min-h-0 grid grid-cols-6 grid-rows-6 gap-1">
+                {Array.from({ length: 36 }, (_, i) => i + 1).map((num) => {
+                  const isAnchor = betMode === 'split' && splitFirst === num;
+                  const isNeighbor = betMode === 'split' && (splitNeighborsSet?.has(num) ?? false);
+                  const isDimmed =
+                    betMode === 'split' && splitFirst !== null && !isAnchor && !isNeighbor;
+                  return (
                     <button
+                      key={num}
                       type="button"
                       disabled={spinning}
-                      onClick={() => placeBet(colId)}
-                      className="relative min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] font-mono-tabular text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center active:scale-[0.96]"
+                      onClick={() => handleNumberTap(num)}
+                      className={`relative h-full min-h-0 rounded-lg border font-mono-tabular text-xs sm:text-sm font-bold flex items-center justify-center active:scale-[0.95] transition-all ${getCellColorClass(
+                        num
+                      )} ${
+                        isAnchor
+                          ? 'ring-2 ring-amber-400 scale-[1.03] z-10'
+                          : isNeighbor
+                          ? 'ring-2 ring-amber-300'
+                          : isDimmed
+                          ? 'opacity-45'
+                          : lastResult?.number === num && !spinning
+                          ? 'ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-[#0f0f0f]'
+                          : ''
+                      }`}
                     >
-                      2:1
-                      {renderBetBadge(colId)}
+                      {num}
+                      {renderBetBadge(`num:${num}`)}
                     </button>
-                  </React.Fragment>
-                );
-              })}
+                  );
+                })}
+              </div>
+
+              {/* Row 4: 3 Column Bets (2:1) */}
+              <div className="shrink-0 grid grid-cols-3 gap-1">
+                {(['col:1', 'col:2', 'col:3'] as const).map((colId, idx) => (
+                  <button
+                    key={colId}
+                    type="button"
+                    disabled={spinning}
+                    onClick={() => placeBet(colId)}
+                    className="relative h-[clamp(26px,4dvh,36px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] font-mono-tabular text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center active:scale-[0.97]"
+                  >
+                    Columna {idx + 1} (2:1)
+                    {renderBetBadge(colId)}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Desktop Sectors Panel */}
+          {desktopTab === 'sectors' && (
+            <div className="hidden lg:flex flex-1 min-h-0 flex-col">
+              {renderSectorsPanel()}
+            </div>
+          )}
+
+          {/* Desktop Classic Horizontal Roulette Board with Real Split Seams (lg+) */}
+          {desktopTab === 'table' && (
+            <div className="hidden lg:flex flex-col gap-2">
+              <div className="grid grid-cols-6 gap-1.5">
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('half:low')}
+                  className="relative min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                >
+                  1–18
+                  {renderBetBadge('half:low')}
+                </button>
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('parity:even')}
+                  className="relative min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                >
+                  Par
+                  {renderBetBadge('parity:even')}
+                </button>
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('color:red')}
+                  className="relative min-h-[38px] rounded-xl border border-red-700 bg-red-600 text-white text-xs font-bold active:scale-[0.97] transition-transform"
+                >
+                  Rojo
+                  {renderBetBadge('color:red')}
+                </button>
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('color:black')}
+                  className="relative min-h-[38px] rounded-xl border border-neutral-800 bg-neutral-950 text-white dark:border-neutral-300 dark:bg-white dark:text-neutral-950 text-xs font-bold active:scale-[0.97] transition-transform"
+                >
+                  {isDark ? 'Blanco' : 'Negro'}
+                  {renderBetBadge('color:black')}
+                </button>
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('parity:odd')}
+                  className="relative min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                >
+                  Impar
+                  {renderBetBadge('parity:odd')}
+                </button>
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => placeBet('half:high')}
+                  className="relative min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                >
+                  19–36
+                  {renderBetBadge('half:high')}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {([
+                  { id: 'dozen:1', label: '1ª 1–12' },
+                  { id: 'dozen:2', label: '2ª 13–24' },
+                  { id: 'dozen:3', label: '3ª 25–36' },
+                ] as const).map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    disabled={spinning}
+                    onClick={() => placeBet(d.id)}
+                    className="relative min-h-[36px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                  >
+                    {d.label}
+                    {renderBetBadge(d.id)}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-[44px_repeat(12,minmax(0,1fr))_40px] gap-1">
+                <button
+                  type="button"
+                  disabled={spinning}
+                  onClick={() => handleNumberTap(0)}
+                  className={`relative row-span-3 rounded-xl border font-mono-tabular text-sm font-bold flex items-center justify-center active:scale-[0.97] transition-transform ${getCellColorClass(
+                    0
+                  )} ${
+                    betMode === 'split' && splitFirst === 0
+                      ? 'ring-2 ring-amber-400'
+                      : betMode === 'split' && splitNeighborsSet?.has(0)
+                      ? 'ring-2 ring-amber-300'
+                      : lastResult?.number === 0 && !spinning
+                      ? 'ring-2 ring-amber-400'
+                      : ''
+                  }`}
+                >
+                  0
+                  {renderBetBadge('num:0')}
+                </button>
+
+                {desktopRows.map((rowNums, rIdx) => {
+                  const colId = `col:${3 - rIdx}` as BetKey;
+                  return (
+                    <React.Fragment key={rIdx}>
+                      {rowNums.map((num, cIdx) => {
+                        const isAnchor = betMode === 'split' && splitFirst === num;
+                        const isNeighbor = betMode === 'split' && (splitNeighborsSet?.has(num) ?? false);
+                        const isDimmed =
+                          betMode === 'split' && splitFirst !== null && !isAnchor && !isNeighbor;
+
+                        const leftNeighbor = cIdx === 0 ? 0 : num - 3;
+                        const leftSplitKey = makeSplitKey(leftNeighbor, num);
+                        const leftSplitAmt = bets[leftSplitKey];
+
+                        const downNeighbor = rIdx < 2 ? num - 1 : null;
+                        const downSplitKey = downNeighbor !== null ? makeSplitKey(downNeighbor, num) : null;
+                        const downSplitAmt = downSplitKey ? bets[downSplitKey] : undefined;
+
+                        return (
+                          <div key={num} className="relative">
+                            <button
+                              type="button"
+                              disabled={spinning}
+                              onClick={() => handleNumberTap(num)}
+                              className={`relative w-full min-h-[44px] rounded-lg border font-mono-tabular text-xs font-bold flex items-center justify-center active:scale-[0.95] transition-all ${getCellColorClass(
+                                num
+                              )} ${
+                                isAnchor
+                                  ? 'ring-2 ring-amber-400 z-10'
+                                  : isNeighbor
+                                  ? 'ring-2 ring-amber-300'
+                                  : isDimmed
+                                  ? 'opacity-50'
+                                  : lastResult?.number === num && !spinning
+                                  ? 'ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-[#0f0f0f]'
+                                  : ''
+                              }`}
+                            >
+                              {num}
+                              {renderBetBadge(`num:${num}`)}
+                            </button>
+
+                            {/* Left seam hotspot (split with 0 or num-3) */}
+                            <button
+                              type="button"
+                              disabled={spinning}
+                              title={`Caballo ${Math.min(leftNeighbor, num)}-${Math.max(leftNeighbor, num)} (17:1)`}
+                              aria-label={`Caballo ${Math.min(leftNeighbor, num)}-${Math.max(leftNeighbor, num)}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                placeBet(leftSplitKey);
+                              }}
+                              className="group absolute -left-2 top-2 bottom-2 w-3.5 z-20 flex items-center justify-center cursor-pointer"
+                            >
+                              {leftSplitAmt ? (
+                                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-neutral-950 border border-neutral-950 font-mono-tabular text-[9px] font-extrabold flex items-center justify-center shadow">
+                                  {leftSplitAmt}
+                                </span>
+                              ) : (
+                                <span className="w-2 h-2 rounded-full bg-amber-400/0 group-hover:bg-amber-400/90 transition-colors" />
+                              )}
+                            </button>
+
+                            {/* Bottom seam hotspot (split with num-1) */}
+                            {downSplitKey && downNeighbor !== null && (
+                              <button
+                                type="button"
+                                disabled={spinning}
+                                title={`Caballo ${downNeighbor}-${num} (17:1)`}
+                                aria-label={`Caballo ${downNeighbor}-${num}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  placeBet(downSplitKey);
+                                }}
+                                className="group absolute left-2 right-2 -bottom-2 h-3.5 z-20 flex items-center justify-center cursor-pointer"
+                              >
+                                {downSplitAmt ? (
+                                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-neutral-950 border border-neutral-950 font-mono-tabular text-[9px] font-extrabold flex items-center justify-center shadow">
+                                    {downSplitAmt}
+                                  </span>
+                                ) : (
+                                  <span className="w-2 h-2 rounded-full bg-amber-400/0 group-hover:bg-amber-400/90 transition-colors" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        disabled={spinning}
+                        onClick={() => placeBet(colId)}
+                        className="relative min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] font-mono-tabular text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center active:scale-[0.96]"
+                      >
+                        2:1
+                        {renderBetBadge(colId)}
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+
+              {renderActiveSplitsBar()}
+            </div>
+          )}
         </div>
       </div>
 

@@ -29,6 +29,8 @@ import { MastermindGame } from './games/mastermind/MastermindGame';
 import { BlackjackGame } from './games/blackjack/BlackjackGame';
 import { SlotsGame } from './games/slots/SlotsGame';
 import { RouletteGame } from './games/roulette/RouletteGame';
+import { SolitaireDrawMode, SolitaireGame } from './games/solitaire/SolitaireGame';
+import { BriscaDifficulty, BriscaGame } from './games/brisca/BriscaGame';
 import { SudokuGame } from './games/sudoku/SudokuGame';
 import { SudokuDifficulty } from './games/sudoku/sudokuEngine';
 import { MinesDifficulty, MinesweeperGame } from './games/minesweeper/MinesweeperGame';
@@ -55,6 +57,8 @@ export default function App() {
   const [mmLength, setMmLength] = useState<4 | 5>(4);
   const [mmDuplicates, setMmDuplicates] = useState<boolean>(false);
   const [slotsReels, setSlotsReels] = useState<3 | 5>(3);
+  const [solitaireMode, setSolitaireMode] = useState<SolitaireDrawMode>('draw1');
+  const [briscaDiff, setBriscaDiff] = useState<BriscaDifficulty>('normal');
   const [sudokuDiff, setSudokuDiff] = useState<SudokuDifficulty>('easy');
   const [minesDiff, setMinesDiff] = useState<MinesDifficulty>('beginner');
   const [pongMode, setPongMode] = useState<PongMode>('ai-normal');
@@ -109,7 +113,7 @@ export default function App() {
     if (game) {
       document.title = `${game.name} · Juegos by XivIoT`;
     } else {
-      document.title = 'Juegos by XivIoT – 9 Juegos Clásicos Gratis y Offline';
+      document.title = 'Juegos by XivIoT – 11 Juegos Clásicos Gratis y Offline';
     }
     const cleanUrl = `${window.location.origin}${window.location.pathname}`;
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -325,6 +329,20 @@ export default function App() {
             {pillBtn(slotsReels === 5, '5×5', () => setSlotsReels(5), 'r5')}
           </div>
         );
+      case 'solitaire':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(solitaireMode === 'draw1', 'Robar 1', () => setSolitaireMode('draw1'), 's1')}
+            {pillBtn(solitaireMode === 'draw3', 'Robar 3', () => setSolitaireMode('draw3'), 's3')}
+          </div>
+        );
+      case 'brisca':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(briscaDiff === 'normal', 'IA Normal', () => setBriscaDiff('normal'), 'bn')}
+            {pillBtn(briscaDiff === 'hard', 'IA Experta', () => setBriscaDiff('hard'), 'bh')}
+          </div>
+        );
       case 'sudoku':
         return (
           <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
@@ -421,6 +439,26 @@ export default function App() {
             chips={chips}
             onChipsChange={handleChipsChange}
             isDark={theme === 'dark'}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'solitaire':
+        return (
+          <SolitaireGame
+            drawMode={solitaireMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'brisca':
+        return (
+          <BriscaGame
+            difficulty={briscaDiff}
             restartNonce={restartNonce}
             stats={stats}
             onStatsChange={setStats}

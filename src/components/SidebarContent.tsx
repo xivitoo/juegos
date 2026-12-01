@@ -79,6 +79,10 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         return `${stats.slots.spins} giros · Máx ${stats.slots.biggestWin}`;
       case 'roulette':
         return `${stats.roulette.spins} giros · Máx ${stats.roulette.biggestWin}`;
+      case 'solitaire':
+        return `${stats.solitaire.won}/${stats.solitaire.played} · Mejor ${formatSeconds(stats.solitaire.bestTime)}`;
+      case 'brisca':
+        return `${stats.brisca.won}/${stats.brisca.played} · Máx ${stats.brisca.bestScore} pts`;
       case 'sudoku':
         return `Fácil ${formatSeconds(stats.sudoku.bestTimeEasy)}`;
       case 'minesweeper':
@@ -393,6 +397,40 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
             <div>{stats.roulette.spins} giros</div>
             <div className="text-neutral-500 dark:text-neutral-400">
               Premio máx: {stats.roulette.biggestWin}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Solitario</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              Mejor marca: {stats.solitaire.bestMoves ?? '—'} movs
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>
+              {stats.solitaire.won} / {stats.solitaire.played}
+            </div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              Tiempo: {formatSeconds(stats.solitaire.bestTime)}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Brisca</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              Baraja española 40 cartas
+            </div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>
+              {stats.brisca.won} / {stats.brisca.played}
+            </div>
+            <div className="text-neutral-500 dark:text-neutral-400">
+              Máx: {stats.brisca.bestScore} pts
             </div>
           </div>
         </div>

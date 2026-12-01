@@ -85,6 +85,25 @@ export const GameIcon: React.FC<{ id: GameId; className?: string }> = ({ id, cla
           <circle cx="16" cy="8" r="1" fill="currentColor" stroke="none" />
         </svg>
       );
+    case 'solitaire':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="3" y="4" width="11" height="15" rx="2" />
+          <path d="M14 7h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2" />
+          <path d="M8.5 9.5c-1.5 1.8-2.5 2.8-2.5 4a2.5 2.5 0 0 0 5 0c0-1.2-1-2.2-2.5-4Z" />
+        </svg>
+      );
+    case 'brisca':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="4" y="3" width="16" height="18" rx="2.5" />
+          <circle cx="12" cy="12" r="4" />
+          <line x1="12" y1="6" x2="12" y2="8" />
+          <line x1="12" y1="16" x2="12" y2="18" />
+          <line x1="6" y1="12" x2="8" y2="12" />
+          <line x1="16" y1="12" x2="18" y2="12" />
+        </svg>
+      );
     case 'sudoku':
       return (
         <svg {...baseSvg} className={className}>

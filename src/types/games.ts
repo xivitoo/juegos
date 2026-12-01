@@ -5,6 +5,8 @@ export type GameId =
   | 'blackjack'
   | 'slots'
   | 'roulette'
+  | 'solitaire'
+  | 'brisca'
   | 'sudoku'
   | 'minesweeper'
   | 'pong';
@@ -92,15 +94,41 @@ export const GAME_CATALOG: GameCatalogItem[] = [
   {
     id: 'roulette',
     name: 'Ruleta',
-    shortDesc: 'Ruleta europea con bola física y tablero completo',
+    shortDesc: 'Ruleta europea con caballos, sectores y bola física',
     category: 'Azar',
     rules: [
       'Ruleta europea clásica de 37 casillas: 0 verde y números del 1 al 36 en rojo y negro (blanco en modo oscuro).',
-      'Elige el valor de tu ficha y toca números individuales (35:1), docenas/columnas (2:1) o apuestas sencillas como Rojo, Negro, Par/Impar y 1–18/19–36 (1:1).',
-      'Puedes combinar varias apuestas en la misma tirada, repetir la anterior o doblarla.',
+      'Apuesta a Plenos (35:1), Caballos entre 2 números adyacentes (17:1), Docenas/Columnas (2:1) o Rojo/Negro/Par/Impar (1:1).',
+      'Consulta y apuesta directamente por Sectores de la rueda: Voisins du Zéro, Tiers du Cylindre, Orphelins, Jeu Zéro o Vecinos (±2).',
       'Las fichas son compartidas con Blackjack y Tragaperras y se recargan gratis si caen bajo el mínimo.'
     ],
-    controls: 'Selecciona ficha, toca el tapete para apostar y pulsa Girar (o barra espaciadora).'
+    controls: 'Toca el tapete, usa Caballo (2) o la pestaña Sectores y pulsa Girar.'
+  },
+  {
+    id: 'solitaire',
+    name: 'Solitario',
+    shortDesc: 'Klondike clásico con modos Robar 1 y Robar 3',
+    category: 'Cartas',
+    rules: [
+      'Ordena las 4 pilas de fundación desde el As hasta el Rey siguiendo cada palo.',
+      'En el tablero principal apila cartas en orden descendente alternando color (negro y rojo).',
+      'Los huecos vacíos del tablero solo pueden ocuparse con un Rey o una escalera encabezada por un Rey.',
+      'Toca dos veces una carta (o sobre una ya seleccionada) para enviarla automáticamente si tiene destino válido.'
+    ],
+    controls: 'Toca una carta o columna para seleccionarla y toca su destino; usa Deshacer, Pista o Completar.'
+  },
+  {
+    id: 'brisca',
+    name: 'Brisca',
+    shortDesc: 'Baraja española de 40 cartas contra la IA',
+    category: 'Cartas',
+    rules: [
+      'Baraja española (Oros, Copas, Espadas y Bastos). Se reparten 3 cartas y la séptima marca el palo de Triunfo.',
+      'Valor de puntos: As (11), Tres (10), Rey (4), Caballo (3) y Sota (2). Gana quien alcance 61 o más de los 120 puntos.',
+      'No hay obligación de asistir ni montar. Si el 7 de triunfo está en tu mano y hay una pinta superior, puedes cambiarlo.',
+      'Quien gana cada baza roba primero del mazo hasta repartir las 40 cartas.'
+    ],
+    controls: 'Toca una de tus 3 cartas para jugarla en el tapete y pulsa Cambiar 7 cuando esté disponible.'
   },
   {
     id: 'sudoku',

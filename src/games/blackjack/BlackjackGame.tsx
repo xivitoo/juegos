@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 
@@ -40,7 +40,6 @@ function createShuffledDeck(): Card[] {
       deck.push({ suit, rank });
     }
   }
-  // Fisher-Yates
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -102,10 +101,17 @@ const SuitIcon: React.FC<{ suit: Suit; className?: string }> = ({ suit, classNam
   }
 };
 
-const PlayingCardView: React.FC<{ card?: Card; hidden?: boolean }> = ({ card, hidden }) => {
+const PlayingCardView: React.FC<{
+  card?: Card;
+  hidden?: boolean;
+  anim?: 'deal' | 'flip';
+}> = ({ card, hidden, anim = 'deal' }) => {
+  const animClass = anim === 'flip' ? 'animate-card-flip' : 'animate-card-deal';
   if (hidden || !card) {
     return (
-      <div className="w-[52px] h-[74px] sm:w-20 sm:h-28 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm">
+      <div
+        className={`w-[52px] h-[74px] sm:w-20 sm:h-28 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm ${animClass}`}
+      >
         <div className="w-9 h-14 sm:w-14 sm:h-22 rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
       </div>
     );
@@ -113,7 +119,7 @@ const PlayingCardView: React.FC<{ card?: Card; hidden?: boolean }> = ({ card, hi
   const isOutlined = card.suit === 'hearts' || card.suit === 'diamonds';
   return (
     <div
-      className={`w-[52px] h-[74px] sm:w-20 sm:h-28 rounded-xl bg-white dark:bg-[#1c1c1c] border border-neutral-300 dark:border-neutral-700 shadow-sm p-1 sm:p-2 flex flex-col justify-between select-none ${
+      className={`w-[52px] h-[74px] sm:w-20 sm:h-28 rounded-xl bg-white dark:bg-[#1c1c1c] border border-neutral-300 dark:border-neutral-700 shadow-sm p-1 sm:p-2 flex flex-col justify-between select-none ${animClass} ${
         isOutlined ? 'text-neutral-600 dark:text-neutral-300' : 'text-neutral-950 dark:text-white'
       }`}
     >
@@ -142,21 +148,40 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
 }) => {
   const [deck, setDeck] = useState<Card[]>(() => createShuffledDeck());
   const [bet, setBet] = useState(25);
-  const [phase, setPhase] = useState<'betting' | 'playing' | 'settled'>('betting');
+  const [phase, setPhase] = useState<'betting' | 'dealing' | 'playing' | 'settled'>('betting');
+  const [isShuffling, setIsShuffling] = useState(false);
   const [dealerCards, setDealerCards] = useState<Card[]>([]);
   const [hands, setHands] = useState<PlayerHand[]>([]);
   const [activeHandIdx, setActiveHandIdx] = useState(0);
+  const timersRef = useRef<number[]>([]);
+
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  }, []);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
+
+  useEffect(() => {
+    return () => clearTimers();
+  }, [clearTimers]);
 
   useEffect(() => {
     onMetaChange(`${chips.toLocaleString('es-ES')} fichas · Apuesta ${bet}`);
   }, [chips, bet, onMetaChange]);
 
   const resetTable = useCallback(() => {
+    clearTimers();
+    setIsShuffling(false);
     setPhase('betting');
     setDealerCards([]);
     setHands([]);
     setActiveHandIdx(0);
-  }, []);
+  }, [clearTimers]);
 
   useEffect(() => {
     if (restartNonce > 0) resetTable();
@@ -241,16 +266,32 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
     [onChipsChange, onStatsChange]
   );
 
+  const triggerReshuffle = () => {
+    if (phase === 'dealing' || isShuffling) return;
+    clearTimers();
+    soundService.step();
+    setIsShuffling(true);
+    setDeck(createShuffledDeck());
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scheduleTimer(() => {
+      setIsShuffling(false);
+    }, reduced ? 0 : 560);
+  };
+
   const deal = () => {
-    if (chips < bet) {
-      soundService.error();
+    if (phase === 'dealing' || isShuffling || chips < bet) {
+      if (chips < bet) soundService.error();
       return;
     }
-    soundService.tap();
+
+    clearTimers();
     const afterBetChips = chips - bet;
     onChipsChange(afterBetChips);
 
-    let working = deck.length < 15 ? createShuffledDeck() : [...deck];
+    const needsShuffle = deck.length < 15;
+    const working = needsShuffle ? createShuffledDeck() : [...deck];
     const p1 = working.pop()!;
     const d1 = working.pop()!;
     const p2 = working.pop()!;
@@ -270,15 +311,76 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       isBlackjack: pEval.isBlackjack,
     };
 
-    if (pEval.isBlackjack || dEval.isBlackjack) {
-      settleRound([initHand], dCards, working, afterBetChips);
-    } else {
-      setDeck(working);
-      setDealerCards(dCards);
-      setHands([initHand]);
-      setActiveHandIdx(0);
-      setPhase('playing');
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (reduced) {
+      soundService.tap();
+      if (pEval.isBlackjack || dEval.isBlackjack) {
+        settleRound([initHand], dCards, working, afterBetChips);
+      } else {
+        setDeck(working);
+        setDealerCards(dCards);
+        setHands([initHand]);
+        setActiveHandIdx(0);
+        setPhase('playing');
+      }
+      return;
     }
+
+    setPhase('dealing');
+    setDealerCards([]);
+    setHands([]);
+    setActiveHandIdx(0);
+
+    const shuffleDelay = needsShuffle ? 540 : 0;
+    if (needsShuffle) {
+      setIsShuffling(true);
+      soundService.step();
+      scheduleTimer(() => setIsShuffling(false), shuffleDelay);
+    }
+
+    const emptyHand: PlayerHand = {
+      cards: [],
+      bet,
+      stood: false,
+      doubled: false,
+      busted: false,
+      isBlackjack: false,
+    };
+
+    // Deal 1st player card
+    scheduleTimer(() => {
+      soundService.tap();
+      setHands([{ ...emptyHand, cards: [p1] }]);
+    }, shuffleDelay + 80);
+
+    // Deal 1st dealer card
+    scheduleTimer(() => {
+      soundService.tap();
+      setDealerCards([d1]);
+    }, shuffleDelay + 210);
+
+    // Deal 2nd player card
+    scheduleTimer(() => {
+      soundService.tap();
+      setHands([{ ...emptyHand, cards: [p1, p2] }]);
+    }, shuffleDelay + 340);
+
+    // Deal 2nd dealer card & begin play (or settle Blackjack)
+    scheduleTimer(() => {
+      soundService.tap();
+      if (pEval.isBlackjack || dEval.isBlackjack) {
+        settleRound([initHand], dCards, working, afterBetChips);
+      } else {
+        setDeck(working);
+        setDealerCards(dCards);
+        setHands([initHand]);
+        setActiveHandIdx(0);
+        setPhase('playing');
+      }
+    }, shuffleDelay + 480);
   };
 
   const advanceOrSettle = (updatedHands: PlayerHand[], workingDeck: Card[], currentChips: number) => {
@@ -389,7 +491,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
     cardValue(activeHand.cards[0].rank) === cardValue(activeHand.cards[1].rank);
 
   const dealerVisibleEval =
-    phase === 'playing' && dealerCards.length > 0
+    (phase === 'playing' || phase === 'dealing') && dealerCards.length > 0
       ? evaluateHand([dealerCards[0]]).total
       : dealerCards.length > 0
       ? evaluateHand(dealerCards).total
@@ -397,53 +499,98 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
 
   return (
     <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6">
-      {/* Bank header */}
-      <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-neutral-200 dark:border-neutral-800">
+      {/* Bank header + Shoe indicator */}
+      <div className="shrink-0 flex items-center justify-between gap-2 py-1.5 border-b border-neutral-200 dark:border-neutral-800">
         <div>
           <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Banco de fichas</div>
           <div className="font-mono-tabular text-lg sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
             {chips.toLocaleString('es-ES')}
           </div>
         </div>
-        {chips < 10 && phase !== 'playing' && (
+
+        <div className="flex items-center gap-2">
+          {/* Compact Shoe / Deck indicator & shuffle trigger */}
           <button
             type="button"
-            onClick={() => {
-              soundService.win();
-              onChipsChange(chips + 500);
-            }}
-            className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+            disabled={phase === 'playing' || phase === 'dealing' || isShuffling}
+            onClick={triggerReshuffle}
+            title="Barajar mazo"
+            className="min-h-[36px] px-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] flex items-center gap-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 disabled:opacity-50"
           >
-            Recargar +500 fichas
+            <div className="relative w-4 h-5 flex items-center justify-center">
+              <span
+                className={`absolute inset-0 rounded-[3px] bg-neutral-900 dark:bg-neutral-200 border border-neutral-950 dark:border-white ${
+                  isShuffling ? 'animate-shuffle-left' : ''
+                }`}
+              />
+              <span
+                className={`absolute inset-0 translate-x-0.5 -translate-y-0.5 rounded-[3px] bg-neutral-700 dark:bg-neutral-400 border border-neutral-950 dark:border-white ${
+                  isShuffling ? 'animate-shuffle-right' : ''
+                }`}
+              />
+            </div>
+            <span className="font-mono-tabular">
+              {isShuffling ? 'Barajando...' : `${deck.length} cartas`}
+            </span>
           </button>
-        )}
+
+          {chips < 10 && phase !== 'playing' && phase !== 'dealing' && (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.win();
+                onChipsChange(chips + 500);
+              }}
+              className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+            >
+              Recargar +500
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Table center */}
       <div className="flex-1 min-h-0 overflow-y-auto native-scroll flex flex-col justify-evenly sm:justify-center gap-2.5 sm:gap-5 py-1.5">
-        {/* Dealer */}
-        <div className="flex flex-col items-center gap-1.5 shrink-0">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
-            <span>Banca</span>
-            {dealerCards.length > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white">
-                  {dealerVisibleEval}
-                </span>
-              </>
-            )}
+        {isShuffling ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-6">
+            <div className="relative w-20 h-24 flex items-center justify-center">
+              <div className="w-[52px] h-[74px] sm:w-16 sm:h-24 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-left" />
+              <div className="absolute w-[52px] h-[74px] sm:w-16 sm:h-24 rounded-xl bg-neutral-800 dark:bg-neutral-300 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-right" />
+            </div>
+            <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+              Barajando mazo...
+            </span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 min-h-[76px] sm:min-h-[116px]">
-            {dealerCards.length === 0 ? (
-              <div className="text-xs text-neutral-400">Selecciona tu apuesta y reparte</div>
-            ) : (
-              dealerCards.map((c, idx) => (
-                <PlayingCardView key={idx} card={c} hidden={phase === 'playing' && idx === 1} />
-              ))
-            )}
-          </div>
-        </div>
+        ) : (
+          <>
+            {/* Dealer */}
+            <div className="flex flex-col items-center gap-1.5 shrink-0">
+              <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+                <span>Banca</span>
+                {dealerCards.length > 0 && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white">
+                      {dealerVisibleEval}
+                    </span>
+                  </>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 min-h-[76px] sm:min-h-[116px]">
+                {dealerCards.length === 0 ? (
+                  <div className="text-xs text-neutral-400">Selecciona tu apuesta y reparte</div>
+                ) : (
+                  dealerCards.map((c, idx) => (
+                    <PlayingCardView
+                      key={`${idx}-${c.rank}${c.suit}-${(phase === 'playing' || phase === 'dealing') && idx === 1 ? 'h' : 'v'}`}
+                      card={c}
+                      hidden={(phase === 'playing' || phase === 'dealing') && idx === 1}
+                      anim={phase === 'settled' && idx === 1 ? 'flip' : 'deal'}
+                    />
+                  ))
+                )}
+              </div>
+            </div>
 
         {/* Player hands */}
         {hands.length > 0 && (
@@ -485,11 +632,17 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
             })}
           </div>
         )}
+          </>
+        )}
       </div>
 
       {/* Controls */}
       <div className="shrink-0 space-y-1.5 pb-0.5">
-        {phase === 'playing' ? (
+        {phase === 'dealing' ? (
+          <div className="h-[clamp(40px,5.8dvh,48px)] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80 flex items-center justify-center text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+            {isShuffling ? 'Barajando cartas...' : 'Repartiendo cartas...'}
+          </div>
+        ) : phase === 'playing' ? (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
             <button
               type="button"

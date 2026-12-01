@@ -68,6 +68,19 @@ export interface PongStats {
   matchesLocal: number;
 }
 
+export interface SolitaireStats {
+  played: number;
+  won: number;
+  bestTime: number | null;
+  bestMoves: number | null;
+}
+
+export interface BriscaStats {
+  played: number;
+  won: number;
+  bestScore: number;
+}
+
 export interface SuiteStats {
   wordle: Record<number, WordleLengthStats>;
   wordChain: WordChainStats;
@@ -75,6 +88,8 @@ export interface SuiteStats {
   blackjack: BlackjackStats;
   slots: SlotsStats;
   roulette: RouletteStats;
+  solitaire: SolitaireStats;
+  brisca: BriscaStats;
   sudoku: SudokuStats;
   minesweeper: MinesweeperStats;
   pong: PongStats;
@@ -112,6 +127,8 @@ export function getDefaultStats(): SuiteStats {
     blackjack: { handsPlayed: 0, handsWon: 0, blackjacks: 0, bestBank: 1000 },
     slots: { spins: 0, wins: 0, biggestWin: 0 },
     roulette: { spins: 0, wins: 0, biggestWin: 0 },
+    solitaire: { played: 0, won: 0, bestTime: null, bestMoves: null },
+    brisca: { played: 0, won: 0, bestScore: 0 },
     sudoku: {
       completedEasy: 0,
       completedMedium: 0,
@@ -197,6 +214,8 @@ class StorageService {
         'blackjack',
         'slots',
         'roulette',
+        'solitaire',
+        'brisca',
         'sudoku',
         'minesweeper',
         'pong',
@@ -258,6 +277,8 @@ class StorageService {
         blackjack: { ...defaults.blackjack, ...(parsed.blackjack || {}) },
         slots: { ...defaults.slots, ...(parsed.slots || {}) },
         roulette: { ...defaults.roulette, ...(parsed.roulette || {}) },
+        solitaire: { ...defaults.solitaire, ...(parsed.solitaire || {}) },
+        brisca: { ...defaults.brisca, ...(parsed.brisca || {}) },
         sudoku: { ...defaults.sudoku, ...(parsed.sudoku || {}) },
         minesweeper: { ...defaults.minesweeper, ...(parsed.minesweeper || {}) },
         pong: { ...defaults.pong, ...(parsed.pong || {}) },
