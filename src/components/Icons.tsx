@@ -417,3 +417,17 @@ export const IconUsers: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   </svg>
 );
 
+export const IconKofiCup: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg {...baseSvg} className={className} aria-hidden="true">
+    <path d="M3 7h13v6.5a5.5 5.5 0 0 1-5.5 5.5h-2A5.5 5.5 0 0 1 3 13.5V7Z" />
+    <path d="M16 8.5h2a2.75 2.75 0 0 1 0 5.5h-2" />
+    <path
+      d="M9.5 15.6s-2.9-1.85-2.9-3.7a1.6 1.6 0 0 1 2.9-.92 1.6 1.6 0 0 1 2.9.92c0 1.85-2.9 3.7-2.9 3.7Z"
+      fill="currentColor"
+      stroke="none"
+    />
+    <line x1="5" y1="21" x2="14" y2="21" />
+  </svg>
+);
+
+

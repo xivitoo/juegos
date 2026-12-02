@@ -402777,7 +402777,7 @@ impermutable
 impero
 imperó
 imperscrutable
-(impersonal:
+impersonal:
 impersonal
 impersonalice
 impersonalicé
@@ -590787,7 +590787,7 @@ sollozasteis
 sollozo
 sollozó
 solmenar
-(solo
+solo
 solo
 soló
 sololateca

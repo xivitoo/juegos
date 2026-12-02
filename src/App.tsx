@@ -13,6 +13,7 @@ import {
   IconDownload,
   IconGamepad,
   IconHelp,
+  IconKofiCup,
   IconMaximize,
   IconMoon,
   IconRefresh,
@@ -23,6 +24,7 @@ import {
 import { SidebarContent } from './components/SidebarContent';
 import { MobileBottomSheet, SheetHeight } from './components/MobileBottomSheet';
 import { GameSelectorModal, IOSInstallModal, RulesModal } from './components/Modals';
+import { KOFI_DONATION_URL, KofiDonationToast } from './components/KofiDonationToast';
 import { WordleGame, WordleLength, WordleMode } from './games/wordle/WordleGame';
 import { WordChainGame, WordChainMode } from './games/wordChain/WordChainGame';
 import { MastermindGame } from './games/mastermind/MastermindGame';
@@ -773,6 +775,26 @@ export default function App() {
             );
           })}
         </nav>
+
+        <footer
+          aria-label="Pie de página"
+          className="shrink-0 border-t border-neutral-200 dark:border-neutral-800 px-2.5 py-2 flex items-center justify-between gap-2"
+        >
+          <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 truncate pl-1">
+            Apoya el proyecto
+          </span>
+          <a
+            href={KOFI_DONATION_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => soundService.tap()}
+            aria-label="Donación en Ko-fi (se abre en una nueva pestaña)"
+            className="min-h-[44px] px-3.5 rounded-xl bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 inline-flex items-center justify-center gap-1.5 text-xs font-bold shadow-sm transition-colors active:scale-[0.98] shrink-0"
+          >
+            <IconKofiCup className="w-4 h-4 shrink-0" />
+            <span>Donación</span>
+          </a>
+        </footer>
       </aside>
 
       {/* Main Stage */}
@@ -911,40 +933,57 @@ export default function App() {
         />
       </MobileBottomSheet>
 
-      {/* Mobile Fixed Bottom Nav */}
-      <nav
-        aria-label="Navegación principal móvil"
+      {/* Mobile Fixed Bottom Footer Nav */}
+      <footer
+        aria-label="Pie de página móvil"
         aria-hidden={isMobileKeyboardOpen}
-        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-safe grid grid-cols-3 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-xl border-t border-neutral-200 dark:border-neutral-800 transition-all duration-200 ${
+        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-safe bg-white/92 dark:bg-[#171717]/92 backdrop-blur-xl border-t border-neutral-200 dark:border-neutral-800 transition-all duration-200 ${
           isMobileKeyboardOpen ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
         }`}
       >
-        {(
-          [
-            { id: 'games', label: 'Juegos', icon: IconGamepad },
-            { id: 'daily', label: 'Retos', icon: IconCalendar },
-            { id: 'records', label: 'Récords', icon: IconTrophy },
-          ] as const
-        ).map((item) => {
-          const active = sidebarTab === item.id;
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleMobileTabClick(item.id)}
-              className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
-                active
-                  ? 'text-neutral-950 dark:text-white'
-                  : 'text-neutral-400 dark:text-neutral-500'
-              }`}
-            >
-              <Icon className="w-5 h-5" />
-              <span className="text-[11px] font-semibold leading-none">{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+        <nav aria-label="Navegación principal móvil" className="grid grid-cols-4 h-full">
+          {(
+            [
+              { id: 'games', label: 'Juegos', icon: IconGamepad },
+              { id: 'daily', label: 'Retos', icon: IconCalendar },
+              { id: 'records', label: 'Récords', icon: IconTrophy },
+            ] as const
+          ).map((item) => {
+            const active = sidebarTab === item.id;
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleMobileTabClick(item.id)}
+                className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
+                  active
+                    ? 'text-neutral-950 dark:text-white'
+                    : 'text-neutral-400 dark:text-neutral-500'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="text-[11px] font-semibold leading-none">{item.label}</span>
+              </button>
+            );
+          })}
+
+          <a
+            href={KOFI_DONATION_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => soundService.tap()}
+            aria-label="Donación en Ko-fi (se abre en una nueva pestaña)"
+            className="min-h-[44px] flex flex-col items-center justify-center gap-1 text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white transition-colors active:scale-[0.97]"
+          >
+            <IconKofiCup className="w-5 h-5" />
+            <span className="text-[11px] font-semibold leading-none">Donación</span>
+          </a>
+        </nav>
+      </footer>
+
+      {/* Floating Ko-fi Donation Notification */}
+      <KofiDonationToast hidden={isMobileKeyboardOpen} />
 
       {/* Modals */}
       <GameSelectorModal
