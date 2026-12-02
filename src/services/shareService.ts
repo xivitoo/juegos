@@ -12,8 +12,22 @@ export function getPublicAppUrl(hash = ''): string {
   return `${DEFAULT_PUBLIC_URL}${hash}`;
 }
 
+export function getRoomInviteUrl(gameId: string, roomCode: string): string {
+  const code = encodeURIComponent(roomCode.trim().toUpperCase());
+  if (typeof window !== 'undefined') {
+    return `${window.location.origin}${window.location.pathname}?sala=${code}#${gameId}`;
+  }
+  return `${DEFAULT_PUBLIC_URL}?sala=${code}#${gameId}`;
+}
+
 export function buildWhatsAppHref(message: string): string {
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
+
+export function buildRoomWhatsAppHref(gameName: string, gameId: string, roomCode: string): string {
+  const url = getRoomInviteUrl(gameId, roomCode);
+  const message = `¡Únete a mi sala de ${gameName} en Juegos by XivIoT!\nCódigo de sala: ${roomCode}\nEntrar directo: ${url}`;
+  return buildWhatsAppHref(message);
 }
 
 function fmtTime(sec: number | null): string {
@@ -41,6 +55,12 @@ export function buildRecordsShareText(stats: SuiteStats, chips: number): string 
     `- Sudoku: F ${fmtTime(stats.sudoku.bestTimeEasy)} · M ${fmtTime(stats.sudoku.bestTimeMedium)} · D ${fmtTime(stats.sudoku.bestTimeHard)}`,
     `- Buscaminas: 9×9 ${fmtTime(stats.minesweeper.bestTimeBeginner)} · 16×16 ${fmtTime(stats.minesweeper.bestTimeIntermediate)} · 30×16 ${fmtTime(stats.minesweeper.bestTimeExpert)}`,
     `- Ping Pong 2D: ${stats.pong.winsAI} victorias vs IA`,
+    `- Parchís: ${stats.parchis.won}/${stats.parchis.played} ganadas`,
+    `- Hunde la Flota: ${stats.battleship.won}/${stats.battleship.played} ganadas`,
+    `- 4 en Raya: ${stats.connect4.won}V · ${stats.connect4.drawn}E · ${stats.connect4.lost}D`,
+    `- 3 en Raya: ${stats.tictactoe.won}V · ${stats.tictactoe.drawn}E · ${stats.tictactoe.lost}D`,
+    `- Scrabble: ${stats.scrabble.won}/${stats.scrabble.played} · Máx ${stats.scrabble.bestScore} pts`,
+    `- Virus!: ${stats.virus.won}/${stats.virus.played} ganadas`,
     '',
     `Juega aquí: ${getPublicAppUrl()}`,
   ];

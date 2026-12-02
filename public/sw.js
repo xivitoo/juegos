@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'xiviot-offline-v2';
+const CACHE_VERSION = 'xiviot-offline-v3';
 const FONT_CACHE = 'xiviot-fonts-v1';
 
 const INJECTED_ASSETS = /* __PRECACHE_MANIFEST__ */ [];
@@ -78,8 +78,10 @@ self.addEventListener('fetch', (event) => {
   // Only handle same-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Never cache Vite dev modules if registered during development
+  // Never cache Vite dev modules, API endpoints, or WebSocket upgrades
   if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/ws') ||
     url.pathname.includes('/src/') ||
     url.pathname.includes('/@vite') ||
     url.pathname.includes('/@react-refresh') ||

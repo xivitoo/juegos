@@ -89,6 +89,18 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         return `9×9 ${formatSeconds(stats.minesweeper.bestTimeBeginner)}`;
       case 'pong':
         return `${stats.pong.winsAI} victorias IA`;
+      case 'parchis':
+        return `${stats.parchis.won}/${stats.parchis.played} ganadas · Online 2–4J`;
+      case 'battleship':
+        return `${stats.battleship.won}/${stats.battleship.played} ganadas · Online 2J`;
+      case 'connect4':
+        return `${stats.connect4.won}V · ${stats.connect4.drawn}E · ${stats.connect4.lost}D`;
+      case 'tictactoe':
+        return `${stats.tictactoe.won}V · ${stats.tictactoe.drawn}E · ${stats.tictactoe.lost}D`;
+      case 'scrabble':
+        return `${stats.scrabble.won}/${stats.scrabble.played} · Máx ${stats.scrabble.bestScore} pts`;
+      case 'virus':
+        return `${stats.virus.won}/${stats.virus.played} ganadas · Online 2–4J`;
     }
   };
 
@@ -477,6 +489,77 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
             <div>IA ganados: {stats.pong.winsAI}</div>
             <div className="text-neutral-500 dark:text-neutral-400">
               Derrotas: {stats.pong.lossesAI}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Parchís</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">2–4 jugadores</div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>
+              {stats.parchis.won} / {stats.parchis.played}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Hunde la Flota</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">Flota 10×10</div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>
+              {stats.battleship.won} / {stats.battleship.played}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">4 en Raya</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">Vs IA y Online</div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>{stats.connect4.won}V · {stats.connect4.drawn}E</div>
+            <div className="text-neutral-500 dark:text-neutral-400">{stats.connect4.lost} derrotas</div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">3 en Raya</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">Vs IA y Online</div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>{stats.tictactoe.won}V · {stats.tictactoe.drawn}E</div>
+            <div className="text-neutral-500 dark:text-neutral-400">{stats.tictactoe.lost} derrotas</div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Scrabble</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">Español 15×15</div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>
+              {stats.scrabble.won} / {stats.scrabble.played}
+            </div>
+            <div className="text-neutral-500 dark:text-neutral-400">Máx: {stats.scrabble.bestScore} pts</div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Virus!</div>
+            <div className="text-xs text-neutral-500 dark:text-neutral-400">4 órganos sanos</div>
+          </div>
+          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div>
+              {stats.virus.won} / {stats.virus.played}
             </div>
           </div>
         </div>

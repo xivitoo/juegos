@@ -138,6 +138,77 @@ export const GameIcon: React.FC<{ id: GameId; className?: string }> = ({ id, cla
           <circle cx="12" cy="12" r="1" />
         </svg>
       );
+    case 'parchis':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <rect x="3" y="3" width="7" height="7" />
+          <rect x="14" y="3" width="7" height="7" />
+          <rect x="3" y="14" width="7" height="7" />
+          <rect x="14" y="14" width="7" height="7" />
+          <polygon points="10,10 14,10 12,12" />
+          <circle cx="12" cy="12" r="1.5" />
+        </svg>
+      );
+    case 'battleship':
+      return (
+        <svg {...baseSvg} className={className}>
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="3" />
+          <line x1="12" y1="2" x2="12" y2="6" />
+          <line x1="12" y1="18" x2="12" y2="22" />
+          <line x1="2" y1="12" x2="6" y2="12" />
+          <line x1="18" y1="12" x2="22" y2="12" />
+        </svg>
+      );
+    case 'connect4':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <circle cx="7.5" cy="9" r="1.5" />
+          <circle cx="12" cy="9" r="1.5" />
+          <circle cx="16.5" cy="9" r="1.5" />
+          <circle cx="7.5" cy="15" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="15" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="16.5" cy="15" r="1.5" />
+        </svg>
+      );
+    case 'tictactoe':
+      return (
+        <svg {...baseSvg} className={className}>
+          <line x1="9" y1="3" x2="9" y2="21" />
+          <line x1="15" y1="3" x2="15" y2="21" />
+          <line x1="3" y1="9" x2="21" y2="9" />
+          <line x1="3" y1="15" x2="21" y2="15" />
+          <line x1="4.5" y1="4.5" x2="7.5" y2="7.5" />
+          <line x1="7.5" y1="4.5" x2="4.5" y2="7.5" />
+          <circle cx="18" cy="18" r="1.5" />
+        </svg>
+      );
+    case 'scrabble':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="4" y="4" width="16" height="16" rx="2.5" />
+          <path d="M9.5 16 12 8l2.5 8" />
+          <line x1="10.2" y1="13.5" x2="13.8" y2="13.5" />
+        </svg>
+      );
+    case 'virus':
+      return (
+        <svg {...baseSvg} className={className}>
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="10.5" cy="11" r="0.8" fill="currentColor" stroke="none" />
+          <circle cx="13.5" cy="13" r="0.8" fill="currentColor" stroke="none" />
+          <line x1="12" y1="3" x2="12" y2="7" />
+          <line x1="12" y1="17" x2="12" y2="21" />
+          <line x1="3" y1="12" x2="7" y2="12" />
+          <line x1="17" y1="12" x2="21" y2="12" />
+          <line x1="5.8" y1="5.8" x2="8.5" y2="8.5" />
+          <line x1="15.5" y1="15.5" x2="18.2" y2="18.2" />
+          <line x1="18.2" y1="5.8" x2="15.5" y2="8.5" />
+          <line x1="8.5" y1="15.5" x2="5.8" y2="18.2" />
+        </svg>
+      );
   }
 };
 
@@ -327,6 +398,22 @@ export const IconShare: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
 export const IconWhatsApp: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   <svg {...baseSvg} className={className}>
     <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z" />
+  </svg>
+);
+
+export const IconCopy: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg {...baseSvg} className={className}>
+    <rect x="9" y="9" width="13" height="13" rx="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </svg>
+);
+
+export const IconUsers: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg {...baseSvg} className={className}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
   </svg>
 );
 

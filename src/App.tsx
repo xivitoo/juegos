@@ -26,15 +26,34 @@ import { GameSelectorModal, IOSInstallModal, RulesModal } from './components/Mod
 import { WordleGame, WordleLength, WordleMode } from './games/wordle/WordleGame';
 import { WordChainGame, WordChainMode } from './games/wordChain/WordChainGame';
 import { MastermindGame } from './games/mastermind/MastermindGame';
-import { BlackjackGame } from './games/blackjack/BlackjackGame';
+import { BlackjackGame, BlackjackMode } from './games/blackjack/BlackjackGame';
 import { SlotsGame } from './games/slots/SlotsGame';
 import { RouletteGame } from './games/roulette/RouletteGame';
 import { SolitaireDrawMode, SolitaireGame } from './games/solitaire/SolitaireGame';
-import { BriscaDifficulty, BriscaGame } from './games/brisca/BriscaGame';
+import { BriscaGame, BriscaMode } from './games/brisca/BriscaGame';
 import { SudokuGame } from './games/sudoku/SudokuGame';
 import { SudokuDifficulty } from './games/sudoku/sudokuEngine';
 import { MinesDifficulty, MinesweeperGame } from './games/minesweeper/MinesweeperGame';
 import { PongGame, PongMode } from './games/pong/PongGame';
+import { ParchisGame, ParchisMode } from './games/parchis/ParchisGame';
+import { BattleshipGame, BattleshipMode } from './games/battleship/BattleshipGame';
+import { Connect4Game, Connect4Mode } from './games/connect4/Connect4Game';
+import { TicTacToeGame, TicTacToeMode } from './games/tictactoe/TicTacToeGame';
+import { ScrabbleGame, ScrabbleMode } from './games/scrabble/ScrabbleGame';
+import { VirusGame, VirusMode } from './games/virus/VirusGame';
+
+const ONLINE_GAMES: ReadonlySet<GameId> = new Set([
+  'blackjack',
+  'brisca',
+  'pong',
+  'wordChain',
+  'parchis',
+  'battleship',
+  'connect4',
+  'tictactoe',
+  'scrabble',
+  'virus',
+]);
 
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => storageService.getTheme());
@@ -56,12 +75,20 @@ export default function App() {
   const [wordChainMode, setWordChainMode] = useState<WordChainMode>('ai');
   const [mmLength, setMmLength] = useState<4 | 5>(4);
   const [mmDuplicates, setMmDuplicates] = useState<boolean>(false);
+  const [blackjackMode, setBlackjackMode] = useState<BlackjackMode>('solo');
   const [slotsReels, setSlotsReels] = useState<3 | 5>(3);
   const [solitaireMode, setSolitaireMode] = useState<SolitaireDrawMode>('draw1');
-  const [briscaDiff, setBriscaDiff] = useState<BriscaDifficulty>('normal');
+  const [briscaMode, setBriscaMode] = useState<BriscaMode>('normal');
   const [sudokuDiff, setSudokuDiff] = useState<SudokuDifficulty>('easy');
   const [minesDiff, setMinesDiff] = useState<MinesDifficulty>('beginner');
   const [pongMode, setPongMode] = useState<PongMode>('ai-normal');
+  const [parchisMode, setParchisMode] = useState<ParchisMode>('ai-4p');
+  const [battleshipMode, setBattleshipMode] = useState<BattleshipMode>('ai');
+  const [connect4Mode, setConnect4Mode] = useState<Connect4Mode>('ai-hard');
+  const [tttMode, setTttMode] = useState<TicTacToeMode>('ai');
+  const [scrabbleMode, setScrabbleMode] = useState<ScrabbleMode>('ai');
+  const [virusMode, setVirusMode] = useState<VirusMode>('ai');
+  const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(null);
 
   // Modals
   const [selectorOpen, setSelectorOpen] = useState(false);
@@ -107,13 +134,51 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Parse ?sala=XXXXXX invite link and route straight into Online mode
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('sala')?.trim().toUpperCase();
+    if (!code) return;
+
+    const hashGame = window.location.hash.replace('#', '') as GameId;
+    const targetGame = ONLINE_GAMES.has(hashGame)
+      ? hashGame
+      : ONLINE_GAMES.has(activeGame)
+      ? activeGame
+      : 'brisca';
+
+    setActiveGame(targetGame);
+    storageService.setActiveGame(targetGame);
+    if (targetGame === 'blackjack') setBlackjackMode('online');
+    else if (targetGame === 'brisca') setBriscaMode('online');
+    else if (targetGame === 'pong') setPongMode('online');
+    else if (targetGame === 'wordChain') setWordChainMode('online');
+    else if (targetGame === 'parchis') setParchisMode('online');
+    else if (targetGame === 'battleship') setBattleshipMode('online');
+    else if (targetGame === 'connect4') setConnect4Mode('online');
+    else if (targetGame === 'tictactoe') setTttMode('online');
+    else if (targetGame === 'scrabble') setScrabbleMode('online');
+    else if (targetGame === 'virus') setVirusMode('online');
+
+    setPendingRoomCode(code);
+  }, []); // run once on initial page load
+
+  const consumePendingRoom = useCallback(() => {
+    setPendingRoomCode(null);
+    if (typeof window !== 'undefined' && window.location.search.includes('sala=')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('sala');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, []);
+
   // Dynamic SEO title, description & canonical sync per active game
   useEffect(() => {
     const game = GAME_CATALOG.find((g) => g.id === activeGame);
     if (game) {
       document.title = `${game.name} · Juegos by XivIoT`;
     } else {
-      document.title = 'Juegos by XivIoT – 11 Juegos Clásicos Gratis y Offline';
+      document.title = `Juegos by XivIoT – ${GAME_CATALOG.length} Juegos Clásicos Gratis y Offline`;
     }
     const cleanUrl = `${window.location.origin}${window.location.pathname}`;
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -302,13 +367,19 @@ export default function App() {
         );
       case 'wordChain':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(wordChainMode === 'ai', 'Vs IA', () => setWordChainMode('ai'), 'ai')}
             {pillBtn(
               wordChainMode === 'survival',
               'Supervivencia',
               () => setWordChainMode('survival'),
               'surv'
+            )}
+            {pillBtn(
+              wordChainMode === 'online',
+              'Online (2J)',
+              () => setWordChainMode('online'),
+              'wconline'
             )}
           </div>
         );
@@ -320,6 +391,13 @@ export default function App() {
             <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1 shrink-0" />
             {pillBtn(!mmDuplicates, 'Sin repetir', () => setMmDuplicates(false), 'nodup')}
             {pillBtn(mmDuplicates, 'Con repetir', () => setMmDuplicates(true), 'dup')}
+          </div>
+        );
+      case 'blackjack':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(blackjackMode === 'solo', 'Individual', () => setBlackjackMode('solo'), 'bjsolo')}
+            {pillBtn(blackjackMode === 'online', 'Online (2J)', () => setBlackjackMode('online'), 'bjonline')}
           </div>
         );
       case 'slots':
@@ -338,9 +416,10 @@ export default function App() {
         );
       case 'brisca':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
-            {pillBtn(briscaDiff === 'normal', 'IA Normal', () => setBriscaDiff('normal'), 'bn')}
-            {pillBtn(briscaDiff === 'hard', 'IA Experta', () => setBriscaDiff('hard'), 'bh')}
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(briscaMode === 'normal', 'IA Normal', () => setBriscaMode('normal'), 'bn')}
+            {pillBtn(briscaMode === 'hard', 'IA Experta', () => setBriscaMode('hard'), 'bh')}
+            {pillBtn(briscaMode === 'online', 'Online (2J)', () => setBriscaMode('online'), 'bo')}
           </div>
         );
       case 'sudoku':
@@ -366,9 +445,56 @@ export default function App() {
             {pillBtn(pongMode === 'ai-normal', '1J Normal', () => setPongMode('ai-normal'), 'pn')}
             {pillBtn(pongMode === 'ai-impossible', '1J Imposible', () => setPongMode('ai-impossible'), 'pi')}
             {pillBtn(pongMode === 'local-2p', '2J Local', () => setPongMode('local-2p'), 'p2')}
+            {pillBtn(pongMode === 'online', 'Online (2J)', () => setPongMode('online'), 'po')}
           </div>
         );
-      case 'blackjack':
+      case 'parchis':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(parchisMode === 'ai-2p', 'IA (2J)', () => setParchisMode('ai-2p'), 'pa2')}
+            {pillBtn(parchisMode === 'ai-4p', 'IA (4J)', () => setParchisMode('ai-4p'), 'pa4')}
+            {pillBtn(parchisMode === 'online', 'Online (2–4J)', () => setParchisMode('online'), 'pao')}
+          </div>
+        );
+      case 'battleship':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(battleshipMode === 'ai', 'Vs IA', () => setBattleshipMode('ai'), 'bsai')}
+            {pillBtn(battleshipMode === 'online', 'Online (2J)', () => setBattleshipMode('online'), 'bson')}
+          </div>
+        );
+      case 'connect4':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(connect4Mode === 'ai-easy', 'IA Fácil', () => setConnect4Mode('ai-easy'), 'c4e')}
+            {pillBtn(connect4Mode === 'ai-hard', 'IA Difícil', () => setConnect4Mode('ai-hard'), 'c4h')}
+            {pillBtn(connect4Mode === 'local', '2J Local', () => setConnect4Mode('local'), 'c4l')}
+            {pillBtn(connect4Mode === 'online', 'Online (2J)', () => setConnect4Mode('online'), 'c4o')}
+          </div>
+        );
+      case 'tictactoe':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(tttMode === 'ai', 'Vs IA', () => setTttMode('ai'), 'tttai')}
+            {pillBtn(tttMode === 'local', '2J Local', () => setTttMode('local'), 'tttl')}
+            {pillBtn(tttMode === 'online', 'Online (2J)', () => setTttMode('online'), 'ttto')}
+          </div>
+        );
+      case 'scrabble':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(scrabbleMode === 'ai', 'Vs IA', () => setScrabbleMode('ai'), 'scai')}
+            {pillBtn(scrabbleMode === 'online', 'Online (2J)', () => setScrabbleMode('online'), 'scon')}
+          </div>
+        );
+      case 'virus':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(virusMode === 'ai', 'IA (2J)', () => setVirusMode('ai'), 'vai')}
+            {pillBtn(virusMode === 'ai-4p', 'IA (4J)', () => setVirusMode('ai-4p'), 'va4')}
+            {pillBtn(virusMode === 'online', 'Online (2–4J)', () => setVirusMode('online'), 'von')}
+          </div>
+        );
       case 'roulette':
         return null;
     }
@@ -397,6 +523,8 @@ export default function App() {
             stats={stats}
             onStatsChange={setStats}
             onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'wordChain' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
           />
         );
       case 'mastermind':
@@ -413,12 +541,15 @@ export default function App() {
       case 'blackjack':
         return (
           <BlackjackGame
+            mode={blackjackMode}
             chips={chips}
             onChipsChange={handleChipsChange}
             restartNonce={restartNonce}
             stats={stats}
             onStatsChange={setStats}
             onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'blackjack' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
           />
         );
       case 'slots':
@@ -458,11 +589,13 @@ export default function App() {
       case 'brisca':
         return (
           <BriscaGame
-            difficulty={briscaDiff}
+            mode={briscaMode}
             restartNonce={restartNonce}
             stats={stats}
             onStatsChange={setStats}
             onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'brisca' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
           />
         );
       case 'sudoku':
@@ -494,6 +627,81 @@ export default function App() {
             stats={stats}
             onStatsChange={setStats}
             onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'pong' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'parchis':
+        return (
+          <ParchisGame
+            mode={parchisMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'parchis' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'battleship':
+        return (
+          <BattleshipGame
+            mode={battleshipMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'battleship' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'connect4':
+        return (
+          <Connect4Game
+            mode={connect4Mode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'connect4' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'tictactoe':
+        return (
+          <TicTacToeGame
+            mode={tttMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'tictactoe' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'scrabble':
+        return (
+          <ScrabbleGame
+            dictionary={dictionary}
+            mode={scrabbleMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'scrabble' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'virus':
+        return (
+          <VirusGame
+            mode={virusMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'virus' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
           />
         );
     }

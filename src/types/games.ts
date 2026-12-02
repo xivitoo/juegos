@@ -9,7 +9,13 @@ export type GameId =
   | 'brisca'
   | 'sudoku'
   | 'minesweeper'
-  | 'pong';
+  | 'pong'
+  | 'parchis'
+  | 'battleship'
+  | 'connect4'
+  | 'tictactoe'
+  | 'scrabble'
+  | 'virus';
 
 export type SidebarTab = 'games' | 'daily' | 'records';
 
@@ -48,9 +54,85 @@ export const GAME_CATALOG: GameCatalogItem[] = [
       'Escribe una palabra válida del diccionario que empiece por las últimas 2 letras de la palabra anterior.',
       'Si no existen palabras disponibles con 2 letras, se acepta empezar por la última letra.',
       'No se pueden repetir palabras durante la misma sesión.',
-      'En modo Supervivencia tienes un límite de tiempo por cada turno.'
+      'En modo Supervivencia o Online (2J) tienes un límite de tiempo por cada turno.'
     ],
     controls: 'Escribe la palabra y pulsa Enter o Enviar.'
+  },
+  {
+    id: 'scrabble',
+    name: 'Scrabble',
+    shortDesc: 'Palabras cruzadas en español contra IA u online (2J)',
+    category: 'Palabras',
+    rules: [
+      'Forma palabras cruzadas válidas en español sobre un tablero de 15×15 partiendo desde la casilla central (★).',
+      'Aprovecha las casillas multiplicadoras (×2L, ×3L, ×2P, ×3P) al colocar fichas nuevas y consigue +50 pts si usas tus 7 fichas en una jugada.',
+      'Todas las palabras principales y cruces se validan en tiempo real contra el diccionario español.',
+      'Disponible contra la IA o en sala Online (2J) sin registro.'
+    ],
+    controls: 'Toca una ficha de tu atril y luego una casilla del tablero (o toca la ficha colocada para devolverla).'
+  },
+  {
+    id: 'parchis',
+    name: 'Parchís',
+    shortDesc: 'Tablero español de 68 casillas (IA y Online 2–4J)',
+    category: 'Tablero',
+    rules: [
+      'Tablero clásico español de 68 casillas, 12 seguros, barreras y pasillo final de meta.',
+      'Saca un 5 para sacar ficha de casa, repite tirada al sacar 6 (+7 si todas están fuera; tres 6 seguidos devuelven tu última ficha a casa).',
+      'Comer ficha rival suma +20 casillas extra y meter ficha en meta otorga +10 casillas.',
+      'Disponible contra la IA (2J o 4J) y en sala Online de 2 a 4 jugadores.'
+    ],
+    controls: 'Pulsa Tirar dado y toca cualquiera de las fichas iluminadas para mover.'
+  },
+  {
+    id: 'virus',
+    name: 'Virus!',
+    shortDesc: 'Juego de cartas de órganos, virus, vacunas y tratamientos',
+    category: 'Cartas',
+    rules: [
+      'Sé el primero en completar un cuerpo sano con 4 órganos de distinto color sin ningún virus encima.',
+      'Usa virus para infectar órganos rivales (o extirparlos con 2 virus) y vacunas para curar o inmunizar tus órganos (2 vacunas).',
+      'Cartas de Tratamiento: Trasplante, Ladrón de órganos, Contagio, Guante de látex y Error médico.',
+      'En cada turno juega 1 carta válida o descarta de 1 a 3 cartas y roba hasta tener 3 en mano. Disponible Vs IA (2J o 4J) y Online (2–4J).'
+    ],
+    controls: 'Selecciona una carta de tu mano y toca el órgano objetivo o confirma el descarte.'
+  },
+  {
+    id: 'battleship',
+    name: 'Hunde la Flota',
+    shortDesc: 'Batalla naval táctica 10×10 contra IA u online (2J)',
+    category: 'Estrategia',
+    rules: [
+      'Coloca tu flota de 5 barcos (5, 4, 3, 3 y 2 casillas) de forma horizontal o vertical sin solapamientos.',
+      'Por turnos, dispara sobre el radar enemigo (10×10). Si aciertas a un barco (Tocado o Hundido), repites disparo.',
+      'Gana quien consiga hundir primero los 5 barcos de la flota rival.',
+      'Disponible contra la IA o en sala Online (2J) con tableros secretos protegidos.'
+    ],
+    controls: 'En preparación toca Rotar y coloca cada barco (o usa Aleatorio); en combate toca una casilla del radar rival.'
+  },
+  {
+    id: 'connect4',
+    name: '4 en Raya',
+    shortDesc: 'Conecta 4 fichas en línea contra IA, local u online',
+    category: 'Tablero',
+    rules: [
+      'Deja caer fichas por turnos en cualquiera de las 7 columnas de la cuadrícula 6×7.',
+      'Gana quien alinee primero 4 fichas iguales en horizontal, vertical o diagonal.',
+      'Incluye modo IA Fácil, IA Difícil (Minimax), 2 Jugadores en local y Online (2J).'
+    ],
+    controls: 'Toca cualquier columna para dejar caer tu ficha.'
+  },
+  {
+    id: 'tictactoe',
+    name: '3 en Raya',
+    shortDesc: 'Duelo clásico 3×3 contra IA invencible, local u online',
+    category: 'Tablero',
+    rules: [
+      'Alterna turnos colocando tu símbolo (X u O) en una casilla vacía del tablero 3×3.',
+      'Consigue 3 en línea horizontal, vertical o diagonal antes que tu oponente.',
+      'Disponible contra IA perfecta, 2 Jugadores local y Online (2J).'
+    ],
+    controls: 'Toca cualquier casilla vacía para colocar tu símbolo.'
   },
   {
     id: 'mastermind',
@@ -74,7 +156,8 @@ export const GAME_CATALOG: GameCatalogItem[] = [
       'Consigue una puntuación superior a la banca sin superar 21.',
       'Los Ases valen 1 u 11 automáticamente según convenga a tu mano.',
       'La banca pide carta con 16 o menos y se planta siempre en 17.',
-      'Blackjack natural paga 3:2. Puedes Doblar o Dividir parejas iniciales.'
+      'Blackjack natural paga 3:2. Puedes Doblar o Dividir parejas iniciales.',
+      'En modo Online (2J) dos jugadores participan juntos en la misma mesa contra el crupier.'
     ],
     controls: 'Elige tu apuesta y usa Pedir, Plantarse, Doblar o Dividir.'
   },
@@ -120,15 +203,15 @@ export const GAME_CATALOG: GameCatalogItem[] = [
   {
     id: 'brisca',
     name: 'Brisca',
-    shortDesc: 'Baraja española de 40 cartas contra la IA',
+    shortDesc: 'Baraja española de 40 cartas contra la IA u online',
     category: 'Cartas',
     rules: [
-      'Baraja española (Oros, Copas, Espadas y Bastos). Se reparten 3 cartas y la séptima marca el palo de Triunfo.',
+      'Baraja española (Oros, Copas, Espadas y Bastos). Se reparten 3 cartas y la séptima marca la Muestra (Triunfo).',
       'Valor de puntos: As (11), Tres (10), Rey (4), Caballo (3) y Sota (2). Gana quien alcance 61 o más de los 120 puntos.',
-      'No hay obligación de asistir ni montar. Si el 7 de triunfo está en tu mano y hay una pinta superior, puedes cambiarlo.',
-      'Quien gana cada baza roba primero del mazo hasta repartir las 40 cartas.'
+      'No hay obligación de asistir ni montar. Cambia el 7 por una pinta superior, o el 2 si la muestra es 4, 5, 6 o 7.',
+      'Quien gana cada baza roba primero del mazo hasta repartir las 40 cartas. Disponible en sala Online (2J).'
     ],
-    controls: 'Toca una de tus 3 cartas para jugarla en el tapete y pulsa Cambiar 7 cuando esté disponible.'
+    controls: 'Toca una de tus 3 cartas para jugarla y pulsa Cambiar 7 o Cambiar 2 cuando corresponda.'
   },
   {
     id: 'sudoku',
@@ -158,12 +241,12 @@ export const GAME_CATALOG: GameCatalogItem[] = [
   {
     id: 'pong',
     name: 'Ping Pong 2D',
-    shortDesc: 'Duelo arcade a 60 fps contra IA o local',
+    shortDesc: 'Duelo arcade a 60 fps contra IA, local u online',
     category: 'Arcade',
     rules: [
       'El primer jugador en alcanzar 7 puntos gana la partida.',
       'El ángulo de rebote depende de la zona de la pala donde impacta la pelota.',
-      'La velocidad aumenta ligeramente con cada intercambio continuo.'
+      'La velocidad aumenta ligeramente con cada intercambio continuo. Crea o únete a una sala Online (2J) sin registro.'
     ],
     controls: 'Teclado: W/S y ↑/↓. Táctil: arrastra el dedo sobre tu lado de la pista.'
   }

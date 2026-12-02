@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
+import { useOnlineRoom } from '../../services/onlineClient';
+import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+
+export type BlackjackMode = 'solo' | 'online';
 
 type Suit = 'spades' | 'hearts' | 'diamonds' | 'clubs';
 type Rank = 'A' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K';
@@ -21,12 +25,15 @@ interface PlayerHand {
 }
 
 interface BlackjackGameProps {
+  mode: BlackjackMode;
   chips: number;
   onChipsChange: (chips: number) => void;
   restartNonce: number;
   stats: SuiteStats;
   onStatsChange: (stats: SuiteStats) => void;
   onMetaChange: (meta: string) => void;
+  initialRoomCode?: string | null;
+  onInitialRoomConsumed?: () => void;
 }
 
 const SUITS: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs'];
@@ -104,48 +111,56 @@ const SuitIcon: React.FC<{ suit: Suit; className?: string }> = ({ suit, classNam
 const PlayingCardView: React.FC<{
   card?: Card;
   hidden?: boolean;
+  compact?: boolean;
   anim?: 'deal' | 'flip';
-}> = ({ card, hidden, anim = 'deal' }) => {
+}> = ({ card, hidden, compact = false, anim = 'deal' }) => {
   const animClass = anim === 'flip' ? 'animate-card-flip' : 'animate-card-deal';
+  const dims = compact
+    ? 'w-[44px] h-[64px] sm:w-[62px] sm:h-[88px]'
+    : 'w-[52px] h-[74px] sm:w-20 sm:h-28';
+
   if (hidden || !card) {
     return (
       <div
-        className={`w-[52px] h-[74px] sm:w-20 sm:h-28 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm ${animClass}`}
+        className={`${dims} rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm ${animClass}`}
       >
-        <div className="w-9 h-14 sm:w-14 sm:h-22 rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
+        <div className="w-[74%] h-[78%] rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
       </div>
     );
   }
   const isOutlined = card.suit === 'hearts' || card.suit === 'diamonds';
   return (
     <div
-      className={`w-[52px] h-[74px] sm:w-20 sm:h-28 rounded-xl bg-white dark:bg-[#1c1c1c] border border-neutral-300 dark:border-neutral-700 shadow-sm p-1 sm:p-2 flex flex-col justify-between select-none ${animClass} ${
+      className={`${dims} rounded-xl bg-white dark:bg-[#1c1c1c] border border-neutral-300 dark:border-neutral-700 shadow-sm p-1 sm:p-1.5 flex flex-col justify-between select-none ${animClass} ${
         isOutlined ? 'text-neutral-600 dark:text-neutral-300' : 'text-neutral-950 dark:text-white'
       }`}
     >
       <div className="flex items-center justify-between leading-none">
-        <span className="font-mono-tabular text-[11px] sm:text-sm font-bold">{card.rank}</span>
-        <SuitIcon suit={card.suit} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+        <span className="font-mono-tabular text-[10px] sm:text-xs font-bold">{card.rank}</span>
+        <SuitIcon suit={card.suit} className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
       </div>
       <div className="flex items-center justify-center">
-        <SuitIcon suit={card.suit} className="w-5 h-5 sm:w-8 sm:h-8" />
+        <SuitIcon suit={card.suit} className={compact ? 'w-4 h-4 sm:w-6 sm:h-6' : 'w-5 h-5 sm:w-8 sm:h-8'} />
       </div>
       <div className="flex items-center justify-between leading-none rotate-180">
-        <span className="font-mono-tabular text-[11px] sm:text-sm font-bold">{card.rank}</span>
-        <SuitIcon suit={card.suit} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+        <span className="font-mono-tabular text-[10px] sm:text-xs font-bold">{card.rank}</span>
+        <SuitIcon suit={card.suit} className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
       </div>
     </div>
   );
 };
 
 export const BlackjackGame: React.FC<BlackjackGameProps> = ({
+  mode,
   chips,
   onChipsChange,
   restartNonce,
-  stats,
   onStatsChange,
   onMetaChange,
+  initialRoomCode,
+  onInitialRoomConsumed,
 }) => {
+  // ---------------- SOLO STATE ----------------
   const [deck, setDeck] = useState<Card[]>(() => createShuffledDeck());
   const [bet, setBet] = useState(25);
   const [phase, setPhase] = useState<'betting' | 'dealing' | 'playing' | 'settled'>('betting');
@@ -154,6 +169,21 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
   const [hands, setHands] = useState<PlayerHand[]>([]);
   const [activeHandIdx, setActiveHandIdx] = useState(0);
   const timersRef = useRef<number[]>([]);
+  const settledOnlineRoundsRef = useRef<Set<string>>(new Set());
+
+  // ---------------- ONLINE STATE ----------------
+  const online = useOnlineRoom({
+    gameId: 'blackjack',
+    initialRoomCode: mode === 'online' ? initialRoomCode : null,
+    onInitialRoomConsumed,
+  });
+
+  const onlineState =
+    mode === 'online' &&
+    online.room &&
+    online.room.snapshot.gameId === 'blackjack'
+      ? online.room.snapshot.state
+      : null;
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -171,8 +201,61 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
   }, [clearTimers]);
 
   useEffect(() => {
-    onMetaChange(`${chips.toLocaleString('es-ES')} fichas · Apuesta ${bet}`);
-  }, [chips, bet, onMetaChange]);
+    if (mode !== 'online' && online.room) {
+      online.leaveRoom();
+    }
+  }, [mode, online.room, online.leaveRoom]);
+
+  useEffect(() => {
+    if (mode === 'online') {
+      if (onlineState && onlineState.phase !== 'waiting_players') {
+        const mySeat: 0 | 1 = online.room?.mySeat === 1 ? 1 : 0;
+        const mySeatData = onlineState.seats[mySeat];
+        const inPlayWager =
+          onlineState.phase === 'playing' || (onlineState.phase === 'betting' && mySeatData.betReady)
+            ? mySeatData.bet
+            : 0;
+        const visibleBank = Math.max(0, chips - inPlayWager);
+        onMetaChange(`${visibleBank.toLocaleString('es-ES')} fichas · Sala ${online.room?.roomCode}`);
+      } else {
+        onMetaChange(`${chips.toLocaleString('es-ES')} fichas · Online (2J)`);
+      }
+    } else {
+      onMetaChange(`${chips.toLocaleString('es-ES')} fichas · Apuesta ${bet}`);
+    }
+  }, [mode, onlineState, online.room?.mySeat, online.room?.roomCode, chips, bet, onMetaChange]);
+
+  // Apply online round settlement delta atomically once per roundId
+  useEffect(() => {
+    if (!onlineState || !online.room) return;
+    if (onlineState.phase !== 'settled' || onlineState.roundId <= 0) return;
+
+    const roundKey = `${online.room.roomCode}:${onlineState.roundId}`;
+    if (settledOnlineRoundsRef.current.has(roundKey)) return;
+    settledOnlineRoundsRef.current.add(roundKey);
+
+    const mySeatIdx: 0 | 1 = online.room.mySeat === 1 ? 1 : 0;
+    const me = onlineState.seats[mySeatIdx];
+    const finalBank = Math.max(0, chips + me.netDelta);
+    onChipsChange(finalBank);
+
+    if (me.netDelta > 0) soundService.win();
+    else if (me.netDelta < 0) soundService.error();
+    else soundService.step();
+
+    const won = me.returned > me.bet;
+    const bjWin = me.isBlackjack && me.returned > me.bet;
+    const updated = storageService.updateStats((prev) => ({
+      ...prev,
+      blackjack: {
+        handsPlayed: prev.blackjack.handsPlayed + 1,
+        handsWon: prev.blackjack.handsWon + (won ? 1 : 0),
+        blackjacks: prev.blackjack.blackjacks + (bjWin ? 1 : 0),
+        bestBank: Math.max(prev.blackjack.bestBank, finalBank),
+      },
+    }));
+    onStatsChange(updated);
+  }, [onlineState, online.room, chips, onChipsChange, onStatsChange]);
 
   const resetTable = useCallback(() => {
     clearTimers();
@@ -184,8 +267,8 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
   }, [clearTimers]);
 
   useEffect(() => {
-    if (restartNonce > 0) resetTable();
-  }, [restartNonce, resetTable]);
+    if (restartNonce > 0 && mode === 'solo') resetTable();
+  }, [restartNonce, mode, resetTable]);
 
   const drawCard = (currentDeck: Card[]): [Card, Card[]] => {
     const working = currentDeck.length < 15 ? createShuffledDeck() : [...currentDeck];
@@ -350,25 +433,21 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       isBlackjack: false,
     };
 
-    // Deal 1st player card
     scheduleTimer(() => {
       soundService.tap();
       setHands([{ ...emptyHand, cards: [p1] }]);
     }, shuffleDelay + 80);
 
-    // Deal 1st dealer card
     scheduleTimer(() => {
       soundService.tap();
       setDealerCards([d1]);
     }, shuffleDelay + 210);
 
-    // Deal 2nd player card
     scheduleTimer(() => {
       soundService.tap();
       setHands([{ ...emptyHand, cards: [p1, p2] }]);
     }, shuffleDelay + 340);
 
-    // Deal 2nd dealer card & begin play (or settle Blackjack)
     scheduleTimer(() => {
       soundService.tap();
       if (pEval.isBlackjack || dEval.isBlackjack) {
@@ -480,6 +559,301 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
     setActiveHandIdx(0);
   };
 
+  // ---------------- ONLINE VIEW ----------------
+  if (mode === 'online') {
+    if (
+      !online.room ||
+      online.room.playerCount < 2 ||
+      !onlineState ||
+      onlineState.phase === 'waiting_players'
+    ) {
+      return (
+        <OnlineRoomLobby
+          gameId="blackjack"
+          gameName="Blackjack"
+          subtitle="2 jugadores juntos contra el crupier · Sin registro"
+          connState={online.connState}
+          room={online.room}
+          errorMsg={online.errorMsg}
+          onCreateRoom={online.createRoom}
+          onJoinRoom={online.joinRoom}
+          onLeaveRoom={online.leaveRoom}
+        />
+      );
+    }
+
+    const mySeat: 0 | 1 = online.room.mySeat === 1 ? 1 : 0;
+    const mySeatData = onlineState.seats[mySeat];
+    const inPlayWager =
+      onlineState.phase === 'playing' || (onlineState.phase === 'betting' && mySeatData.betReady)
+        ? mySeatData.bet
+        : 0;
+    const displayedBank = Math.max(0, chips - inPlayWager);
+    const isMyTurn = onlineState.phase === 'playing' && onlineState.turnSeat === mySeat;
+    const canOnlineDouble =
+      isMyTurn && mySeatData.cards.length === 2 && chips >= mySeatData.bet * 2;
+    const nextReadyCount =
+      (onlineState.seats[0].nextRoundReady ? 1 : 0) +
+      (onlineState.seats[1].nextRoundReady ? 1 : 0);
+
+    return (
+      <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-1.5">
+        <OnlineRoomBar
+          gameId="blackjack"
+          gameName="Blackjack"
+          room={online.room}
+          onLeaveRoom={online.leaveRoom}
+        />
+
+        {/* Bank & Status Header */}
+        <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
+          <div>
+            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">
+              Tus fichas
+            </div>
+            <div className="font-mono-tabular text-base sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+              {displayedBank.toLocaleString('es-ES')}
+            </div>
+          </div>
+
+          <div className="text-right min-w-0">
+            <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+              {onlineState.statusText}
+            </div>
+            <div className="text-[10px] font-mono-tabular text-neutral-500 dark:text-neutral-400">
+              Mazo: {onlineState.deckRemaining} cartas
+            </div>
+          </div>
+
+          {chips < 10 && onlineState.phase === 'betting' && !mySeatData.betReady && (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.win();
+                onChipsChange(chips + 500);
+              }}
+              className="min-h-[36px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold shrink-0"
+            >
+              +500
+            </button>
+          )}
+        </div>
+
+        {/* Table Center: Dealer + Both Seats */}
+        <div className="flex-1 min-h-0 overflow-y-auto native-scroll flex flex-col justify-evenly gap-2 py-1">
+          {/* Dealer */}
+          <div className="flex flex-col items-center gap-1 shrink-0">
+            <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+              <span>Crupier</span>
+              {onlineState.dealerCards.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
+                    {onlineState.dealerTotal}
+                  </span>
+                </>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-1.5 min-h-[66px] sm:min-h-[90px]">
+              {onlineState.dealerCards.length === 0 ? (
+                <div className="text-xs text-neutral-400">
+                  Los 2 jugadores contra el crupier
+                </div>
+              ) : (
+                <>
+                  {onlineState.dealerCards.map((c, idx) => (
+                    <PlayingCardView
+                      key={`${onlineState.roundId}-d-${idx}-${c.rank}${c.suit}`}
+                      card={c}
+                      compact
+                      anim={onlineState.phase === 'settled' && idx === 1 ? 'flip' : 'deal'}
+                    />
+                  ))}
+                  {onlineState.dealerHoleHidden && (
+                    <PlayingCardView key="hole-hidden" hidden compact anim="deal" />
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Two Players Grid */}
+          <div className="grid grid-cols-2 gap-2 sm:gap-4 shrink-0">
+            {onlineState.seats.map((seatData) => {
+              const isMe = seatData.seat === mySeat;
+              const isActiveTurn =
+                onlineState.phase === 'playing' && onlineState.turnSeat === seatData.seat;
+
+              return (
+                <div
+                  key={seatData.seat}
+                  className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition-colors ${
+                    isActiveTurn
+                      ? 'border-neutral-900 dark:border-white ring-1 ring-neutral-900 dark:ring-white bg-white dark:bg-[#171717]'
+                      : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70'
+                  }`}
+                >
+                  <div className="w-full flex items-center justify-between gap-1 text-[11px]">
+                    <span className="font-bold text-neutral-950 dark:text-white truncate">
+                      {isMe ? `Tú (J${seatData.seat + 1})` : `Compañero (J${seatData.seat + 1})`}
+                    </span>
+                    <span className="font-mono-tabular text-neutral-500 dark:text-neutral-400 shrink-0">
+                      {seatData.bet} f.
+                    </span>
+                  </div>
+
+                  {seatData.cards.length > 0 ? (
+                    <div className="flex flex-wrap items-center justify-center gap-1">
+                      {seatData.cards.map((c, cIdx) => (
+                        <PlayingCardView
+                          key={`${onlineState.roundId}-s${seatData.seat}-${cIdx}`}
+                          card={c}
+                          compact
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="h-[64px] sm:h-[88px] flex items-center justify-center text-[11px] font-medium text-neutral-400">
+                      {seatData.betReady ? 'Apuesta lista' : 'Eligiendo apuesta...'}
+                    </div>
+                  )}
+
+                  {seatData.cards.length > 0 && (
+                    <div className="text-[11px] font-mono-tabular font-bold text-neutral-950 dark:text-white">
+                      {seatData.total}
+                      {seatData.isSoft && seatData.total !== 21 ? ' suave' : ''}
+                    </div>
+                  )}
+
+                  {seatData.outcome && (
+                    <div className="text-[11px] font-bold text-center text-neutral-950 dark:text-white">
+                      {seatData.outcome}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Bottom Controls */}
+        <div className="shrink-0 space-y-1.5 pb-0.5">
+          {onlineState.phase === 'betting' && (
+            mySeatData.betReady ? (
+              <div className="flex items-center gap-2">
+                <div className="flex-1 min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80 flex items-center justify-center text-xs font-semibold text-neutral-700 dark:text-neutral-200 px-3">
+                  Listo ({mySeatData.bet} f.) · Esperando al compañero...
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.tap();
+                    online.sendAction({ type: 'bj:unready' });
+                  }}
+                  className="min-h-[44px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-white shrink-0"
+                >
+                  Cambiar
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                  {BET_OPTIONS.map((amount) => (
+                    <button
+                      key={amount}
+                      type="button"
+                      onClick={() => {
+                        soundService.tap();
+                        setBet(amount);
+                      }}
+                      className={`h-[clamp(34px,5dvh,42px)] px-3 rounded-xl font-mono-tabular text-xs font-semibold border transition-colors ${
+                        bet === amount
+                          ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
+                          : 'bg-white dark:bg-[#171717] border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200'
+                      }`}
+                    >
+                      {amount}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={chips < bet}
+                  onClick={() => {
+                    soundService.tap();
+                    online.sendAction({ type: 'bj:ready', bet });
+                  }}
+                  className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 active:scale-[0.98]"
+                >
+                  Apostar y Listo ({bet} fichas)
+                </button>
+              </div>
+            )
+          )}
+
+          {onlineState.phase === 'playing' && (
+            isMyTurn ? (
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.tap();
+                    online.sendAction({ type: 'bj:action', action: 'hit' });
+                  }}
+                  className="h-[clamp(40px,5.6dvh,48px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs sm:text-sm font-semibold active:scale-[0.98]"
+                >
+                  Pedir carta
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.step();
+                    online.sendAction({ type: 'bj:action', action: 'stand' });
+                  }}
+                  className="h-[clamp(40px,5.6dvh,48px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white active:scale-[0.98]"
+                >
+                  Plantarse
+                </button>
+                <button
+                  type="button"
+                  disabled={!canOnlineDouble}
+                  onClick={() => {
+                    soundService.tap();
+                    online.sendAction({ type: 'bj:action', action: 'double' });
+                  }}
+                  className="h-[clamp(40px,5.6dvh,48px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white disabled:opacity-35 active:scale-[0.98]"
+                >
+                  Doblar
+                </button>
+              </div>
+            ) : (
+              <div className="h-[clamp(40px,5.8dvh,48px)] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80 flex items-center justify-center text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+                Turno de tu compañero (J{(onlineState.turnSeat ?? 0) + 1})...
+              </div>
+            )
+          )}
+
+          {onlineState.phase === 'settled' && (
+            <button
+              type="button"
+              disabled={mySeatData.nextRoundReady}
+              onClick={() => {
+                soundService.tap();
+                online.sendAction({ type: 'bj:next_round' });
+              }}
+              className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-55 active:scale-[0.98]"
+            >
+              {mySeatData.nextRoundReady
+                ? `Esperando compañero (${nextReadyCount}/2)`
+                : `Siguiente ronda (${nextReadyCount}/2)`}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ---------------- SOLO VIEW ----------------
   const activeHand = hands[activeHandIdx];
   const canDouble = phase === 'playing' && activeHand && activeHand.cards.length === 2 && chips >= activeHand.bet;
   const canSplit =
@@ -509,7 +883,6 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Compact Shoe / Deck indicator & shuffle trigger */}
           <button
             type="button"
             disabled={phase === 'playing' || phase === 'dealing' || isShuffling}
@@ -563,7 +936,6 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
           </div>
         ) : (
           <>
-            {/* Dealer */}
             <div className="flex flex-col items-center gap-1.5 shrink-0">
               <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
                 <span>Banca</span>
@@ -592,46 +964,45 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               </div>
             </div>
 
-        {/* Player hands */}
-        {hands.length > 0 && (
-          <div className="flex flex-wrap items-start justify-center gap-3 sm:gap-6 shrink-0">
-            {hands.map((hand, hIdx) => {
-              const ev = evaluateHand(hand.cards);
-              const isActive = phase === 'playing' && hIdx === activeHandIdx;
-              return (
-                <div
-                  key={hIdx}
-                  className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-colors ${
-                    isActive
-                      ? 'ring-2 ring-neutral-900 dark:ring-white bg-white/60 dark:bg-[#171717]/60'
-                      : ''
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
-                    {hand.cards.map((c, cIdx) => (
-                      <PlayingCardView key={cIdx} card={c} />
-                    ))}
-                  </div>
-                  <div className="text-xs text-neutral-600 dark:text-neutral-300 flex items-center gap-1.5 sm:gap-2">
-                    <span>{hands.length > 1 ? `Mano ${hIdx + 1}` : 'Tu mano'}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
-                      {ev.total}
-                      {ev.isSoft && ev.total !== 21 ? ' suave' : ''}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono-tabular">{hand.bet} fichas</span>
-                  </div>
-                  {hand.outcome && (
-                    <div className="text-xs font-bold text-neutral-950 dark:text-white">
-                      {hand.outcome}
+            {hands.length > 0 && (
+              <div className="flex flex-wrap items-start justify-center gap-3 sm:gap-6 shrink-0">
+                {hands.map((hand, hIdx) => {
+                  const ev = evaluateHand(hand.cards);
+                  const isActive = phase === 'playing' && hIdx === activeHandIdx;
+                  return (
+                    <div
+                      key={hIdx}
+                      className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-colors ${
+                        isActive
+                          ? 'ring-2 ring-neutral-900 dark:ring-white bg-white/60 dark:bg-[#171717]/60'
+                          : ''
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+                        {hand.cards.map((c, cIdx) => (
+                          <PlayingCardView key={cIdx} card={c} />
+                        ))}
+                      </div>
+                      <div className="text-xs text-neutral-600 dark:text-neutral-300 flex items-center gap-1.5 sm:gap-2">
+                        <span>{hands.length > 1 ? `Mano ${hIdx + 1}` : 'Tu mano'}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
+                          {ev.total}
+                          {ev.isSoft && ev.total !== 21 ? ' suave' : ''}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono-tabular">{hand.bet} fichas</span>
+                      </div>
+                      {hand.outcome && (
+                        <div className="text-xs font-bold text-neutral-950 dark:text-white">
+                          {hand.outcome}
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+                  );
+                })}
+              </div>
+            )}
           </>
         )}
       </div>

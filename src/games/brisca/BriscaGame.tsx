@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
+import { useOnlineRoom } from '../../services/onlineClient';
+import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
 import { IconRefresh } from '../../components/Icons';
 
-export type BriscaDifficulty = 'normal' | 'hard';
+export type BriscaMode = 'normal' | 'hard' | 'online';
 export type SpanishSuit = 'oros' | 'copas' | 'espadas' | 'bastos';
 
 interface BriscaCard {
@@ -13,11 +15,13 @@ interface BriscaCard {
 }
 
 interface BriscaGameProps {
-  difficulty: BriscaDifficulty;
+  mode: BriscaMode;
   restartNonce: number;
   stats: SuiteStats;
   onStatsChange: (stats: SuiteStats) => void;
   onMetaChange: (meta: string) => void;
+  initialRoomCode?: string | null;
+  onInitialRoomConsumed?: () => void;
 }
 
 const SUITS: SpanishSuit[] = ['oros', 'copas', 'espadas', 'bastos'];
@@ -65,6 +69,29 @@ function getRankTitle(rank: number): string {
   return String(rank);
 }
 
+function getEligibleSwapRank(
+  hand: BriscaCard[],
+  trumpCard: BriscaCard | null,
+  trumpSuit: SpanishSuit,
+  trumpTaken: boolean
+): 7 | 2 | null {
+  if (trumpTaken || !trumpCard) return null;
+  if (
+    getCardPoints(trumpCard.rank) > 0 &&
+    hand.some((c) => c.suit === trumpSuit && c.rank === 7)
+  ) {
+    return 7;
+  }
+  if (
+    trumpCard.rank >= 4 &&
+    trumpCard.rank <= 7 &&
+    hand.some((c) => c.suit === trumpSuit && c.rank === 2)
+  ) {
+    return 2;
+  }
+  return null;
+}
+
 function createSpanishDeck(): BriscaCard[] {
   const deck: BriscaCard[] = [];
   for (const suit of SUITS) {
@@ -97,7 +124,7 @@ function chooseAICard(
   aiHand: BriscaCard[],
   playerCardOnTable: BriscaCard | null,
   trumpSuit: SpanishSuit,
-  difficulty: BriscaDifficulty,
+  difficulty: 'normal' | 'hard',
   deckRemaining: number
 ): BriscaCard {
   const sortedSafe = [...aiHand].sort((a, b) => {
@@ -110,10 +137,8 @@ function chooseAICard(
     return getCardStrength(a.rank) - getCardStrength(b.rank);
   });
 
-  // AI Leads
   if (!playerCardOnTable) {
     if (difficulty === 'hard' && deckRemaining === 0 && aiHand.length <= 2) {
-      // Late endgame: lead strongest non-losing or trump
       const trumps = aiHand.filter((c) => c.suit === trumpSuit);
       if (trumps.length > 0) {
         return trumps.sort((a, b) => getCardStrength(b.rank) - getCardStrength(a.rank))[0];
@@ -122,7 +147,6 @@ function chooseAICard(
     return sortedSafe[0];
   }
 
-  // AI Follows
   const leadPts = getCardPoints(playerCardOnTable.rank);
   const winningCards = aiHand.filter(
     (c) => resolveTrickWinner(playerCardOnTable, c, trumpSuit) === 'follow'
@@ -137,7 +161,6 @@ function chooseAICard(
       .filter((c) => c.suit === trumpSuit && c.suit !== playerCardOnTable.suit)
       .sort((a, b) => getCardStrength(a.rank) - getCardStrength(b.rank));
 
-    // Always try to grab big points (10 or 11) or high same-suit wins
     if (leadPts >= 10) {
       if (sameSuitWins.length > 0) return sameSuitWins[sameSuitWins.length - 1];
       if (trumpWins.length > 0) return trumpWins[0];
@@ -154,13 +177,11 @@ function chooseAICard(
     }
 
     if (difficulty === 'hard' && leadPts === 0 && sameSuitWins.length > 0) {
-      // Catch free 0-pt card only if winning with an Ace/3 isn't wasteful, or grab with 10/11/12
       const safeWin = sameSuitWins.find((c) => getCardPoints(c.rank) <= 4);
       if (safeWin) return safeWin;
     }
   }
 
-  // Cannot or chooses not to win: throw lowest value non-trump card
   return sortedSafe[0];
 }
 
@@ -216,12 +237,25 @@ const SpanishSuitSvg: React.FC<{ suit: SpanishSuit; className?: string }> = ({
   }
 };
 
+function renderCardBack(className = 'w-11 h-16 sm:w-14 sm:h-20') {
+  return (
+    <div
+      className={`${className} rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm`}
+    >
+      <div className="w-[74%] h-[78%] rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
+    </div>
+  );
+}
+
 export const BriscaGame: React.FC<BriscaGameProps> = ({
-  difficulty,
+  mode,
   restartNonce,
   onStatsChange,
   onMetaChange,
+  initialRoomCode,
+  onInitialRoomConsumed,
 }) => {
+  // ---------------- SOLO / AI STATE ----------------
   const [deck, setDeck] = useState<BriscaCard[]>([]);
   const [trumpCard, setTrumpCard] = useState<BriscaCard | null>(null);
   const [trumpSuit, setTrumpSuit] = useState<SpanishSuit>('oros');
@@ -247,6 +281,14 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
   const [trumpFlipAnim, setTrumpFlipAnim] = useState(false);
 
   const timersRef = useRef<number[]>([]);
+  const onlineRecordedPhaseRef = useRef<string>('');
+
+  // ---------------- ONLINE STATE ----------------
+  const online = useOnlineRoom({
+    gameId: 'brisca',
+    initialRoomCode: mode === 'online' ? initialRoomCode : null,
+    onInitialRoomConsumed,
+  });
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
@@ -261,17 +303,67 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
 
   useEffect(() => () => clearTimers(), [clearTimers]);
 
+  const onlineState =
+    mode === 'online' &&
+    online.room &&
+    online.room.snapshot.gameId === 'brisca'
+      ? online.room.snapshot.state
+      : null;
+
   useEffect(() => {
-    onMetaChange(`Tú ${playerPoints} – ${aiPoints} IA`);
-  }, [playerPoints, aiPoints, onMetaChange]);
+    if (mode === 'online') {
+      if (onlineState && onlineState.phase !== 'waiting') {
+        onMetaChange(`Tú ${onlineState.myPoints} – ${onlineState.opponentPoints} Rival`);
+      } else {
+        onMetaChange('Brisca Online (2J)');
+      }
+    } else {
+      onMetaChange(`Tú ${playerPoints} – ${aiPoints} IA`);
+    }
+  }, [mode, onlineState, playerPoints, aiPoints, onMetaChange]);
+
+  // Leave room if switching back to offline AI modes
+  useEffect(() => {
+    if (mode !== 'online' && online.room) {
+      online.leaveRoom();
+    }
+  }, [mode, online.room, online.leaveRoom]);
+
+  // Track online Brisca finish stats & sound
+  useEffect(() => {
+    if (!onlineState) {
+      onlineRecordedPhaseRef.current = '';
+      return;
+    }
+    const key = `${online.room?.roomCode}-${onlineState.phase}-${onlineState.myPoints}-${onlineState.opponentPoints}`;
+    if (onlineState.phase === 'finished' && onlineRecordedPhaseRef.current !== key) {
+      onlineRecordedPhaseRef.current = key;
+      if (onlineState.winner === 'me') soundService.win();
+      else if (onlineState.winner === 'opponent') soundService.error();
+      else soundService.step();
+
+      const updated = storageService.updateStats((prev) => ({
+        ...prev,
+        brisca: {
+          played: prev.brisca.played + 1,
+          won: prev.brisca.won + (onlineState.winner === 'me' ? 1 : 0),
+          bestScore: Math.max(prev.brisca.bestScore, onlineState.myPoints),
+        },
+      }));
+      onStatsChange(updated);
+    } else if (onlineState.phase === 'playing') {
+      onlineRecordedPhaseRef.current = '';
+    }
+  }, [onlineState, online.room?.roomCode, onStatsChange]);
 
   const startNewGame = useCallback(() => {
+    if (mode === 'online') return;
     clearTimers();
     const shuffled = createSpanishDeck();
     const pInit = shuffled.slice(0, 3);
     const aInit = shuffled.slice(3, 6);
     const tCard = shuffled[6];
-    const restStack = shuffled.slice(7); // 33 face-down cards; tCard sits face-up at bottom
+    const restStack = shuffled.slice(7);
 
     setPlayerPlayed(null);
     setAiPlayed(null);
@@ -327,37 +419,40 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
         setStatusMsg(`Triunfo: ${SUIT_LABELS[tCard.suit]} · Tu turno`);
       }, 380);
     }, 460);
-  }, [clearTimers, scheduleTimer]);
+  }, [clearTimers, scheduleTimer, mode]);
 
   useEffect(() => {
-    startNewGame();
-  }, [restartNonce, difficulty, startNewGame]);
+    if (mode !== 'online') {
+      startNewGame();
+    }
+  }, [restartNonce, mode, startNewGame]);
 
   const remainingStackCount = deck.length + (!trumpTaken && trumpCard ? 1 : 0);
 
-  // Can player swap 7 of trump for a higher-ranked face-up trumpCard?
-  const canSwapSeven = useMemo(() => {
-    if (turn !== 'player' || isShuffling || isDealing || trumpTaken || !trumpCard) return false;
-    if (getCardPoints(trumpCard.rank) === 0) return false; // only 1,3,12,11,10 are strictly > 7
-    return playerHand.some((c) => c.suit === trumpSuit && c.rank === 7);
-  }, [turn, isShuffling, isDealing, trumpTaken, trumpCard, playerHand, trumpSuit]);
+  const soloSwapRank = useMemo(() => {
+    if (turn !== 'player' || isShuffling || isDealing) return null;
+    return getEligibleSwapRank(playerHand, trumpCard, trumpSuit, trumpTaken);
+  }, [turn, isShuffling, isDealing, playerHand, trumpCard, trumpSuit, trumpTaken]);
 
-  const handleSwapSeven = () => {
-    if (!canSwapSeven || !trumpCard) return;
+  const handleSoloSwap = () => {
+    if (!soloSwapRank || !trumpCard) return;
     soundService.step();
-    const sevenCard = playerHand.find((c) => c.suit === trumpSuit && c.rank === 7);
-    if (!sevenCard) return;
+    const swapCard = playerHand.find(
+      (c) => c.suit === trumpSuit && c.rank === soloSwapRank
+    );
+    if (!swapCard) return;
 
     setPlayerHand((prev) =>
-      prev.map((c) => (c.id === sevenCard.id ? trumpCard : c))
+      prev.map((c) => (c.id === swapCard.id ? trumpCard : c))
     );
-    setTrumpCard(sevenCard);
+    setTrumpCard(swapCard);
     setTrumpFlipAnim(true);
-    setStatusMsg(`Cambiaste el 7 por el ${getRankTitle(trumpCard.rank)} de ${SUIT_LABELS[trumpSuit]}`);
+    setStatusMsg(
+      `Cambiaste el ${soloSwapRank} por el ${getRankTitle(trumpCard.rank)} de ${SUIT_LABELS[trumpSuit]}`
+    );
     scheduleTimer(() => setTrumpFlipAnim(false), 300);
   };
 
-  // Resolve complete trick once both playerPlayed and aiPlayed are placed
   const resolveCurrentTrick = useCallback(
     (
       pCard: BriscaCard,
@@ -371,6 +466,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
       currentPScore: number,
       currentAScore: number
     ) => {
+      const difficulty: 'normal' | 'hard' = mode === 'hard' ? 'hard' : 'normal';
       setTurn('resolving');
       const leadCard = leader === 'player' ? pCard : aCard;
       const followCard = leader === 'player' ? aCard : pCard;
@@ -416,7 +512,6 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
           if (winner === 'player') setPlayerTricks((t) => t + 1);
           else setAiTricks((t) => t + 1);
 
-          // Draw replacement cards (winner draws first, loser draws second / trumpCard last)
           const workingDeck = [...currentDeck];
           let nextTrumpTaken = isTrumpTaken;
           const drawOne = (): BriscaCard | null => {
@@ -447,7 +542,6 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
           setPlayerHand(updatedPHand);
           setAiHand(updatedAHand);
 
-          // Check end of match
           if (updatedPHand.length === 0 && updatedAHand.length === 0) {
             setTurn('finished');
             if (newPScore > newAScore) {
@@ -479,31 +573,25 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
             setTurn('player');
             setStatusMsg('Tu turno');
           } else {
-            // AI leads next trick after short thinking pause
             setTurn('ai');
             setStatusMsg('IA pensando...');
 
             scheduleTimer(() => {
-              // Hard AI swaps 7 for high face-up trump when leading if eligible
               let aiCardsNow = updatedAHand;
               let tableTrumpNow = currentTrumpCard;
-              if (
-                difficulty === 'hard' &&
-                !nextTrumpTaken &&
-                tableTrumpNow &&
-                getCardPoints(tableTrumpNow.rank) > 0
-              ) {
-                const sevenIdx = aiCardsNow.findIndex(
-                  (c) => c.suit === trumpSuit && c.rank === 7
-                );
-                if (sevenIdx >= 0) {
-                  const swapped = tableTrumpNow;
-                  tableTrumpNow = aiCardsNow[sevenIdx];
-                  aiCardsNow = aiCardsNow.map((c, idx) =>
-                    idx === sevenIdx ? swapped : c
+              if (difficulty === 'hard' && !nextTrumpTaken && tableTrumpNow) {
+                const aiSwap = getEligibleSwapRank(aiCardsNow, tableTrumpNow, trumpSuit, nextTrumpTaken);
+                if (aiSwap) {
+                  const sIdx = aiCardsNow.findIndex(
+                    (c) => c.suit === trumpSuit && c.rank === aiSwap
                   );
-                  setAiHand(aiCardsNow);
-                  setTrumpCard(tableTrumpNow);
+                  if (sIdx >= 0) {
+                    const swapped = tableTrumpNow;
+                    tableTrumpNow = aiCardsNow[sIdx];
+                    aiCardsNow = aiCardsNow.map((c, idx) => (idx === sIdx ? swapped : c));
+                    setAiHand(aiCardsNow);
+                    setTrumpCard(tableTrumpNow);
+                  }
                 }
               }
 
@@ -524,18 +612,18 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
         }, sweepMs);
       }, pauseMs);
     },
-    [trumpSuit, scheduleTimer, onStatsChange, difficulty]
+    [trumpSuit, scheduleTimer, onStatsChange, mode]
   );
 
-  const handlePlayCard = (card: BriscaCard) => {
+  const handleSoloPlayCard = (card: BriscaCard) => {
     if (turn !== 'player' || isShuffling || isDealing || playerPlayed) return;
+    const difficulty: 'normal' | 'hard' = mode === 'hard' ? 'hard' : 'normal';
 
     soundService.tap();
     const nextPlayerHand = playerHand.filter((c) => c.id !== card.id);
     setPlayerHand(nextPlayerHand);
     setPlayerPlayed(card);
 
-    // If AI led already, resolve trick directly
     if (trickLeader === 'ai' && aiPlayed) {
       resolveCurrentTrick(
         card,
@@ -552,7 +640,6 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
       return;
     }
 
-    // Player led -> AI responds after brief delay
     setTurn('ai');
     setStatusMsg('IA pensando...');
 
@@ -590,6 +677,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
 
   const renderSpanishCard = (
     card: BriscaCard,
+    activeTrumpSuit: SpanishSuit,
     options: {
       interactive?: boolean;
       compact?: boolean;
@@ -599,11 +687,11 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
   ) => {
     const { interactive = false, compact = false, animClass = '', onClick } = options;
     const pts = getCardPoints(card.rank);
-    const isTrump = card.suit === trumpSuit;
+    const isTrump = card.suit === activeTrumpSuit;
 
     const sizeClass = compact
-      ? 'w-[56px] h-[82px] sm:w-[70px] sm:h-[102px]'
-      : 'w-[84px] h-[120px] sm:w-[98px] sm:h-[140px]';
+      ? 'w-[54px] h-[78px] sm:w-[68px] sm:h-[98px]'
+      : 'w-[80px] h-[116px] sm:w-[96px] sm:h-[138px]';
 
     const inner = (
       <div
@@ -637,7 +725,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
         <div className="flex-1 flex items-center justify-center">
           <SpanishSuitSvg
             suit={card.suit}
-            className={compact ? 'w-6 h-6 sm:w-8 sm:h-8' : 'w-9 h-9 sm:w-11 sm:h-11'}
+            className={compact ? 'w-6 h-6 sm:w-8 sm:h-8' : 'w-8 h-8 sm:w-11 sm:h-11'}
           />
         </div>
 
@@ -666,14 +754,236 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
     );
   };
 
-  const renderCardBack = (className = 'w-11 h-16 sm:w-14 sm:h-20') => (
-    <div
-      className={`${className} rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm`}
-    >
-      <div className="w-[74%] h-[78%] rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
-    </div>
-  );
+  // ---------------- RENDER ONLINE LOBBY OR MATCH ----------------
+  if (mode === 'online') {
+    if (!online.room || online.room.playerCount < 2 || !onlineState || onlineState.phase === 'waiting') {
+      return (
+        <OnlineRoomLobby
+          gameId="brisca"
+          gameName="Brisca"
+          subtitle="Duelo 1 vs 1 con baraja española · Sin registro"
+          connState={online.connState}
+          room={online.room}
+          errorMsg={online.errorMsg}
+          onCreateRoom={online.createRoom}
+          onJoinRoom={online.joinRoom}
+          onLeaveRoom={online.leaveRoom}
+        />
+      );
+    }
 
+    const totalRemaining =
+      onlineState.deckCount + (!onlineState.trumpTaken && onlineState.trumpCard ? 1 : 0);
+
+    return (
+      <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-1.5 sm:gap-2">
+        <OnlineRoomBar
+          gameId="brisca"
+          gameName="Brisca"
+          room={online.room}
+          onLeaveRoom={online.leaveRoom}
+        />
+
+        {/* Scoreboard HUD */}
+        <div className="shrink-0 grid grid-cols-3 items-center py-1.5 px-2.5 rounded-2xl bg-white/80 dark:bg-[#171717]/80 border border-neutral-200 dark:border-neutral-800">
+          <div>
+            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+              Tú ({onlineState.myTricks} bazas)
+            </div>
+            <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+              {onlineState.myPoints} pts
+            </div>
+          </div>
+
+          <div className="text-center">
+            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+              Triunfo
+            </div>
+            <div className="inline-flex items-center justify-center gap-1 mt-0.5">
+              <SpanishSuitSvg suit={onlineState.trumpSuit} className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
+                {SUIT_LABELS[onlineState.trumpSuit]}
+              </span>
+            </div>
+          </div>
+
+          <div className="text-right">
+            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+              Rival ({onlineState.opponentTricks} bazas)
+            </div>
+            <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+              {onlineState.opponentPoints} pts
+            </div>
+          </div>
+        </div>
+
+        {/* Opponent Row */}
+        <div className="shrink-0 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            {Array.from({ length: onlineState.opponentCount }).map((_, idx) => (
+              <div key={idx}>{renderCardBack('w-9 h-12 sm:w-12 sm:h-[68px]')}</div>
+            ))}
+          </div>
+
+          <div className="text-right min-w-0">
+            <div className="text-xs sm:text-sm font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+              {onlineState.isMyTurn ? 'Tu turno' : onlineState.statusText}
+            </div>
+            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 font-mono-tabular">
+              Mazo: {totalRemaining} cartas
+            </div>
+          </div>
+        </div>
+
+        {/* Center Table: Side-by-side Deck + Visible Muestra & Trick Arena */}
+        <div className="relative flex-1 min-h-0 flex items-center justify-between gap-2 sm:gap-5 px-0.5 sm:px-3">
+          {/* Left: Stock Deck + Fully Visible Muestra Side by Side */}
+          <div className="shrink-0 flex flex-col items-center gap-1.5">
+            <div className="flex items-end gap-1.5 sm:gap-2">
+              {onlineState.deckCount > 0 && (
+                <div className="flex flex-col items-center gap-0.5">
+                  <div className="relative">
+                    {renderCardBack('w-[50px] h-[74px] sm:w-[64px] sm:h-[94px]')}
+                    <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-white/95 dark:bg-neutral-900/95 font-mono-tabular text-[10px] font-bold text-neutral-900 dark:text-white">
+                      {onlineState.deckCount}
+                    </span>
+                  </div>
+                  <span className="text-[9px] font-medium text-neutral-400">Mazo</span>
+                </div>
+              )}
+
+              {!onlineState.trumpTaken && onlineState.trumpCard && (
+                <div className="flex flex-col items-center gap-0.5">
+                  {renderSpanishCard(onlineState.trumpCard, onlineState.trumpSuit, {
+                    compact: true,
+                  })}
+                  <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-300">
+                    Muestra
+                  </span>
+                </div>
+              )}
+
+              {totalRemaining === 0 && (
+                <div className="w-[54px] h-[78px] sm:w-[68px] sm:h-[98px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-[10px] font-semibold text-neutral-400 text-center px-1">
+                  Sin mazo
+                </div>
+              )}
+            </div>
+
+            {onlineState.canSwapRank && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.step();
+                  online.sendAction({ type: 'brisca:swap' });
+                }}
+                className="min-h-[34px] px-2.5 rounded-xl bg-amber-400 text-neutral-950 border border-neutral-950 text-[11px] font-extrabold shadow-sm active:scale-[0.96] transition-transform animate-tile-pop"
+              >
+                Cambiar {onlineState.canSwapRank}
+              </button>
+            )}
+          </div>
+
+          {/* Right: Center Trick Arena */}
+          <div
+            className={`flex-1 min-w-0 flex items-center justify-center gap-2 sm:gap-5 ${
+              onlineState.sweepWinner === 'me'
+                ? 'animate-sweep-player'
+                : onlineState.sweepWinner === 'opponent'
+                ? 'animate-sweep-ai'
+                : ''
+            }`}
+          >
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                Rival
+              </span>
+              {onlineState.opponentPlayed ? (
+                renderSpanishCard(onlineState.opponentPlayed, onlineState.trumpSuit, {
+                  animClass: 'animate-card-deal',
+                })
+              ) : (
+                <div className="w-[80px] h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+              )}
+            </div>
+
+            <div className="flex flex-col items-center gap-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                Tú
+              </span>
+              {onlineState.myPlayed ? (
+                renderSpanishCard(onlineState.myPlayed, onlineState.trumpSuit, {
+                  animClass: 'animate-card-deal',
+                })
+              ) : (
+                <div className="w-[80px] h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+              )}
+            </div>
+          </div>
+
+          {onlineState.phase === 'finished' && (
+            <div className="absolute inset-0 z-30 flex items-center justify-center bg-neutral-100/85 dark:bg-[#0f0f0f]/85 backdrop-blur-sm p-3">
+              <div className="w-full max-w-xs rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 text-center shadow-xl space-y-3 animate-tile-pop">
+                <div className="text-lg font-bold text-neutral-950 dark:text-white">
+                  {onlineState.winner === 'me'
+                    ? '¡Has ganado la Brisca!'
+                    : onlineState.winner === 'opponent'
+                    ? 'Gana tu rival'
+                    : '¡Empate exacto!'}
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-2.5">
+                    <div className="text-neutral-500 dark:text-neutral-400">Tus puntos</div>
+                    <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+                      {onlineState.myPoints}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-2.5">
+                    <div className="text-neutral-500 dark:text-neutral-400">Rival</div>
+                    <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+                      {onlineState.opponentPoints}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={onlineState.myRematchVoted}
+                  onClick={() => {
+                    soundService.tap();
+                    online.sendAction({ type: 'room:rematch' });
+                  }}
+                  className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  <IconRefresh className="w-4 h-4" />
+                  {onlineState.myRematchVoted
+                    ? `Esperando rival (${onlineState.rematchVotes}/2)`
+                    : `Jugar otra (${onlineState.rematchVotes}/2)`}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Player Hand Row */}
+        <div className="shrink-0 flex items-center justify-center gap-2 sm:gap-4 pb-0.5">
+          {onlineState.myHand.map((card) => (
+            <div key={card.id}>
+              {renderSpanishCard(card, onlineState.trumpSuit, {
+                interactive: onlineState.isMyTurn,
+                onClick: () => {
+                  if (!onlineState.isMyTurn) return;
+                  soundService.tap();
+                  online.sendAction({ type: 'brisca:play', cardId: card.id });
+                },
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ---------------- RENDER SOLO AI MODE ----------------
   return (
     <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-1.5 sm:gap-2.5">
       {/* Top Scoreboard HUD */}
@@ -733,8 +1043,8 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
         </div>
       </div>
 
-      {/* Center Table: Deck + Trump & Battle Trick Area */}
-      <div className="relative flex-1 min-h-0 flex items-center justify-between gap-2 sm:gap-6 px-1 sm:px-4">
+      {/* Center Table: Side-by-side Deck + Fully Visible Muestra & Battle Trick Area */}
+      <div className="relative flex-1 min-h-0 flex items-center justify-between gap-2 sm:gap-5 px-0.5 sm:px-3">
         {isShuffling ? (
           <div className="w-full flex flex-col items-center justify-center gap-3">
             <div className="relative w-24 h-24 flex items-center justify-center">
@@ -747,47 +1057,55 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
           </div>
         ) : (
           <>
-            {/* Left: Stock Deck + Visible Trump Card */}
-            <div className="shrink-0 flex flex-col items-center gap-2">
-              <div className="relative flex items-center justify-center min-w-[96px] sm:min-w-[126px] min-h-[104px] sm:min-h-[120px]">
+            {/* Left: Stock Deck + Fully Visible Trump Card Side by Side */}
+            <div className="shrink-0 flex flex-col items-center gap-1.5">
+              <div className="flex items-end gap-1.5 sm:gap-2">
+                {deck.length > 0 && (
+                  <div className="flex flex-col items-center gap-0.5">
+                    <div className="relative">
+                      {renderCardBack('w-[50px] h-[74px] sm:w-[64px] sm:h-[94px]')}
+                      <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-white/95 dark:bg-neutral-900/95 font-mono-tabular text-[10px] font-bold text-neutral-900 dark:text-white">
+                        {deck.length}
+                      </span>
+                    </div>
+                    <span className="text-[9px] font-medium text-neutral-400">Mazo</span>
+                  </div>
+                )}
+
                 {!trumpTaken && trumpCard && (
                   <div
-                    className={`translate-x-4 sm:translate-x-6 rotate-12 ${
+                    className={`flex flex-col items-center gap-0.5 ${
                       trumpFlipAnim ? 'animate-card-flip' : isDealing ? 'animate-card-deal' : ''
                     }`}
                   >
-                    {renderSpanishCard(trumpCard, { compact: true })}
-                  </div>
-                )}
-                {deck.length > 0 && (
-                  <div className="relative -translate-x-4 sm:-translate-x-5 z-10">
-                    {renderCardBack('w-[54px] h-[78px] sm:w-[68px] sm:h-[98px]')}
-                    <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-white/90 dark:bg-neutral-900/90 font-mono-tabular text-[10px] font-bold text-neutral-900 dark:text-white">
-                      {remainingStackCount}
+                    {renderSpanishCard(trumpCard, trumpSuit, { compact: true })}
+                    <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-300">
+                      Muestra
                     </span>
                   </div>
                 )}
+
                 {remainingStackCount === 0 && (
-                  <div className="w-[56px] h-[82px] sm:w-[68px] sm:h-[98px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-[10px] font-semibold text-neutral-400 text-center px-1">
+                  <div className="w-[54px] h-[78px] sm:w-[68px] sm:h-[98px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-[10px] font-semibold text-neutral-400 text-center px-1">
                     Sin mazo
                   </div>
                 )}
               </div>
 
-              {canSwapSeven && (
+              {soloSwapRank && (
                 <button
                   type="button"
-                  onClick={handleSwapSeven}
+                  onClick={handleSoloSwap}
                   className="min-h-[34px] px-2.5 rounded-xl bg-amber-400 text-neutral-950 border border-neutral-950 text-[11px] font-extrabold shadow-sm active:scale-[0.96] transition-transform animate-tile-pop"
                 >
-                  Cambiar 7
+                  Cambiar {soloSwapRank}
                 </button>
               )}
             </div>
 
             {/* Right: Center Trick Arena */}
             <div
-              className={`flex-1 min-w-0 flex items-center justify-center gap-3 sm:gap-6 ${
+              className={`flex-1 min-w-0 flex items-center justify-center gap-2 sm:gap-5 ${
                 sweepTarget === 'player'
                   ? 'animate-sweep-player'
                   : sweepTarget === 'ai'
@@ -800,9 +1118,9 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   IA
                 </span>
                 {aiPlayed ? (
-                  renderSpanishCard(aiPlayed, { animClass: 'animate-card-deal' })
+                  renderSpanishCard(aiPlayed, trumpSuit, { animClass: 'animate-card-deal' })
                 ) : (
-                  <div className="w-[84px] h-[120px] sm:w-[98px] sm:h-[140px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                  <div className="w-[80px] h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
                 )}
               </div>
 
@@ -811,9 +1129,9 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   Tú
                 </span>
                 {playerPlayed ? (
-                  renderSpanishCard(playerPlayed, { animClass: 'animate-card-deal' })
+                  renderSpanishCard(playerPlayed, trumpSuit, { animClass: 'animate-card-deal' })
                 ) : (
-                  <div className="w-[84px] h-[120px] sm:w-[98px] sm:h-[140px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                  <div className="w-[80px] h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
                 )}
               </div>
             </div>
@@ -866,14 +1184,14 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
             style={isDealing ? { animationDelay: `${idx * 70 + 80}ms` } : undefined}
             className={isDealing ? 'animate-card-deal' : ''}
           >
-            {renderSpanishCard(card, {
+            {renderSpanishCard(card, trumpSuit, {
               interactive: turn === 'player' && !isShuffling && !isDealing && !playerPlayed,
-              onClick: () => handlePlayCard(card),
+              onClick: () => handleSoloPlayCard(card),
             })}
           </div>
         ))}
         {playerHand.length === 0 && !isShuffling && turn !== 'finished' && (
-          <div className="h-[120px] sm:h-[140px]" />
+          <div className="h-[116px] sm:h-[138px]" />
         )}
       </div>
     </div>

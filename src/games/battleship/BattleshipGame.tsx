@@ -1,0 +1,705 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { BattleshipShipDTO } from '../../../server/types';
+import { SuiteStats, storageService } from '../../services/storageService';
+import { soundService } from '../../services/soundService';
+import { useOnlineRoom } from '../../services/onlineClient';
+import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+
+export type BattleshipMode = 'ai' | 'online';
+
+interface BattleshipGameProps {
+  mode: BattleshipMode;
+  restartNonce: number;
+  stats: SuiteStats;
+  onStatsChange: (stats: SuiteStats) => void;
+  onMetaChange: (meta: string) => void;
+  initialRoomCode?: string | null;
+  onInitialRoomConsumed?: () => void;
+}
+
+const FLEET_SPECS = [
+  { id: 'carrier', name: 'Portaaviones', size: 5 },
+  { id: 'battleship', name: 'Acorazado', size: 4 },
+  { id: 'cruiser', name: 'Crucero', size: 3 },
+  { id: 'submarine', name: 'Submarino', size: 3 },
+  { id: 'destroyer', name: 'Destructor', size: 2 },
+];
+
+const COL_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+
+function buildRandomFleet(): BattleshipShipDTO[] {
+  const occupied = new Set<string>();
+  const fleet: BattleshipShipDTO[] = [];
+
+  for (const spec of FLEET_SPECS) {
+    let placed: [number, number][] | null = null;
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const horiz = Math.random() > 0.5;
+      const r0 = Math.floor(Math.random() * (horiz ? 10 : 11 - spec.size));
+      const c0 = Math.floor(Math.random() * (horiz ? 11 - spec.size : 10));
+      const cells: [number, number][] = [];
+      let conflict = false;
+      for (let i = 0; i < spec.size; i++) {
+        const r = horiz ? r0 : r0 + i;
+        const c = horiz ? c0 + i : c0;
+        const key = `${r},${c}`;
+        if (occupied.has(key)) {
+          conflict = true;
+          break;
+        }
+        cells.push([r, c]);
+      }
+      if (!conflict) {
+        for (const [r, c] of cells) occupied.add(`${r},${c}`);
+        placed = cells;
+        break;
+      }
+    }
+    fleet.push({
+      id: spec.id,
+      name: spec.name,
+      size: spec.size,
+      cells: placed || [],
+      sunk: false,
+    });
+  }
+  return fleet;
+}
+
+function tryPlaceShip(
+  ships: BattleshipShipDTO[],
+  specIndex: number,
+  row: number,
+  col: number,
+  horizontal: boolean
+): BattleshipShipDTO[] | null {
+  const spec = FLEET_SPECS[specIndex];
+  if (!spec) return null;
+  const cells: [number, number][] = [];
+  const otherOccupied = new Set<string>();
+  for (const s of ships) {
+    if (s.id === spec.id) continue;
+    for (const [r, c] of s.cells) otherOccupied.add(`${r},${c}`);
+  }
+  for (let i = 0; i < spec.size; i++) {
+    const r = horizontal ? row : row + i;
+    const c = horizontal ? col + i : col;
+    if (r < 0 || r >= 10 || c < 0 || c >= 10) return null;
+    if (otherOccupied.has(`${r},${c}`)) return null;
+    cells.push([r, c]);
+  }
+  const next = ships.filter((s) => s.id !== spec.id);
+  next.push({ id: spec.id, name: spec.name, size: spec.size, cells, sunk: false });
+  return next;
+}
+
+function pickAIShot(shots: Record<string, 'miss' | 'hit'>, playerShips: BattleshipShipDTO[]): [number, number] {
+  // Find unsunk hit cells and shoot adjacent orthogonal unknown cells first
+  const unsunkHits: [number, number][] = [];
+  for (const ship of playerShips) {
+    if (ship.sunk) continue;
+    for (const [r, c] of ship.cells) {
+      if (shots[`${r},${c}`] === 'hit') unsunkHits.push([r, c]);
+    }
+  }
+
+  if (unsunkHits.length > 0) {
+    const candidates: [number, number][] = [];
+    for (const [hr, hc] of unsunkHits) {
+      const dirs: [number, number][] = [
+        [hr - 1, hc],
+        [hr + 1, hc],
+        [hr, hc - 1],
+        [hr, hc + 1],
+      ];
+      for (const [nr, nc] of dirs) {
+        if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10 && !shots[`${nr},${nc}`]) {
+          candidates.push([nr, nc]);
+        }
+      }
+    }
+    if (candidates.length > 0) {
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+  }
+
+  // Parity checkerboard search for efficiency
+  const parity: [number, number][] = [];
+  const rest: [number, number][] = [];
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 10; c++) {
+      if (!shots[`${r},${c}`]) {
+        if ((r + c) % 2 === 0) parity.push([r, c]);
+        else rest.push([r, c]);
+      }
+    }
+  }
+  const pool = parity.length > 0 ? parity : rest;
+  return pool[Math.floor(Math.random() * pool.length)] ?? [0, 0];
+}
+
+export const BattleshipGame: React.FC<BattleshipGameProps> = ({
+  mode,
+  restartNonce,
+  onStatsChange,
+  onMetaChange,
+  initialRoomCode,
+  onInitialRoomConsumed,
+}) => {
+  const [setupShips, setSetupShips] = useState<BattleshipShipDTO[]>(() => buildRandomFleet());
+  const [selectedShipIdx, setSelectedShipIdx] = useState<number>(0);
+  const [horizontal, setHorizontal] = useState<boolean>(true);
+  const [mobileBoardTab, setMobileBoardTab] = useState<'radar' | 'fleet'>('radar');
+
+  // Solo state
+  const [soloPhase, setSoloPhase] = useState<'setup' | 'playing' | 'finished'>('setup');
+  const [soloPlayerShips, setSoloPlayerShips] = useState<BattleshipShipDTO[]>([]);
+  const [soloAiShips, setSoloAiShips] = useState<BattleshipShipDTO[]>([]);
+  const [soloPlayerShots, setSoloPlayerShots] = useState<Record<string, 'miss' | 'hit' | 'sunk'>>({});
+  const [soloAiShots, setSoloAiShots] = useState<Record<string, 'miss' | 'hit'>>({});
+  const [soloTurn, setSoloTurn] = useState<'player' | 'ai'>('player');
+  const [soloWinner, setSoloWinner] = useState<'player' | 'ai' | null>(null);
+  const [soloStatus, setSoloStatus] = useState<string>('Coloca tu flota y pulsa Listo');
+  const recordedOnlineRef = useRef<string | null>(null);
+
+  const online = useOnlineRoom({
+    gameId: 'battleship',
+    initialRoomCode: mode === 'online' ? initialRoomCode : null,
+    onInitialRoomConsumed,
+  });
+
+  const resetSolo = useCallback(() => {
+    setSetupShips(buildRandomFleet());
+    setSelectedShipIdx(0);
+    setSoloPhase('setup');
+    setSoloPlayerShips([]);
+    setSoloAiShips([]);
+    setSoloPlayerShots({});
+    setSoloAiShots({});
+    setSoloTurn('player');
+    setSoloWinner(null);
+    setSoloStatus('Coloca tu flota y pulsa Listo');
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'online') resetSolo();
+  }, [mode, restartNonce, resetSolo]);
+
+  useEffect(() => {
+    if (mode !== 'online' && online.room) {
+      online.leaveRoom();
+    }
+  }, [mode, online.room, online.leaveRoom]);
+
+  // AI shooting turn loop (repeats on hit)
+  useEffect(() => {
+    if (mode !== 'ai' || soloPhase !== 'playing' || soloTurn !== 'ai' || soloWinner) return;
+    const timer = window.setTimeout(() => {
+      const [r, c] = pickAIShot(soloAiShots, soloPlayerShips);
+      const key = `${r},${c}`;
+      const hitShip = soloPlayerShips.find((s) => s.cells.some(([sr, sc]) => sr === r && sc === c));
+
+      if (!hitShip) {
+        soundService.tap();
+        setSoloAiShots((prev) => ({ ...prev, [key]: 'miss' }));
+        setSoloTurn('player');
+        setSoloStatus(`IA falló en ${COL_LABELS[c]}${r + 1} · Tu turno`);
+        return;
+      }
+
+      const nextShots = { ...soloAiShots, [key]: 'hit' as const };
+      const nextShips = soloPlayerShips.map((s) => {
+        if (s.id !== hitShip.id) return s;
+        const isSunk = s.cells.every(([sr, sc]) => nextShots[`${sr},${sc}`] === 'hit');
+        return { ...s, sunk: isSunk };
+      });
+      setSoloAiShots(nextShots);
+      setSoloPlayerShips(nextShips);
+
+      if (nextShips.every((s) => s.sunk)) {
+        soundService.error();
+        setSoloWinner('ai');
+        setSoloPhase('finished');
+        setSoloStatus('La IA hundió toda tu flota');
+        onStatsChange(
+          storageService.updateStats((st) => ({
+            ...st,
+            battleship: { ...st.battleship, played: st.battleship.played + 1 },
+          }))
+        );
+      } else {
+        soundService.hit();
+        const sunkNow = nextShips.find((s) => s.id === hitShip.id)?.sunk;
+        setSoloStatus(
+          sunkNow
+            ? `La IA hundió tu ${hitShip.name} (${COL_LABELS[c]}${r + 1})`
+            : `IA acertó en ${COL_LABELS[c]}${r + 1}`
+        );
+      }
+    }, 520);
+    return () => window.clearTimeout(timer);
+  }, [mode, soloPhase, soloTurn, soloWinner, soloAiShots, soloPlayerShips, onStatsChange]);
+
+  const onlineState =
+    mode === 'online' && online.room?.snapshot.gameId === 'battleship'
+      ? online.room.snapshot.state
+      : null;
+
+  useEffect(() => {
+    if (mode === 'online') {
+      onMetaChange(onlineState ? `Sala ${online.room?.roomCode} · ${onlineState.statusText}` : 'Online (2J)');
+    } else {
+      onMetaChange(`Vs IA · ${soloStatus}`);
+    }
+  }, [mode, onlineState, online.room?.roomCode, soloStatus, onMetaChange]);
+
+  // Record online win/loss
+  useEffect(() => {
+    if (!onlineState || onlineState.phase !== 'finished' || !online.room) return;
+    const key = `${online.room.roomCode}-${onlineState.winnerSeat}-${Object.keys(onlineState.myShots).length}`;
+    if (recordedOnlineRef.current === key) return;
+    recordedOnlineRef.current = key;
+
+    const won = onlineState.winnerSeat === online.room.mySeat;
+    if (won) soundService.win();
+    else soundService.error();
+    onStatsChange(
+      storageService.updateStats((st) => ({
+        ...st,
+        battleship: {
+          played: st.battleship.played + 1,
+          won: st.battleship.won + (won ? 1 : 0),
+        },
+      }))
+    );
+  }, [onlineState, online.room, onStatsChange]);
+
+  if (mode === 'online' && (!online.room || online.room.playerCount < 2)) {
+    return (
+      <OnlineRoomLobby
+        gameId="battleship"
+        gameName="Hunde la Flota"
+        subtitle="Batalla naval secreta 10×10 para 2 jugadores"
+        connState={online.connState}
+        room={online.room}
+        errorMsg={online.errorMsg}
+        onCreateRoom={online.createRoom}
+        onJoinRoom={online.joinRoom}
+        onLeaveRoom={online.leaveRoom}
+      />
+    );
+  }
+
+  const activePhase = onlineState ? onlineState.phase : soloPhase;
+  const myOnlineSeat = online.room?.mySeat ?? 0;
+
+  // SETUP SCREEN
+  if (activePhase === 'setup') {
+    const waitingOpponent = Boolean(onlineState?.myReady);
+    const displayedShips = onlineState?.myReady ? onlineState.myShips : setupShips;
+    const shipCellMap = new Map<string, string>();
+    for (const s of displayedShips) {
+      for (const [r, c] of s.cells) shipCellMap.set(`${r},${c}`, s.id);
+    }
+
+    const handleSetupCellClick = (r: number, c: number) => {
+      if (waitingOpponent) return;
+      const placed = tryPlaceShip(setupShips, selectedShipIdx, r, c, horizontal);
+      if (placed) {
+        soundService.tap();
+        setSetupShips(placed);
+        setSelectedShipIdx((idx) => (idx + 1) % FLEET_SPECS.length);
+      } else {
+        soundService.error();
+      }
+    };
+
+    const confirmFleet = () => {
+      if (setupShips.length !== FLEET_SPECS.length) return;
+      soundService.step();
+      if (mode === 'online') {
+        online.sendAction({
+          type: 'bs:place',
+          ships: setupShips.map((s) => ({
+            id: s.id,
+            name: s.name,
+            size: s.size,
+            cells: s.cells,
+          })),
+        });
+      } else {
+        setSoloPlayerShips(setupShips.map((s) => ({ ...s, sunk: false })));
+        setSoloAiShips(buildRandomFleet());
+        setSoloPlayerShots({});
+        setSoloAiShots({});
+        setSoloTurn('player');
+        setSoloWinner(null);
+        setSoloPhase('playing');
+        setSoloStatus('¡Tu turno! Dispara en el radar enemigo');
+      }
+    };
+
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center px-3 sm:px-6 py-2 gap-2.5 max-w-xl mx-auto">
+        {mode === 'online' && online.room && (
+          <div className="w-full">
+            <OnlineRoomBar
+              gameId="battleship"
+              gameName="Hunde la Flota"
+              room={online.room}
+              onLeaveRoom={online.leaveRoom}
+            />
+          </div>
+        )}
+
+        <div className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 flex items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-neutral-900 dark:text-white truncate">
+            {waitingOpponent ? 'Flota confirmada · Esperando al rival...' : 'Coloca tu flota (toca un barco y pulsa el tablero)'}
+          </div>
+          {!waitingOpponent && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.tap();
+                  setHorizontal((h) => !h);
+                }}
+                className="min-h-[36px] px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              >
+                {horizontal ? 'Horizontal ↔' : 'Vertical ↕'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.tap();
+                  setSetupShips(buildRandomFleet());
+                }}
+                className="min-h-[36px] px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              >
+                Aleatorio
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Ship selector strip */}
+        {!waitingOpponent && (
+          <div className="w-full flex flex-wrap gap-1.5 justify-center">
+            {FLEET_SPECS.map((spec, idx) => {
+              const active = selectedShipIdx === idx;
+              return (
+                <button
+                  key={spec.id}
+                  type="button"
+                  onClick={() => {
+                    soundService.tap();
+                    setSelectedShipIdx(idx);
+                  }}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                    active
+                      ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
+                      : 'bg-white dark:bg-[#171717] text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-800'
+                  }`}
+                >
+                  {spec.name} ({spec.size})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* 10x10 Placement Grid */}
+        <div className="w-full max-w-[min(88vw,355px)] aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 shadow-sm">
+          <div className="grid grid-cols-10 grid-rows-10 gap-1 w-full h-full">
+            {Array.from({ length: 100 }, (_, i) => {
+              const r = Math.floor(i / 10);
+              const c = i % 10;
+              const shipId = shipCellMap.get(`${r},${c}`);
+              const isSelectedShip = shipId === FLEET_SPECS[selectedShipIdx]?.id;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  disabled={waitingOpponent}
+                  onClick={() => handleSetupCellClick(r, c)}
+                  aria-label={`${COL_LABELS[c]}${r + 1}`}
+                  className={`rounded-md border transition-colors ${
+                    shipId
+                      ? isSelectedShip
+                        ? 'bg-neutral-900 dark:bg-white border-neutral-900 dark:border-white'
+                        : 'bg-neutral-600 dark:bg-neutral-400 border-neutral-700 dark:border-neutral-300'
+                      : 'bg-neutral-100 dark:bg-[#101010] border-neutral-200 dark:border-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-800'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={waitingOpponent || setupShips.length !== FLEET_SPECS.length}
+          onClick={confirmFleet}
+          className="w-full max-w-[min(88vw,355px)] min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98]"
+        >
+          {waitingOpponent ? 'Esperando al rival...' : '¡Flota lista! Empezar batalla'}
+        </button>
+      </div>
+    );
+  }
+
+  // PLAYING / FINISHED SCREEN
+  const myShips = onlineState ? onlineState.myShips : soloPlayerShips;
+  const incomingShots = onlineState ? onlineState.incomingShots : soloAiShots;
+  const myShots = onlineState ? onlineState.myShots : soloPlayerShots;
+  const isMyTurn = onlineState
+    ? activePhase === 'playing' && onlineState.turnSeat === myOnlineSeat
+    : activePhase === 'playing' && soloTurn === 'player';
+  const enemySunkCount = onlineState
+    ? onlineState.opponentSunkShips.length
+    : soloAiShips.filter((s) => s.sunk).length;
+  const mySunkCount = myShips.filter((s) => s.sunk).length;
+
+  const myShipCells = new Map<string, BattleshipShipDTO>();
+  for (const s of myShips) {
+    for (const [r, c] of s.cells) myShipCells.set(`${r},${c}`, s);
+  }
+
+  const handleFire = (r: number, c: number) => {
+    if (!isMyTurn || activePhase !== 'playing') return;
+    const key = `${r},${c}`;
+    if (myShots[key]) return;
+
+    if (mode === 'online') {
+      soundService.tap();
+      online.sendAction({ type: 'bs:fire', row: r, col: c });
+      return;
+    }
+
+    const hitShip = soloAiShips.find((s) => s.cells.some(([sr, sc]) => sr === r && sc === c));
+    if (!hitShip) {
+      soundService.tap();
+      setSoloPlayerShots((prev) => ({ ...prev, [key]: 'miss' }));
+      setSoloTurn('ai');
+      setSoloStatus(`Agua en ${COL_LABELS[c]}${r + 1} · Turno de la IA`);
+      return;
+    }
+
+    const nextShots: Record<string, 'miss' | 'hit' | 'sunk'> = { ...soloPlayerShots, [key]: 'hit' };
+    const nextAiShips = soloAiShips.map((s) => {
+      if (s.id !== hitShip.id) return s;
+      const isSunk = s.cells.every(([sr, sc]) => nextShots[`${sr},${sc}`] === 'hit' || nextShots[`${sr},${sc}`] === 'sunk');
+      if (isSunk) {
+        for (const [sr, sc] of s.cells) nextShots[`${sr},${sc}`] = 'sunk';
+      }
+      return { ...s, sunk: isSunk };
+    });
+
+    setSoloPlayerShots(nextShots);
+    setSoloAiShips(nextAiShips);
+
+    if (nextAiShips.every((s) => s.sunk)) {
+      soundService.win();
+      setSoloWinner('player');
+      setSoloPhase('finished');
+      setSoloStatus('¡Victoria! Hundiste toda la flota rival');
+      onStatsChange(
+        storageService.updateStats((st) => ({
+          ...st,
+          battleship: { played: st.battleship.played + 1, won: st.battleship.won + 1 },
+        }))
+      );
+    } else {
+      soundService.hit();
+      const sunkNow = nextAiShips.find((s) => s.id === hitShip.id)?.sunk;
+      setSoloStatus(
+        sunkNow
+          ? `¡${hitShip.name} hundido! Repites disparo`
+          : `¡Tocado en ${COL_LABELS[c]}${r + 1}! Repites disparo`
+      );
+    }
+  };
+
+  const statusText = onlineState ? onlineState.statusText : soloStatus;
+  const iWon = onlineState
+    ? onlineState.phase === 'finished' && onlineState.winnerSeat === myOnlineSeat
+    : soloWinner === 'player';
+
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center px-3 sm:px-6 py-2 gap-2 max-w-4xl mx-auto">
+      {mode === 'online' && online.room && (
+        <div className="w-full">
+          <OnlineRoomBar
+            gameId="battleship"
+            gameName="Hunde la Flota"
+            room={online.room}
+            onLeaveRoom={online.leaveRoom}
+          />
+        </div>
+      )}
+
+      {/* Top HUD */}
+      <div className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-neutral-950 dark:text-white truncate">{statusText}</span>
+        <div className="font-mono-tabular flex items-center gap-3 text-neutral-600 dark:text-neutral-300 shrink-0">
+          <span>Hundidos: {enemySunkCount}/5</span>
+          <span>Bajas: {mySunkCount}/5</span>
+        </div>
+      </div>
+
+      {/* Mobile Board Switcher (<768px) */}
+      <div className="md:hidden w-full grid grid-cols-2 gap-1.5 rounded-xl p-1 bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800">
+        <button
+          type="button"
+          onClick={() => {
+            soundService.tap();
+            setMobileBoardTab('radar');
+          }}
+          className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
+            mobileBoardTab === 'radar'
+              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+              : 'text-neutral-600 dark:text-neutral-400'
+          }`}
+        >
+          Radar enemigo {isMyTurn ? '(Disparar)' : ''}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            soundService.tap();
+            setMobileBoardTab('fleet');
+          }}
+          className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
+            mobileBoardTab === 'fleet'
+              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+              : 'text-neutral-600 dark:text-neutral-400'
+          }`}
+        >
+          Mi flota ({5 - mySunkCount}/5)
+        </button>
+      </div>
+
+      {/* Dual Grids */}
+      <div className="w-full flex items-center justify-center gap-4 md:gap-6">
+        {/* Enemy Radar */}
+        <div
+          className={`${
+            mobileBoardTab === 'radar' ? 'flex' : 'hidden md:flex'
+          } flex-col items-center gap-1.5 w-full max-w-[min(84vw,330px)]`}
+        >
+          <div className="hidden md:flex w-full justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            <span>Radar enemigo</span>
+            <span className="font-mono-tabular">{isMyTurn ? 'Tu turno' : 'Esperando'}</span>
+          </div>
+          <div className="w-full aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 shadow-sm">
+            <div className="grid grid-cols-10 grid-rows-10 gap-1 w-full h-full">
+              {Array.from({ length: 100 }, (_, i) => {
+                const r = Math.floor(i / 10);
+                const c = i % 10;
+                const mark = myShots[`${r},${c}`];
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    disabled={!isMyTurn || Boolean(mark)}
+                    onClick={() => handleFire(r, c)}
+                    aria-label={`Disparar ${COL_LABELS[c]}${r + 1}`}
+                    className={`rounded-md border flex items-center justify-center transition-colors ${
+                      mark === 'sunk'
+                        ? 'bg-red-600 border-red-700 text-white'
+                        : mark === 'hit'
+                        ? 'bg-amber-500 border-amber-600 text-white'
+                        : mark === 'miss'
+                        ? 'bg-neutral-200 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-500'
+                        : isMyTurn
+                        ? 'bg-neutral-50 dark:bg-[#111111] border-neutral-200 dark:border-neutral-800 hover:border-neutral-900 dark:hover:border-white'
+                        : 'bg-neutral-50/70 dark:bg-[#111111]/70 border-neutral-200 dark:border-neutral-800 opacity-85'
+                    }`}
+                  >
+                    {mark === 'miss' && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
+                    {(mark === 'hit' || mark === 'sunk') && (
+                      <span className="text-[11px] font-bold leading-none">✕</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* My Fleet */}
+        <div
+          className={`${
+            mobileBoardTab === 'fleet' ? 'flex' : 'hidden md:flex'
+          } flex-col items-center gap-1.5 w-full max-w-[min(84vw,330px)]`}
+        >
+          <div className="hidden md:flex w-full justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+            <span>Mi flota</span>
+            <span className="font-mono-tabular">{5 - mySunkCount}/5 a flote</span>
+          </div>
+          <div className="w-full aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 shadow-sm">
+            <div className="grid grid-cols-10 grid-rows-10 gap-1 w-full h-full">
+              {Array.from({ length: 100 }, (_, i) => {
+                const r = Math.floor(i / 10);
+                const c = i % 10;
+                const ship = myShipCells.get(`${r},${c}`);
+                const shot = incomingShots[`${r},${c}`];
+                return (
+                  <div
+                    key={i}
+                    className={`rounded-md border flex items-center justify-center ${
+                      shot === 'hit'
+                        ? ship?.sunk
+                          ? 'bg-red-600 border-red-700 text-white'
+                          : 'bg-amber-500 border-amber-600 text-white'
+                        : ship
+                        ? 'bg-neutral-800 dark:bg-neutral-300 border-neutral-900 dark:border-neutral-200'
+                        : shot === 'miss'
+                        ? 'bg-neutral-200 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-500'
+                        : 'bg-neutral-50 dark:bg-[#111111] border-neutral-200 dark:border-neutral-800'
+                    }`}
+                  >
+                    {shot === 'miss' && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
+                    {shot === 'hit' && <span className="text-[11px] font-bold leading-none">✕</span>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* End / Rematch CTA */}
+      {activePhase === 'finished' && (
+        <div className="w-full max-w-md flex items-center justify-center gap-2">
+          {mode === 'online' && onlineState ? (
+            <button
+              type="button"
+              disabled={onlineState.myRematchVoted}
+              onClick={() => {
+                soundService.tap();
+                online.sendAction({ type: 'room:rematch' });
+              }}
+              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
+            >
+              {onlineState.myRematchVoted
+                ? `Esperando revancha (${onlineState.rematchVotes}/2)...`
+                : `${iWon ? '¡Ganaste!' : 'Fin'} · Jugar revancha (${onlineState.rematchVotes}/2)`}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                resetSolo();
+              }}
+              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+            >
+              Nueva batalla
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

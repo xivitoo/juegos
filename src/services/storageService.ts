@@ -81,6 +81,39 @@ export interface BriscaStats {
   bestScore: number;
 }
 
+export interface TicTacToeStats {
+  won: number;
+  drawn: number;
+  lost: number;
+}
+
+export interface Connect4Stats {
+  won: number;
+  drawn: number;
+  lost: number;
+}
+
+export interface BattleshipStats {
+  played: number;
+  won: number;
+}
+
+export interface ScrabbleStats {
+  played: number;
+  won: number;
+  bestScore: number;
+}
+
+export interface VirusStats {
+  played: number;
+  won: number;
+}
+
+export interface ParchisStats {
+  played: number;
+  won: number;
+}
+
 export interface SuiteStats {
   wordle: Record<number, WordleLengthStats>;
   wordChain: WordChainStats;
@@ -93,6 +126,12 @@ export interface SuiteStats {
   sudoku: SudokuStats;
   minesweeper: MinesweeperStats;
   pong: PongStats;
+  tictactoe: TicTacToeStats;
+  connect4: Connect4Stats;
+  battleship: BattleshipStats;
+  scrabble: ScrabbleStats;
+  virus: VirusStats;
+  parchis: ParchisStats;
 }
 
 const KEYS = {
@@ -146,6 +185,12 @@ export function getDefaultStats(): SuiteStats {
       bestTimeExpert: null,
     },
     pong: { winsAI: 0, lossesAI: 0, matchesLocal: 0 },
+    tictactoe: { won: 0, drawn: 0, lost: 0 },
+    connect4: { won: 0, drawn: 0, lost: 0 },
+    battleship: { played: 0, won: 0 },
+    scrabble: { played: 0, won: 0, bestScore: 0 },
+    virus: { played: 0, won: 0 },
+    parchis: { played: 0, won: 0 },
   };
 }
 
@@ -219,6 +264,12 @@ class StorageService {
         'sudoku',
         'minesweeper',
         'pong',
+        'parchis',
+        'battleship',
+        'connect4',
+        'tictactoe',
+        'scrabble',
+        'virus',
       ];
       if (valid.includes(hash)) return hash;
       const saved = localStorage.getItem(KEYS.ACTIVE_GAME) as GameId;
@@ -282,6 +333,12 @@ class StorageService {
         sudoku: { ...defaults.sudoku, ...(parsed.sudoku || {}) },
         minesweeper: { ...defaults.minesweeper, ...(parsed.minesweeper || {}) },
         pong: { ...defaults.pong, ...(parsed.pong || {}) },
+        tictactoe: { ...defaults.tictactoe, ...(parsed.tictactoe || {}) },
+        connect4: { ...defaults.connect4, ...(parsed.connect4 || {}) },
+        battleship: { ...defaults.battleship, ...(parsed.battleship || {}) },
+        scrabble: { ...defaults.scrabble, ...(parsed.scrabble || {}) },
+        virus: { ...defaults.virus, ...(parsed.virus || {}) },
+        parchis: { ...defaults.parchis, ...(parsed.parchis || {}) },
       };
     } catch {
       return defaults;
