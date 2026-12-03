@@ -53,29 +53,29 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
     }
   };
 
+  const snapshotPhase = (room?.snapshot.state as { phase?: string } | undefined)?.phase;
   const isMultiLobbyWaiting =
     Boolean(room) &&
-    ((room!.maxPlayers > 2 &&
-      ((room!.snapshot.gameId === 'parchis' && room!.snapshot.state.phase === 'waiting') ||
-        (room!.snapshot.gameId === 'virus' && room!.snapshot.state.phase === 'waiting'))) ||
+    ((room!.maxPlayers > 2 && snapshotPhase === 'waiting') ||
       room!.playerCount < room!.minPlayers);
 
   if (room && isMultiLobbyWaiting) {
     const waHref = buildRoomWhatsAppHref(gameName, gameId, room.roomCode);
-    const isParchis = room.maxPlayers > 2;
+    const isParchis = room.gameId === 'parchis';
+    const seatIndices = Array.from({ length: room.maxPlayers }, (_, i) => i);
     return (
-      <div className="w-full h-full flex items-center justify-center p-3 sm:p-6 overflow-y-auto native-scroll">
-        <div className="w-full max-w-md rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 sm:p-6 shadow-sm space-y-4">
+      <div className="w-full h-full flex p-3 sm:p-6 overflow-y-auto native-scroll">
+        <div className="w-full max-w-md m-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 sm:p-6 shadow-sm space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                 {gameName} · Online ({room.playerCount}/{room.maxPlayers})
               </div>
               <h2 className="text-lg font-bold text-neutral-950 dark:text-white mt-0.5">
-                {isParchis
-                  ? room.playerCount < 2
-                    ? 'Esperando jugadores (mín. 2)'
-                    : 'Sala lista · Inicia o espera hasta 4'
+                {room.maxPlayers > 2
+                  ? room.playerCount < room.minPlayers
+                    ? `Esperando jugadores (mín. ${room.minPlayers})`
+                    : `Sala lista · Inicia o espera hasta ${room.maxPlayers}`
                   : 'Esperando al segundo jugador'}
               </h2>
             </div>
@@ -105,8 +105,8 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
           </div>
 
           {room.maxPlayers > 2 && (
-            <div className="grid grid-cols-2 gap-2">
-              {[0, 1, 2, 3].map((idx) => {
+            <div className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto native-scroll pr-0.5">
+              {seatIndices.map((idx) => {
                 const occupied = Boolean(room.connectedSeats?.[idx]);
                 const isMe = room.mySeat === idx;
                 const seatColor = isParchis ? PARCHIS_SEAT_COLORS[idx] : null;
@@ -152,7 +152,7 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
                 }}
                 className="w-full min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold hover:opacity-90 active:scale-[0.98]"
               >
-                Iniciar partida ({room.playerCount}/4 jugadores)
+                Iniciar partida ({room.playerCount}/{room.maxPlayers} jugadores)
               </button>
             ) : (
               <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 px-3 py-2 text-xs text-center text-neutral-700 dark:text-neutral-300">
@@ -223,8 +223,8 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
   }
 
   return (
-    <div className="w-full h-full flex items-center justify-center p-3 sm:p-6">
-      <div className="w-full max-w-md rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 sm:p-6 shadow-sm space-y-4">
+    <div className="w-full h-full flex p-3 sm:p-6 overflow-y-auto native-scroll">
+      <div className="w-full max-w-md m-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 sm:p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-3">
           <div className="h-11 w-11 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center shrink-0 text-neutral-900 dark:text-white">
             <IconUsers className="w-5 h-5" />

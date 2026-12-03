@@ -114,6 +114,17 @@ export interface ParchisStats {
   won: number;
 }
 
+export interface SimpleGameStats {
+  played: number;
+  won: number;
+}
+
+export interface ScoreGameStats {
+  played: number;
+  won: number;
+  bestScore: number;
+}
+
 export interface SuiteStats {
   wordle: Record<number, WordleLengthStats>;
   wordChain: WordChainStats;
@@ -132,6 +143,24 @@ export interface SuiteStats {
   scrabble: ScrabbleStats;
   virus: VirusStats;
   parchis: ParchisStats;
+  oca: SimpleGameStats;
+  impostor: SimpleGameStats;
+  pinturillo: ScoreGameStats;
+  yahtzee: ScoreGameStats;
+  pueblo: SimpleGameStats;
+  domino: SimpleGameStats;
+  presidente: SimpleGameStats;
+  mentiroso: SimpleGameStats;
+  uno: SimpleGameStats;
+  ronda: ScoreGameStats;
+  jenga: ScoreGameStats;
+  chinchon: SimpleGameStats;
+  poker: ScoreGameStats;
+  monopoly: SimpleGameStats;
+  catan: SimpleGameStats;
+  memory: ScoreGameStats;
+  checkers: TicTacToeStats;
+  chess: TicTacToeStats;
 }
 
 const KEYS = {
@@ -191,6 +220,24 @@ export function getDefaultStats(): SuiteStats {
     scrabble: { played: 0, won: 0, bestScore: 0 },
     virus: { played: 0, won: 0 },
     parchis: { played: 0, won: 0 },
+    oca: { played: 0, won: 0 },
+    impostor: { played: 0, won: 0 },
+    pinturillo: { played: 0, won: 0, bestScore: 0 },
+    yahtzee: { played: 0, won: 0, bestScore: 0 },
+    pueblo: { played: 0, won: 0 },
+    domino: { played: 0, won: 0 },
+    presidente: { played: 0, won: 0 },
+    mentiroso: { played: 0, won: 0 },
+    uno: { played: 0, won: 0 },
+    ronda: { played: 0, won: 0, bestScore: 0 },
+    jenga: { played: 0, won: 0, bestScore: 0 },
+    chinchon: { played: 0, won: 0 },
+    poker: { played: 0, won: 0, bestScore: 0 },
+    monopoly: { played: 0, won: 0 },
+    catan: { played: 0, won: 0 },
+    memory: { played: 0, won: 0, bestScore: 0 },
+    checkers: { won: 0, drawn: 0, lost: 0 },
+    chess: { won: 0, drawn: 0, lost: 0 },
   };
 }
 
@@ -270,6 +317,24 @@ class StorageService {
         'tictactoe',
         'scrabble',
         'virus',
+        'oca',
+        'impostor',
+        'pinturillo',
+        'yahtzee',
+        'pueblo',
+        'domino',
+        'presidente',
+        'mentiroso',
+        'uno',
+        'ronda',
+        'jenga',
+        'chinchon',
+        'poker',
+        'monopoly',
+        'catan',
+        'memory',
+        'checkers',
+        'chess',
       ];
       if (valid.includes(hash)) return hash;
       const saved = localStorage.getItem(KEYS.ACTIVE_GAME) as GameId;
@@ -339,6 +404,24 @@ class StorageService {
         scrabble: { ...defaults.scrabble, ...(parsed.scrabble || {}) },
         virus: { ...defaults.virus, ...(parsed.virus || {}) },
         parchis: { ...defaults.parchis, ...(parsed.parchis || {}) },
+        oca: { ...defaults.oca, ...(parsed.oca || {}) },
+        impostor: { ...defaults.impostor, ...(parsed.impostor || {}) },
+        pinturillo: { ...defaults.pinturillo, ...(parsed.pinturillo || {}) },
+        yahtzee: { ...defaults.yahtzee, ...(parsed.yahtzee || {}) },
+        pueblo: { ...defaults.pueblo, ...(parsed.pueblo || {}) },
+        domino: { ...defaults.domino, ...(parsed.domino || {}) },
+        presidente: { ...defaults.presidente, ...(parsed.presidente || {}) },
+        mentiroso: { ...defaults.mentiroso, ...(parsed.mentiroso || {}) },
+        uno: { ...defaults.uno, ...(parsed.uno || {}) },
+        ronda: { ...defaults.ronda, ...(parsed.ronda || {}) },
+        jenga: { ...defaults.jenga, ...(parsed.jenga || {}) },
+        chinchon: { ...defaults.chinchon, ...(parsed.chinchon || {}) },
+        poker: { ...defaults.poker, ...(parsed.poker || {}) },
+        monopoly: { ...defaults.monopoly, ...(parsed.monopoly || {}) },
+        catan: { ...defaults.catan, ...(parsed.catan || {}) },
+        memory: { ...defaults.memory, ...(parsed.memory || {}) },
+        checkers: { ...defaults.checkers, ...(parsed.checkers || {}) },
+        chess: { ...defaults.chess, ...(parsed.chess || {}) },
       };
     } catch {
       return defaults;

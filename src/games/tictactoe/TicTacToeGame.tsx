@@ -305,7 +305,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
   })();
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center px-3 sm:px-6 py-2 gap-3 sm:gap-4 max-w-md mx-auto">
+    <div className="w-full h-full flex flex-col items-center justify-start sm:justify-center px-3 sm:px-6 py-2 gap-2.5 sm:gap-4 max-w-md mx-auto overflow-y-auto native-scroll">
       {mode === 'online' && online.room && (
         <div className="w-full">
           <OnlineRoomBar
@@ -358,7 +358,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
       </div>
 
       {/* 3x3 Board */}
-      <div className="w-full max-w-[min(86vw,340px)] aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3 shadow-sm grid grid-cols-3 grid-rows-3 gap-2.5">
+      <div className="w-full max-w-[min(84vw,46dvh,340px)] aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3 shadow-sm grid grid-cols-3 grid-rows-3 gap-2 sm:gap-2.5 shrink-0">
         {activeBoard.map((cell, idx) => {
           const isWinCell = activeWinLine?.includes(idx) ?? false;
           return (

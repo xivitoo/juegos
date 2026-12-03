@@ -779,7 +779,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
     drawMode === 'draw3' ? game.waste.slice(-3) : game.waste.slice(-1);
 
   return (
-    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 gap-1.5 sm:gap-2">
+    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 gap-1.5 sm:gap-2 overflow-y-auto native-scroll">
       {/* Top HUD & Action Strip */}
       <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center gap-3 sm:gap-5">
@@ -860,7 +860,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
       )}
 
       {/* Main Board Stage */}
-      <div ref={stageRef} className="relative flex-1 min-h-0 flex flex-col items-center justify-start pt-0.5">
+      <div ref={stageRef} className="relative flex-1 min-h-0 flex flex-col items-center justify-start pt-0.5 overflow-y-auto native-scroll">
         {isShuffling ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3">
             <div className="relative w-24 h-24 flex items-center justify-center">

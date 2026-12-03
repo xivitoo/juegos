@@ -340,7 +340,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
     };
 
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center px-3 sm:px-6 py-2 gap-2.5 max-w-xl mx-auto">
+      <div className="w-full h-full flex flex-col items-center justify-start sm:justify-center px-3 sm:px-6 py-2 gap-2 max-w-xl mx-auto overflow-y-auto native-scroll">
         {mode === 'online' && online.room && (
           <div className="w-full">
             <OnlineRoomBar
@@ -409,7 +409,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
         )}
 
         {/* 10x10 Placement Grid */}
-        <div className="w-full max-w-[min(88vw,355px)] aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 shadow-sm">
+        <div className="w-full max-w-[min(82vw,42dvh,330px)] sm:max-w-[min(86vw,50dvh,355px)] aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 shadow-sm shrink-0">
           <div className="grid grid-cols-10 grid-rows-10 gap-1 w-full h-full">
             {Array.from({ length: 100 }, (_, i) => {
               const r = Math.floor(i / 10);
@@ -440,7 +440,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
           type="button"
           disabled={waitingOpponent || setupShips.length !== FLEET_SPECS.length}
           onClick={confirmFleet}
-          className="w-full max-w-[min(88vw,355px)] min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98]"
+          className="w-full max-w-[min(82vw,42dvh,330px)] sm:max-w-[min(86vw,50dvh,355px)] min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98] shrink-0"
         >
           {waitingOpponent ? 'Esperando al rival...' : '¡Flota lista! Empezar batalla'}
         </button>
@@ -526,7 +526,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
     : soloWinner === 'player';
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center px-3 sm:px-6 py-2 gap-2 max-w-4xl mx-auto">
+    <div className="w-full h-full flex flex-col items-center justify-start md:justify-center px-3 sm:px-6 py-2 gap-2 max-w-4xl mx-auto overflow-y-auto native-scroll">
       {mode === 'online' && online.room && (
         <div className="w-full">
           <OnlineRoomBar
@@ -585,7 +585,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
         <div
           className={`${
             mobileBoardTab === 'radar' ? 'flex' : 'hidden md:flex'
-          } flex-col items-center gap-1.5 w-full max-w-[min(84vw,330px)]`}
+          } flex-col items-center gap-1.5 w-full max-w-[min(82vw,44dvh,320px)] md:max-w-[min(42vw,52dvh,330px)]`}
         >
           <div className="hidden md:flex w-full justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300">
             <span>Radar enemigo</span>
@@ -631,7 +631,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
         <div
           className={`${
             mobileBoardTab === 'fleet' ? 'flex' : 'hidden md:flex'
-          } flex-col items-center gap-1.5 w-full max-w-[min(84vw,330px)]`}
+          } flex-col items-center gap-1.5 w-full max-w-[min(82vw,44dvh,320px)] md:max-w-[min(42vw,52dvh,330px)]`}
         >
           <div className="hidden md:flex w-full justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300">
             <span>Mi flota</span>

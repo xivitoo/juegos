@@ -289,7 +289,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
       : 280;
 
   return (
-    <div className="w-full h-full max-w-lg mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-4">
+    <div className="w-full h-full max-w-lg mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-4 overflow-y-auto native-scroll">
       {/* Timer & conflict toggle */}
       <div className="shrink-0 flex items-center justify-between py-1 px-1">
         <div className="font-mono-tabular text-sm font-bold text-neutral-950 dark:text-white">

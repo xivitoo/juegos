@@ -1,3 +1,11 @@
+import type {
+  ExtraClientMessage,
+  ExtraOnlineGameId,
+  ExtraRoomSnapshot,
+} from './extraTypes.ts';
+
+export * from './extraTypes.ts';
+
 export type OnlineGameId =
   | 'blackjack'
   | 'brisca'
@@ -8,9 +16,10 @@ export type OnlineGameId =
   | 'battleship'
   | 'scrabble'
   | 'virus'
-  | 'parchis';
+  | 'parchis'
+  | ExtraOnlineGameId;
 
-export type SeatIndex = 0 | 1 | 2 | 3;
+export type SeatIndex = number;
 
 export interface BJCard {
   suit: 'spades' | 'hearts' | 'diamonds' | 'clubs';
@@ -302,7 +311,8 @@ export type RoomGameSnapshot =
   | { gameId: 'battleship'; state: BattleshipPublicState }
   | { gameId: 'scrabble'; state: ScrabblePublicState }
   | { gameId: 'virus'; state: VirusPublicState }
-  | { gameId: 'parchis'; state: ParchisPublicState };
+  | { gameId: 'parchis'; state: ParchisPublicState }
+  | ExtraRoomSnapshot;
 
 export interface RoomPublicPayload {
   roomCode: string;
@@ -342,7 +352,8 @@ export type ClientToServerMessage =
   | { type: 'scrabble:pass' }
   | { type: 'virus:action'; payload: VirusActionPayload }
   | { type: 'parchis:roll' }
-  | { type: 'parchis:move'; pieceId: number };
+  | { type: 'parchis:move'; pieceId: number }
+  | ExtraClientMessage;
 
 export type ServerToClientMessage =
   | { type: 'room:state'; payload: RoomPublicPayload }

@@ -209,6 +209,156 @@ export const GameIcon: React.FC<{ id: GameId; className?: string }> = ({ id, cla
           <line x1="8.5" y1="15.5" x2="5.8" y2="18.2" />
         </svg>
       );
+    case 'oca':
+      return (
+        <svg {...baseSvg} className={className}>
+          <path d="M4 17c0-4 3-6 7-6h3c2.5 0 4-1.5 4-4a2.5 2.5 0 0 0-5 0c0 1.5-1 2.5-3 2.5" />
+          <path d="M18 6l2.5-.5L19 7.5" />
+          <path d="M8 17v3" />
+          <path d="M12 17v3" />
+        </svg>
+      );
+    case 'impostor':
+      return (
+        <svg {...baseSvg} className={className}>
+          <path d="M3 10h18" />
+          <path d="M6 10l1.5-5h9L18 10" />
+          <circle cx="8.5" cy="15" r="2.2" />
+          <circle cx="15.5" cy="15" r="2.2" />
+          <line x1="10.7" y1="15" x2="13.3" y2="15" />
+        </svg>
+      );
+    case 'pinturillo':
+      return (
+        <svg {...baseSvg} className={className}>
+          <path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z" />
+          <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7" />
+        </svg>
+      );
+    case 'yahtzee':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="4" y="4" width="16" height="16" rx="3" />
+          <circle cx="8.5" cy="8.5" r="1" fill="currentColor" stroke="none" />
+          <circle cx="15.5" cy="8.5" r="1" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+          <circle cx="8.5" cy="15.5" r="1" fill="currentColor" stroke="none" />
+          <circle cx="15.5" cy="15.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'pueblo':
+      return (
+        <svg {...baseSvg} className={className}>
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          <path d="M16 5l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2z" />
+        </svg>
+      );
+    case 'domino':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="6" y="2.5" width="12" height="19" rx="2" />
+          <line x1="6" y1="12" x2="18" y2="12" />
+          <circle cx="12" cy="7.2" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="9.5" cy="15.5" r="1" fill="currentColor" stroke="none" />
+          <circle cx="14.5" cy="18.2" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'presidente':
+      return (
+        <svg {...baseSvg} className={className}>
+          <path d="M3 17h18l-1.5-9-4.5 4-3-6-3 6-4.5-4L3 17Z" />
+          <line x1="5" y1="20" x2="19" y2="20" />
+        </svg>
+      );
+    case 'mentiroso':
+      return (
+        <svg {...baseSvg} className={className}>
+          <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+          <circle cx="12" cy="12" r="2.5" />
+          <line x1="4" y1="4" x2="20" y2="20" />
+        </svg>
+      );
+    case 'uno':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="5" y="3" width="14" height="18" rx="2.5" />
+          <ellipse cx="12" cy="12" rx="4.5" ry="6.5" transform="rotate(-20 12 12)" />
+        </svg>
+      );
+    case 'ronda':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="3" y="5" width="11" height="15" rx="2" />
+          <rect x="10" y="4" width="11" height="15" rx="2" />
+          <circle cx="15.5" cy="11.5" r="2" />
+        </svg>
+      );
+    case 'jenga':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="5" y="16" width="14" height="3.5" rx="0.8" />
+          <rect x="6" y="11.5" width="12" height="3.5" rx="0.8" />
+          <rect x="5" y="7" width="14" height="3.5" rx="0.8" />
+          <rect x="7" y="3" width="10" height="3" rx="0.8" />
+        </svg>
+      );
+    case 'chinchon':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="3" y="5" width="10" height="14" rx="2" />
+          <rect x="7" y="4" width="10" height="14" rx="2" />
+          <rect x="11" y="5" width="10" height="14" rx="2" />
+        </svg>
+      );
+    case 'poker':
+      return (
+        <svg {...baseSvg} className={className}>
+          <path d="M12 3c-4 4.5-7 7.5-7 10.5A4 4 0 0 0 12 16a4 4 0 0 0 7-2.5C19 10.5 16 7.5 12 3Z" />
+          <path d="M12 16v5" />
+          <path d="M9 21h6" />
+        </svg>
+      );
+    case 'monopoly':
+      return (
+        <svg {...baseSvg} className={className}>
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V20h14V9.5" />
+          <path d="M10 20v-5h4v5" />
+        </svg>
+      );
+    case 'catan':
+      return (
+        <svg {...baseSvg} className={className}>
+          <polygon points="12 2 20 6.5 20 15.5 12 20 4 15.5 4 6.5" />
+          <circle cx="12" cy="11" r="2.5" />
+        </svg>
+      );
+    case 'memory':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="3" y="4" width="9" height="13" rx="2" />
+          <rect x="12" y="7" width="9" height="13" rx="2" fill="currentColor" fillOpacity="0.14" />
+          <circle cx="7.5" cy="10.5" r="1.5" />
+          <circle cx="16.5" cy="13.5" r="1.5" />
+        </svg>
+      );
+    case 'checkers':
+      return (
+        <svg {...baseSvg} className={className}>
+          <circle cx="12" cy="12" r="8.5" />
+          <circle cx="12" cy="12" r="4.5" />
+          <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'chess':
+      return (
+        <svg {...baseSvg} className={className}>
+          <path d="M8 20h8" />
+          <path d="M7 17h10l-1-3H8l-1 3Z" />
+          <path d="M9 14c0-3 1.5-5 1.5-6.5a2 2 0 1 1 3 0C13.5 9 15 11 15 14" />
+          <path d="M12 3v2.5M10.7 4.2h2.6" />
+        </svg>
+      );
   }
 };
 

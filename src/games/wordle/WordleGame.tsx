@@ -440,7 +440,7 @@ export const WordleGame: React.FC<WordleGameProps> = ({
   };
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-between py-1 sm:py-2 px-2 sm:px-4 max-w-2xl mx-auto">
+    <div className="w-full h-full flex flex-col items-center justify-between py-1 sm:py-2 px-2 sm:px-4 max-w-2xl mx-auto overflow-y-auto native-scroll">
       {/* Status / Toast bar */}
       <div className="h-7 sm:h-8 flex items-center justify-center gap-3 shrink-0">
         {message ? (

@@ -842,7 +842,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
       : null;
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-between px-2.5 sm:px-4 py-1 max-w-2xl mx-auto gap-1.5 overflow-hidden">
+    <div className="w-full h-full flex flex-col items-center justify-between px-2.5 sm:px-4 py-1 max-w-2xl mx-auto gap-1.5 overflow-y-auto native-scroll">
       {/* Online Room Bar */}
       {mode === 'online' && online.room && (
         <div className="w-full max-w-md shrink-0">
@@ -904,7 +904,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
 
       {/* 68-Square Spanish Parchís SVG Board */}
       <div className="flex-1 min-h-0 w-full flex items-center justify-center">
-        <div className="w-[min(94vw,430px,54dvh)] sm:w-[min(90vw,490px,60dvh)] aspect-square rounded-2xl overflow-hidden border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#161616] shadow-sm">
+        <div className="w-[min(92vw,420px,46dvh)] sm:w-[min(90vw,490px,58dvh)] aspect-square rounded-2xl overflow-hidden border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#161616] shadow-sm">
           <svg viewBox="0 0 600 600" className="w-full h-full select-none block">
             {/* Corner Casas */}
             {(

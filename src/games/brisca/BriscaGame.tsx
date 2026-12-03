@@ -3,6 +3,7 @@ import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { SpanishSuitSvg } from '../../components/SpanishCardView';
 import { IconRefresh } from '../../components/Icons';
 
 export type BriscaMode = 'normal' | 'hard' | 'online';
@@ -184,58 +185,6 @@ function chooseAICard(
 
   return sortedSafe[0];
 }
-
-const SpanishSuitSvg: React.FC<{ suit: SpanishSuit; className?: string }> = ({
-  suit,
-  className = 'w-5 h-5',
-}) => {
-  switch (suit) {
-    case 'oros':
-      return (
-        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-          <circle cx="12" cy="12" r="9" className="fill-amber-400 stroke-amber-700 dark:stroke-amber-300" strokeWidth="1.6" />
-          <circle cx="12" cy="12" r="5.5" fill="none" className="stroke-amber-800/80" strokeWidth="1.2" />
-          <path d="M12 7.5v9M7.5 12h9" className="stroke-amber-800/80" strokeWidth="1.2" strokeLinecap="round" />
-        </svg>
-      );
-    case 'copas':
-      return (
-        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-          <path
-            d="M6.5 4h11l-1 6.2a4.6 4.6 0 0 1-9 0L6.5 4Z"
-            className="fill-red-500 stroke-red-800 dark:stroke-red-300"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          <path d="M12 14v5M8.5 19.5h7" className="stroke-red-700 dark:stroke-red-300" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      );
-    case 'espadas':
-      return (
-        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-          <path
-            d="M12 2.5 14.2 6v9.5h-4.4V6L12 2.5Z"
-            className="fill-sky-500 stroke-sky-800 dark:stroke-sky-200"
-            strokeWidth="1.4"
-            strokeLinejoin="round"
-          />
-          <path d="M7.5 15.5h9M12 15.5v5M10 20.5h4" className="stroke-sky-700 dark:stroke-sky-200" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      );
-    case 'bastos':
-      return (
-        <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-          <path
-            d="M10.2 20.5 9.2 7.2C9 4.8 10.4 3.2 12 3.2s3 1.6 2.8 4l-1 13.3h-3.6Z"
-            className="fill-emerald-600 stroke-emerald-900 dark:stroke-emerald-300"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          <path d="M9.6 9.5l-2-1.2M14.4 12.5l2-1.2" className="stroke-emerald-800 dark:stroke-emerald-200" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      );
-  }
-};
 
 function renderCardBack(className = 'w-11 h-16 sm:w-14 sm:h-20') {
   return (
@@ -690,8 +639,8 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
     const isTrump = card.suit === activeTrumpSuit;
 
     const sizeClass = compact
-      ? 'w-[54px] h-[78px] sm:w-[68px] sm:h-[98px]'
-      : 'w-[80px] h-[116px] sm:w-[96px] sm:h-[138px]';
+      ? 'w-[50px] h-[72px] min-[375px]:w-[54px] min-[375px]:h-[78px] sm:w-[68px] sm:h-[98px]'
+      : 'w-[70px] h-[102px] min-[375px]:w-[80px] min-[375px]:h-[116px] sm:w-[96px] sm:h-[138px]';
 
     const inner = (
       <div
@@ -776,7 +725,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
       onlineState.deckCount + (!onlineState.trumpTaken && onlineState.trumpCard ? 1 : 0);
 
     return (
-      <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-1.5 sm:gap-2">
+      <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1.5 sm:gap-2 overflow-y-auto native-scroll">
         <OnlineRoomBar
           gameId="brisca"
           gameName="Brisca"
@@ -903,7 +852,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   animClass: 'animate-card-deal',
                 })
               ) : (
-                <div className="w-[80px] h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                <div className="w-[70px] h-[102px] min-[375px]:w-[80px] min-[375px]:h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
               )}
             </div>
 
@@ -916,7 +865,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   animClass: 'animate-card-deal',
                 })
               ) : (
-                <div className="w-[80px] h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                <div className="w-[70px] h-[102px] min-[375px]:w-[80px] min-[375px]:h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
               )}
             </div>
           </div>
@@ -985,7 +934,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
 
   // ---------------- RENDER SOLO AI MODE ----------------
   return (
-    <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-1.5 sm:gap-2.5">
+    <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1.5 sm:gap-2.5 overflow-y-auto native-scroll">
       {/* Top Scoreboard HUD */}
       <div className="shrink-0 grid grid-cols-3 items-center py-1.5 px-2.5 rounded-2xl bg-white/80 dark:bg-[#171717]/80 border border-neutral-200 dark:border-neutral-800">
         <div>
@@ -1120,7 +1069,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                 {aiPlayed ? (
                   renderSpanishCard(aiPlayed, trumpSuit, { animClass: 'animate-card-deal' })
                 ) : (
-                  <div className="w-[80px] h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                  <div className="w-[70px] h-[102px] min-[375px]:w-[80px] min-[375px]:h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
                 )}
               </div>
 
@@ -1131,7 +1080,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                 {playerPlayed ? (
                   renderSpanishCard(playerPlayed, trumpSuit, { animClass: 'animate-card-deal' })
                 ) : (
-                  <div className="w-[80px] h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                  <div className="w-[70px] h-[102px] min-[375px]:w-[80px] min-[375px]:h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
                 )}
               </div>
             </div>

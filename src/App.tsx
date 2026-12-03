@@ -43,6 +43,24 @@ import { Connect4Game, Connect4Mode } from './games/connect4/Connect4Game';
 import { TicTacToeGame, TicTacToeMode } from './games/tictactoe/TicTacToeGame';
 import { ScrabbleGame, ScrabbleMode } from './games/scrabble/ScrabbleGame';
 import { VirusGame, VirusMode } from './games/virus/VirusGame';
+import { OcaGame, OcaMode } from './games/oca/OcaGame';
+import { ImpostorGame, ImpostorMode } from './games/impostor/ImpostorGame';
+import { PinturilloGame, PinturilloMode } from './games/pinturillo/PinturilloGame';
+import { YahtzeeGame, YahtzeeMode } from './games/yahtzee/YahtzeeGame';
+import { PuebloGame, PuebloMode } from './games/pueblo/PuebloGame';
+import { DominoGame, DominoMode } from './games/domino/DominoGame';
+import { PresidenteGame, PresidenteMode } from './games/presidente/PresidenteGame';
+import { MentirosoGame, MentirosoMode } from './games/mentiroso/MentirosoGame';
+import { UnoGame, UnoMode } from './games/uno/UnoGame';
+import { RondaGame, RondaMode } from './games/ronda/RondaGame';
+import { JengaGame, JengaMode } from './games/jenga/JengaGame';
+import { ChinchonGame, ChinchonMode } from './games/chinchon/ChinchonGame';
+import { PokerGame, PokerMode } from './games/poker/PokerGame';
+import { MonopolyGame, MonopolyMode } from './games/monopoly/MonopolyGame';
+import { CatanGame, CatanMode } from './games/catan/CatanGame';
+import { MemoryGame, MemoryGrid, MemoryMode } from './games/memory/MemoryGame';
+import { CheckersGame, CheckersMode } from './games/checkers/CheckersGame';
+import { ChessGame, ChessMode } from './games/chess/ChessGame';
 
 const ONLINE_GAMES: ReadonlySet<GameId> = new Set([
   'blackjack',
@@ -55,6 +73,22 @@ const ONLINE_GAMES: ReadonlySet<GameId> = new Set([
   'tictactoe',
   'scrabble',
   'virus',
+  'impostor',
+  'pinturillo',
+  'yahtzee',
+  'pueblo',
+  'domino',
+  'presidente',
+  'mentiroso',
+  'uno',
+  'ronda',
+  'chinchon',
+  'poker',
+  'monopoly',
+  'catan',
+  'memory',
+  'checkers',
+  'chess',
 ]);
 
 export default function App() {
@@ -90,6 +124,25 @@ export default function App() {
   const [tttMode, setTttMode] = useState<TicTacToeMode>('ai');
   const [scrabbleMode, setScrabbleMode] = useState<ScrabbleMode>('ai');
   const [virusMode, setVirusMode] = useState<VirusMode>('ai');
+  const [ocaMode, setOcaMode] = useState<OcaMode>('ai-2p');
+  const [impostorMode, setImpostorMode] = useState<ImpostorMode>('local');
+  const [pinturilloMode, setPinturilloMode] = useState<PinturilloMode>('online');
+  const [yahtzeeMode, setYahtzeeMode] = useState<YahtzeeMode>('solo');
+  const [puebloMode, setPuebloMode] = useState<PuebloMode>('local');
+  const [dominoMode, setDominoMode] = useState<DominoMode>('ai-2p');
+  const [presidenteMode, setPresidenteMode] = useState<PresidenteMode>('ai-4p');
+  const [mentirosoMode, setMentirosoMode] = useState<MentirosoMode>('ai-4p');
+  const [unoMode, setUnoMode] = useState<UnoMode>('ai-2p');
+  const [rondaMode, setRondaMode] = useState<RondaMode>('ai-2p');
+  const [jengaMode, setJengaMode] = useState<JengaMode>('solo');
+  const [chinchonMode, setChinchonMode] = useState<ChinchonMode>('ai-2p');
+  const [pokerMode, setPokerMode] = useState<PokerMode>('ai');
+  const [monopolyMode, setMonopolyMode] = useState<MonopolyMode>('ai-2p');
+  const [catanMode, setCatanMode] = useState<CatanMode>('ai-3p');
+  const [memoryMode, setMemoryMode] = useState<MemoryMode>('solo');
+  const [memoryGrid, setMemoryGrid] = useState<MemoryGrid>('4x4');
+  const [checkersMode, setCheckersMode] = useState<CheckersMode>('ai-hard');
+  const [chessMode, setChessMode] = useState<ChessMode>('ai-hard');
   const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(null);
 
   // Modals
@@ -161,6 +214,22 @@ export default function App() {
     else if (targetGame === 'tictactoe') setTttMode('online');
     else if (targetGame === 'scrabble') setScrabbleMode('online');
     else if (targetGame === 'virus') setVirusMode('online');
+    else if (targetGame === 'impostor') setImpostorMode('online');
+    else if (targetGame === 'pinturillo') setPinturilloMode('online');
+    else if (targetGame === 'yahtzee') setYahtzeeMode('online');
+    else if (targetGame === 'pueblo') setPuebloMode('online');
+    else if (targetGame === 'domino') setDominoMode('online');
+    else if (targetGame === 'presidente') setPresidenteMode('online');
+    else if (targetGame === 'mentiroso') setMentirosoMode('online');
+    else if (targetGame === 'uno') setUnoMode('online');
+    else if (targetGame === 'ronda') setRondaMode('online');
+    else if (targetGame === 'chinchon') setChinchonMode('online');
+    else if (targetGame === 'poker') setPokerMode('online');
+    else if (targetGame === 'monopoly') setMonopolyMode('online');
+    else if (targetGame === 'catan') setCatanMode('online');
+    else if (targetGame === 'memory') setMemoryMode('online');
+    else if (targetGame === 'checkers') setCheckersMode('online');
+    else if (targetGame === 'chess') setChessMode('online');
 
     setPendingRoomCode(code);
   }, []); // run once on initial page load
@@ -497,6 +566,157 @@ export default function App() {
             {pillBtn(virusMode === 'online', 'Online (2–4J)', () => setVirusMode('online'), 'von')}
           </div>
         );
+      case 'oca':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(ocaMode === 'ai-2p', 'IA (2J)', () => setOcaMode('ai-2p'), 'oa2')}
+            {pillBtn(ocaMode === 'ai-4p', 'IA (4J)', () => setOcaMode('ai-4p'), 'oa4')}
+            {pillBtn(ocaMode === 'local-2p', '2J Local', () => setOcaMode('local-2p'), 'ol2')}
+            {pillBtn(ocaMode === 'local-4p', '4J Local', () => setOcaMode('local-4p'), 'ol4')}
+          </div>
+        );
+      case 'impostor':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(impostorMode === 'local', 'Local (Pasar móvil)', () => setImpostorMode('local'), 'impl')}
+            {pillBtn(impostorMode === 'online', 'Online (3–8J)', () => setImpostorMode('online'), 'impo')}
+          </div>
+        );
+      case 'pinturillo':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(pinturilloMode === 'local', 'Pizarra Libre', () => setPinturilloMode('local'), 'pinl')}
+            {pillBtn(pinturilloMode === 'online', 'Online (2–8J)', () => setPinturilloMode('online'), 'pino')}
+          </div>
+        );
+      case 'yahtzee':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(yahtzeeMode === 'solo', 'Solitario', () => setYahtzeeMode('solo'), 'ys')}
+            {pillBtn(yahtzeeMode === 'ai', 'Vs IA', () => setYahtzeeMode('ai'), 'yai')}
+            {pillBtn(yahtzeeMode === 'online', 'Online (2–4J)', () => setYahtzeeMode('online'), 'yon')}
+          </div>
+        );
+      case 'pueblo':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(puebloMode === 'local', 'Local (Pasar móvil)', () => setPuebloMode('local'), 'pul')}
+            {pillBtn(puebloMode === 'online', 'Online (4–10J)', () => setPuebloMode('online'), 'puo')}
+          </div>
+        );
+      case 'domino':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(dominoMode === 'ai-2p', 'IA (2J)', () => setDominoMode('ai-2p'), 'da2')}
+            {pillBtn(dominoMode === 'ai-4p', 'IA (4J)', () => setDominoMode('ai-4p'), 'da4')}
+            {pillBtn(dominoMode === 'online', 'Online (2–4J)', () => setDominoMode('online'), 'don')}
+          </div>
+        );
+      case 'presidente':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(presidenteMode === 'ai-4p', 'IA (4J)', () => setPresidenteMode('ai-4p'), 'pr4')}
+            {pillBtn(presidenteMode === 'online', 'Online (2–6J)', () => setPresidenteMode('online'), 'pron')}
+          </div>
+        );
+      case 'mentiroso':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(mentirosoMode === 'ai-4p', 'IA (4J)', () => setMentirosoMode('ai-4p'), 'mn4')}
+            {pillBtn(mentirosoMode === 'online', 'Online (2–6J)', () => setMentirosoMode('online'), 'mnon')}
+          </div>
+        );
+      case 'uno':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(unoMode === 'ai-2p', 'IA (2J)', () => setUnoMode('ai-2p'), 'ua2')}
+            {pillBtn(unoMode === 'ai-4p', 'IA (4J)', () => setUnoMode('ai-4p'), 'ua4')}
+            {pillBtn(unoMode === 'online', 'Online (2–6J)', () => setUnoMode('online'), 'uon')}
+          </div>
+        );
+      case 'ronda':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(rondaMode === 'ai-2p', 'IA (2J)', () => setRondaMode('ai-2p'), 'ra2')}
+            {pillBtn(rondaMode === 'ai-4p', 'IA (4J)', () => setRondaMode('ai-4p'), 'ra4')}
+            {pillBtn(rondaMode === 'online', 'Online (2–4J)', () => setRondaMode('online'), 'ron')}
+          </div>
+        );
+      case 'jenga':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(jengaMode === 'solo', 'Solitario', () => setJengaMode('solo'), 'js')}
+            {pillBtn(jengaMode === 'local-2p', '2J Local', () => setJengaMode('local-2p'), 'j2')}
+            {pillBtn(jengaMode === 'local-4p', '4J Local', () => setJengaMode('local-4p'), 'j4')}
+          </div>
+        );
+      case 'chinchon':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(chinchonMode === 'ai-2p', 'IA (2J)', () => setChinchonMode('ai-2p'), 'ca2')}
+            {pillBtn(chinchonMode === 'ai-4p', 'IA (4J)', () => setChinchonMode('ai-4p'), 'ca4')}
+            {pillBtn(chinchonMode === 'online', 'Online (2–4J)', () => setChinchonMode('online'), 'con')}
+          </div>
+        );
+      case 'poker':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(pokerMode === 'ai', 'Mesa IA (4J)', () => setPokerMode('ai'), 'pkai')}
+            {pillBtn(pokerMode === 'online', 'Online (2–6J)', () => setPokerMode('online'), 'pkon')}
+          </div>
+        );
+      case 'monopoly':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(monopolyMode === 'ai-2p', 'IA (2J)', () => setMonopolyMode('ai-2p'), 'ma2')}
+            {pillBtn(monopolyMode === 'ai-4p', 'IA (4J)', () => setMonopolyMode('ai-4p'), 'ma4')}
+            {pillBtn(monopolyMode === 'local-2p', '2J Local', () => setMonopolyMode('local-2p'), 'ml2')}
+            {pillBtn(monopolyMode === 'online', 'Online (2–4J)', () => setMonopolyMode('online'), 'mon')}
+          </div>
+        );
+      case 'catan':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(catanMode === 'ai-3p', 'IA (3J)', () => setCatanMode('ai-3p'), 'cta3')}
+            {pillBtn(catanMode === 'ai-4p', 'IA (4J)', () => setCatanMode('ai-4p'), 'cta4')}
+            {pillBtn(catanMode === 'online', 'Online (2–4J)', () => setCatanMode('online'), 'cton')}
+          </div>
+        );
+      case 'memory':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(memoryMode === 'solo', 'Solitario', () => setMemoryMode('solo'), 'mems')}
+            {pillBtn(memoryMode === 'ai', 'Vs IA', () => setMemoryMode('ai'), 'memai')}
+            {pillBtn(memoryMode === 'local', '2J Local', () => setMemoryMode('local'), 'meml')}
+            {pillBtn(memoryMode === 'online', 'Online (2J)', () => setMemoryMode('online'), 'memo')}
+            {memoryMode !== 'online' && (
+              <>
+                <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1 shrink-0" />
+                {pillBtn(memoryGrid === '4x4', '4×4', () => setMemoryGrid('4x4'), 'mg44')}
+                {pillBtn(memoryGrid === '4x5', '4×5', () => setMemoryGrid('4x5'), 'mg45')}
+                {pillBtn(memoryGrid === '6x4', '6×4', () => setMemoryGrid('6x4'), 'mg64')}
+              </>
+            )}
+          </div>
+        );
+      case 'checkers':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(checkersMode === 'ai-easy', 'IA Fácil', () => setCheckersMode('ai-easy'), 'cke')}
+            {pillBtn(checkersMode === 'ai-hard', 'IA Difícil', () => setCheckersMode('ai-hard'), 'ckh')}
+            {pillBtn(checkersMode === 'local', '2J Local', () => setCheckersMode('local'), 'ckl')}
+            {pillBtn(checkersMode === 'online', 'Online (2J)', () => setCheckersMode('online'), 'cko')}
+          </div>
+        );
+      case 'chess':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(chessMode === 'ai-easy', 'IA Fácil', () => setChessMode('ai-easy'), 'che')}
+            {pillBtn(chessMode === 'ai-hard', 'IA Difícil', () => setChessMode('ai-hard'), 'chh')}
+            {pillBtn(chessMode === 'local', '2J Local', () => setChessMode('local'), 'chl')}
+            {pillBtn(chessMode === 'online', 'Online (2J)', () => setChessMode('online'), 'cho')}
+          </div>
+        );
       case 'roulette':
         return null;
     }
@@ -706,6 +926,241 @@ export default function App() {
             onInitialRoomConsumed={consumePendingRoom}
           />
         );
+      case 'oca':
+        return (
+          <OcaGame
+            mode={ocaMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'jenga':
+        return (
+          <JengaGame
+            mode={jengaMode}
+            isDark={theme === 'dark'}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+          />
+        );
+      case 'impostor':
+        return (
+          <ImpostorGame
+            mode={impostorMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'impostor' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'pinturillo':
+        return (
+          <PinturilloGame
+            mode={pinturilloMode}
+            isDark={theme === 'dark'}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'pinturillo' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'pueblo':
+        return (
+          <PuebloGame
+            mode={puebloMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'pueblo' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'yahtzee':
+        return (
+          <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
+            <YahtzeeGame
+              mode={yahtzeeMode}
+              restartNonce={restartNonce}
+              stats={stats}
+              onStatsChange={setStats}
+              onMetaChange={setGameMeta}
+              initialRoomCode={activeGame === 'yahtzee' ? pendingRoomCode : null}
+              onInitialRoomConsumed={consumePendingRoom}
+            />
+          </div>
+        );
+      case 'domino':
+        return (
+          <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
+            <DominoGame
+              mode={dominoMode}
+              restartNonce={restartNonce}
+              stats={stats}
+              onStatsChange={setStats}
+              onMetaChange={setGameMeta}
+              initialRoomCode={activeGame === 'domino' ? pendingRoomCode : null}
+              onInitialRoomConsumed={consumePendingRoom}
+            />
+          </div>
+        );
+      case 'presidente':
+        return (
+          <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
+            <PresidenteGame
+              mode={presidenteMode}
+              restartNonce={restartNonce}
+              stats={stats}
+              onStatsChange={setStats}
+              onMetaChange={setGameMeta}
+              initialRoomCode={activeGame === 'presidente' ? pendingRoomCode : null}
+              onInitialRoomConsumed={consumePendingRoom}
+            />
+          </div>
+        );
+      case 'mentiroso':
+        return (
+          <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
+            <MentirosoGame
+              mode={mentirosoMode}
+              restartNonce={restartNonce}
+              stats={stats}
+              onStatsChange={setStats}
+              onMetaChange={setGameMeta}
+              initialRoomCode={activeGame === 'mentiroso' ? pendingRoomCode : null}
+              onInitialRoomConsumed={consumePendingRoom}
+            />
+          </div>
+        );
+      case 'uno':
+        return (
+          <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
+            <UnoGame
+              mode={unoMode}
+              restartNonce={restartNonce}
+              stats={stats}
+              onStatsChange={setStats}
+              onMetaChange={setGameMeta}
+              initialRoomCode={activeGame === 'uno' ? pendingRoomCode : null}
+              onInitialRoomConsumed={consumePendingRoom}
+            />
+          </div>
+        );
+      case 'ronda':
+        return (
+          <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
+            <RondaGame
+              mode={rondaMode}
+              restartNonce={restartNonce}
+              stats={stats}
+              onStatsChange={setStats}
+              onMetaChange={setGameMeta}
+              initialRoomCode={activeGame === 'ronda' ? pendingRoomCode : null}
+              onInitialRoomConsumed={consumePendingRoom}
+            />
+          </div>
+        );
+      case 'chinchon':
+        return (
+          <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
+            <ChinchonGame
+              mode={chinchonMode}
+              restartNonce={restartNonce}
+              stats={stats}
+              onStatsChange={setStats}
+              onMetaChange={setGameMeta}
+              initialRoomCode={activeGame === 'chinchon' ? pendingRoomCode : null}
+              onInitialRoomConsumed={consumePendingRoom}
+            />
+          </div>
+        );
+      case 'poker':
+        return (
+          <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
+            <PokerGame
+              mode={pokerMode}
+              restartNonce={restartNonce}
+              stats={stats}
+              onStatsChange={setStats}
+              onMetaChange={setGameMeta}
+              initialRoomCode={activeGame === 'poker' ? pendingRoomCode : null}
+              onInitialRoomConsumed={consumePendingRoom}
+            />
+          </div>
+        );
+      case 'monopoly':
+        return (
+          <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
+            <MonopolyGame
+              mode={monopolyMode}
+              restartNonce={restartNonce}
+              stats={stats}
+              onStatsChange={setStats}
+              onMetaChange={setGameMeta}
+              initialRoomCode={activeGame === 'monopoly' ? pendingRoomCode : null}
+              onInitialRoomConsumed={consumePendingRoom}
+            />
+          </div>
+        );
+      case 'catan':
+        return (
+          <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
+            <CatanGame
+              mode={catanMode}
+              restartNonce={restartNonce}
+              stats={stats}
+              onStatsChange={setStats}
+              onMetaChange={setGameMeta}
+              initialRoomCode={activeGame === 'catan' ? pendingRoomCode : null}
+              onInitialRoomConsumed={consumePendingRoom}
+            />
+          </div>
+        );
+      case 'memory':
+        return (
+          <MemoryGame
+            mode={memoryMode}
+            gridSize={memoryGrid}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'memory' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'checkers':
+        return (
+          <CheckersGame
+            mode={checkersMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'checkers' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'chess':
+        return (
+          <ChessGame
+            mode={chessMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'chess' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
     }
   };
 
@@ -800,8 +1255,8 @@ export default function App() {
       {/* Main Stage */}
       <main className="flex-1 relative h-full flex flex-col overflow-hidden">
         {/* Top Floating Controls */}
-        <header className="shrink-0 z-20 pt-header-safe w-full max-w-4xl mx-auto px-3.5 sm:px-6 pb-1 sm:pb-2 space-y-1.5 sm:space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
+        <header className="shrink-0 z-20 pt-header-safe w-full max-w-4xl mx-auto px-2.5 sm:px-6 pb-1 sm:pb-2 space-y-1.5 sm:space-y-2.5">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2">
             {/* Compact Primary Game Selector */}
             <button
               type="button"
@@ -809,7 +1264,7 @@ export default function App() {
                 soundService.tap();
                 setSelectorOpen(true);
               }}
-              className="min-h-[44px] px-3.5 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-2.5 text-sm font-semibold text-neutral-950 dark:text-white hover:bg-white dark:hover:bg-[#1c1c1c] transition-colors active:scale-[0.98] min-w-0"
+              className="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-3.5 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white hover:bg-white dark:hover:bg-[#1c1c1c] transition-colors active:scale-[0.98] min-w-0"
             >
               <GameIcon id={activeGame} className="w-4 h-4 shrink-0" />
               <span className="truncate">{currentCatalogGame.name}</span>
@@ -822,7 +1277,7 @@ export default function App() {
             </button>
 
             {/* Quick Square Action Buttons */}
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               {!isInstalled && (isInstallable || isIOS) && (
                 <button
                   type="button"
@@ -831,7 +1286,7 @@ export default function App() {
                     else if (isIOS) setIosGuideOpen(true);
                   }}
                   aria-label="Instalar aplicación PWA"
-                  className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+                  className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
                 >
                   <IconDownload className="w-5 h-5" />
                 </button>
@@ -841,7 +1296,7 @@ export default function App() {
                 type="button"
                 onClick={handleToggleMute}
                 aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
-                className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+                className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
               >
                 <IconVolume muted={muted} className="w-5 h-5" />
               </button>
@@ -850,7 +1305,7 @@ export default function App() {
                 type="button"
                 onClick={handleToggleTheme}
                 aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+                className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
               >
                 {theme === 'dark' ? <IconSun className="w-5 h-5" /> : <IconMoon className="w-5 h-5" />}
               </button>
@@ -862,7 +1317,7 @@ export default function App() {
                   setRulesOpen(true);
                 }}
                 aria-label="Reglas y ayuda"
-                className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+                className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
               >
                 <IconHelp className="w-5 h-5" />
               </button>

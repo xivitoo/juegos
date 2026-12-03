@@ -1091,7 +1091,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
   );
 
   return (
-    <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1.5 sm:gap-2">
+    <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 gap-1.5 sm:gap-2 overflow-y-auto lg:overflow-hidden native-scroll">
       {/* Top Bank & Result Strip */}
       <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center gap-3">
@@ -1353,7 +1353,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('half:low')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[10px] sm:text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
                 >
                   1–18
                   {renderBetBadge('half:low')}
@@ -1362,7 +1362,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('parity:even')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[10px] sm:text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
                 >
                   Par
                   {renderBetBadge('parity:even')}
@@ -1371,7 +1371,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('color:red')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-red-700 bg-red-600 text-white text-[11px] font-bold active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-red-700 bg-red-600 text-white text-[10px] sm:text-[11px] font-bold active:scale-[0.97]"
                 >
                   Rojo
                   {renderBetBadge('color:red')}
@@ -1380,7 +1380,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('color:black')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-800 bg-neutral-950 text-white dark:border-neutral-300 dark:bg-white dark:text-neutral-950 text-[11px] font-bold active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-800 bg-neutral-950 text-white dark:border-neutral-300 dark:bg-white dark:text-neutral-950 text-[10px] sm:text-[11px] font-bold active:scale-[0.97]"
                 >
                   {isDark ? 'Blanco' : 'Negro'}
                   {renderBetBadge('color:black')}
@@ -1389,7 +1389,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('parity:odd')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[10px] sm:text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
                 >
                   Impar
                   {renderBetBadge('parity:odd')}
@@ -1398,7 +1398,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('half:high')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[10px] sm:text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
                 >
                   19–36
                   {renderBetBadge('half:high')}

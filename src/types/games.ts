@@ -15,7 +15,25 @@ export type GameId =
   | 'connect4'
   | 'tictactoe'
   | 'scrabble'
-  | 'virus';
+  | 'virus'
+  | 'oca'
+  | 'impostor'
+  | 'pinturillo'
+  | 'yahtzee'
+  | 'pueblo'
+  | 'domino'
+  | 'presidente'
+  | 'mentiroso'
+  | 'uno'
+  | 'ronda'
+  | 'jenga'
+  | 'chinchon'
+  | 'poker'
+  | 'monopoly'
+  | 'catan'
+  | 'memory'
+  | 'checkers'
+  | 'chess';
 
 export type SidebarTab = 'games' | 'daily' | 'records';
 
@@ -83,6 +101,201 @@ export const GAME_CATALOG: GameCatalogItem[] = [
       'Disponible contra la IA (2J o 4J) y en sala Online de 2 a 4 jugadores.'
     ],
     controls: 'Pulsa Tirar dado y toca cualquiera de las fichas iluminadas para mover.'
+  },
+  {
+    id: 'oca',
+    name: 'La Oca',
+    shortDesc: 'Juego tradicional de 63 casillas con ocas, puentes y cárcel',
+    category: 'Tablero',
+    rules: [
+      'Avanza por la espiral de 63 casillas hasta alcanzar el Jardín de la Oca con tirada exacta (el exceso rebota hacia atrás).',
+      'De oca a oca y tiro porque me toca; de puente a puente (6↔12) y de dado a dado (26↔53).',
+      'Evita las casillas de castigo: Posada (1 turno), Pozo (2 turnos), Laberinto (retrocedes al 30), Cárcel (2 turnos) y Calavera (vuelves al 1).',
+      'Juega contra la IA o en modo local (2–4 jugadores en el mismo dispositivo).'
+    ],
+    controls: 'Pulsa Tirar dado y observa el avance automático de tu ficha.'
+  },
+  {
+    id: 'monopoly',
+    name: 'Monopoly',
+    shortDesc: 'Compra calles, construye casas y negocia (IA y Online 2–4J)',
+    category: 'Estrategia',
+    rules: [
+      'Recorre el tablero de 40 casillas comprando calles, estaciones y servicios públicos.',
+      'Completa todos los solares de un mismo color para duplicar el alquiler base y construir casas u hoteles.',
+      'Gestiona tus finanzas hipotecando propiedades si necesitas liquidez y aprovecha las tarjetas de Suerte y Caja de Comunidad.',
+      'Gana el último jugador que conserve solvencia. Disponible Vs IA y Online (2–4J).'
+    ],
+    controls: 'Tira los dados, compra o pasa propiedades y usa el panel de gestión para edificar o hipotecar.'
+  },
+  {
+    id: 'catan',
+    name: 'Catan',
+    shortDesc: 'Coloniza la isla, comercia y alcanza 10 PV (IA y Online 2–4J)',
+    category: 'Estrategia',
+    rules: [
+      'Coloca 2 poblados y 2 caminos iniciales en la isla hexagonal para recolectar Madera, Ladrillo, Oveja, Trigo y Piedra según los 2 dados.',
+      'Si sale un 7, quienes tengan más de 7 cartas descartan la mitad y quien tiró mueve al Ladrón para bloquear un hexágono y robar 1 recurso.',
+      'Construye caminos, poblados, ciudades y cartas de desarrollo, o comercia 4:1 con la banca, puertos e intercambios entre jugadores.',
+      'Gana quien alcance 10 Puntos de Victoria (incluyendo Ruta más Larga y Gran Ejército).'
+    ],
+    controls: 'Tira los dados y elige una acción (Construir, Comerciar o Desarrollo) tocando vértices, aristas o hexágonos.'
+  },
+  {
+    id: 'domino',
+    name: 'Dominó',
+    shortDesc: 'Doble seis clásico con pozo y cierre (IA y Online 2–4J)',
+    category: 'Tablero',
+    rules: [
+      'Se reparten 7 fichas por jugador del dominó clásico doble-seis (28 fichas).',
+      'Coloca una ficha que coincida con alguno de los dos extremos abiertos de la cadena.',
+      'Si no tienes ficha válida en 2 o 3 jugadores, robas del pozo hasta poder jugar o pasar.',
+      'Gana quien se quede sin fichas primero o quien sume menos puntos si la partida se cierra (tranca).'
+    ],
+    controls: 'Toca una ficha iluminada de tu mano y elige el extremo izquierdo o derecho si ambos encajan.'
+  },
+  {
+    id: 'yahtzee',
+    name: 'Yahtzee',
+    shortDesc: '5 dados y 13 combinaciones estratégicas (Solo, IA y Online)',
+    category: 'Azar',
+    rules: [
+      'En cada turno dispones de hasta 3 lanzamientos con 5 dados, pudiendo bloquear los dados que quieras conservar.',
+      'Anota cada turno exactamente en una de las 13 categorías: Sección Superior (1–6, con +35 bonus si sumas 63+) o Combinaciones.',
+      'Combos: Trío, Póker, Full (25), Escalera Corta (30), Escalera Larga (40), Yahtzee (50) y Suerte.',
+      'Disponible en Solo, Vs IA y sala Online (2–4 jugadores).'
+    ],
+    controls: 'Tira los dados, tócalos para bloquear/desbloquear y pulsa una categoría abierta para anotar.'
+  },
+  {
+    id: 'jenga',
+    name: 'Jenga 3D',
+    shortDesc: 'Torre física de madera 3D con extracción táctil (Solo y Local)',
+    category: 'Habilidad',
+    rules: [
+      'Extrae con cuidado un bloque de cualquier piso inferior al piso superior completo sin derribar la torre.',
+      'Al extraerlo, el bloque se coloca automáticamente en la cima formando nuevos pisos de 3 bloques.',
+      'Cada bloque retirado desplaza el centro de gravedad de la torre aumentando el riesgo de derrumbe real en 3D.',
+      'Juega en Solo buscando tu récord de altura o por turnos en Local (2–4J).'
+    ],
+    controls: 'Arrastra el fondo para girar la cámara 360° y toca/pulsa un bloque accesible para extraerlo.'
+  },
+  {
+    id: 'impostor',
+    name: 'El Impostor / El Espía',
+    shortDesc: 'Descubre quién no conoce la palabra secreta (Local y Online 3–8J)',
+    category: 'Social',
+    rules: [
+      'Todos los ciudadanos reciben la misma palabra secreta y su categoría; el Impostor solo recibe la categoría.',
+      'Por turnos o en debate abierto, cada jugador dice una pista breve relacionada con la palabra sin delatarla demasiado.',
+      'Tras la ronda de pistas, votad para expulsar al sospechoso. Si expulsan al Impostor, este aún puede ganar si acierta la palabra.',
+      'Disponible en sala Online (3–8J) y modo Presencial pasando el móvil (3–8J).'
+    ],
+    controls: 'Consulta tu rol secreto, envía tu pista breve y vota en la fase de votación.'
+  },
+  {
+    id: 'pinturillo',
+    name: 'Pinturillo',
+    shortDesc: 'Dibuja la palabra y adivina a toda velocidad (Local y Online 2–8J)',
+    category: 'Social',
+    rules: [
+      'El dibujante elige 1 de 3 palabras secretas y dispone de 75 segundos para ilustrarla en el lienzo.',
+      'El resto de jugadores escribe sus respuestas en el chat en tiempo real; cuanto antes aciertes, más puntos sumas.',
+      'Conforme pasa el tiempo aparecen pistas progresivas con letras descubiertas.',
+      'Disponible en sala Online (2–8 jugadores) y pizarra libre/retos en local.'
+    ],
+    controls: 'Elige color, grosor o goma para dibujar en el lienzo; escribe tus intentos en el cuadro inferior.'
+  },
+  {
+    id: 'pueblo',
+    name: 'El Pueblo Duerme',
+    shortDesc: 'Lobos, Vidente, Médico y Aldeanos (Local y Online 4–10J)',
+    category: 'Social',
+    rules: [
+      'Durante la Noche, los Lobos eligen en secreto una víctima, el Médico protege a alguien y la Vidente investiga un rol.',
+      'Al amanecer se revelan las bajas de la noche y el pueblo debate en vivo.',
+      'De Día todos votan para eliminar a un sospechoso hasta erradicar a los Lobos (o hasta que estos igualen al pueblo).',
+      'Disponible en sala Online (4–10J) y modo Narrador presencial en un dispositivo.'
+    ],
+    controls: 'En tu fase secreta elige objetivo; de día debate en el chat y emite tu voto.'
+  },
+  {
+    id: 'uno',
+    name: 'El UNO',
+    shortDesc: 'Cartas de colores, +2, +4, Reversa y grita ¡UNO! (IA y Online 2–6J)',
+    category: 'Cartas',
+    rules: [
+      'Descarta una carta que coincida en color, número o símbolo con la carta superior del descarte.',
+      'Cartas especiales: Salto, Reversa, +2, Comodín de color y +4.',
+      'Pulsa ¡UNO! antes o justo al quedarte con 1 carta; si un rival te pilla sin avisar, robas 2 cartas.',
+      'Gana quien vacíe su mano primero. Disponible Vs IA (2J/4J) y Online (2–6J).'
+    ],
+    controls: 'Toca una carta válida de tu mano, roba del mazo si no tienes jugada y pulsa ¡UNO! al quedar con 1 carta.'
+  },
+  {
+    id: 'presidente',
+    name: 'El Presidente / El Culo',
+    shortDesc: 'Jerarquía española de cartas (2 > As > Reyes...) (IA y Online 2–6J)',
+    category: 'Cartas',
+    rules: [
+      'Orden de fuerza en baraja española: 3 < 4 < 5 < 6 < 7 < Sota (10) < Caballo (11) < Rey (12) < As (1) < 2.',
+      'El líder tira 1, 2, 3 o 4 cartas iguales; los demás deben jugar la misma cantidad de rango estrictamente superior o pasar.',
+      'El 2 corta y limpia la mesa al instante otorgándote la salida. Si todos pasan, la mesa se limpia.',
+      'Quien acaba primero es Presidente y el último es Culo, con intercambio de mejores cartas en la ronda siguiente.'
+    ],
+    controls: 'Selecciona 1 o varias cartas del mismo valor y pulsa Jugar o Pasar.'
+  },
+  {
+    id: 'mentiroso',
+    name: 'El Mentiroso',
+    shortDesc: 'Engaña, oculta tus cartas y caza faroles (IA y Online 2–6J)',
+    category: 'Cartas',
+    rules: [
+      'El primer jugador anuncia un número de la baraja española y coloca de 1 a 3 cartas boca abajo.',
+      'Los siguientes deben añadir de 1 a 3 cartas asegurando que son del mismo número declarado (diciendo la verdad o mintiendo).',
+      'Antes de jugar, cualquiera puede pulsar ¡Mentiroso! sobre la última jugada: si mintió se lleva todo el montón; si decía verdad lo recoge quien acusó.',
+      'Gana quien consiga quedarse sin cartas en la mano sin ser pillado mintiendo.'
+    ],
+    controls: 'Elige tus cartas boca abajo (y valor declarado al abrir ronda), o acusa ¡Mentiroso! al último rival.'
+  },
+  {
+    id: 'ronda',
+    name: 'La Ronda Española',
+    shortDesc: 'Ronda, Tringa, Caída y encadenamiento español (IA y Online 2–4J)',
+    category: 'Cartas',
+    rules: [
+      'Baraja española de 40 cartas (1–7, 10–12). Si al repartir 3 cartas tienes pareja cantas Ronda (+1 pt) y con trío Tringa (+5 pts).',
+      'Al lanzar una carta igual a otra en la mesa la capturas junto con las cartas consecutivas ascendentes (7→10→11→12).',
+      'Caída (+1 pt): capturar justo la carta que acaba de jugar el rival anterior. Mesa limpia (+1 pt): dejar el tapete vacío.',
+      'Al terminar el mazo, quien tenga más de 20 cartas suma 1 punto por cada carta adicional.'
+    ],
+    controls: 'Toca cualquiera de tus 3 cartas para jugarla sobre la mesa.'
+  },
+  {
+    id: 'chinchon',
+    name: 'El Chinchón',
+    shortDesc: 'Forma escaleras y tríos, cierra ≤5 pts (IA y Online 2–4J)',
+    category: 'Cartas',
+    rules: [
+      'Con 7 cartas de la baraja española forma grupos de 3+ cartas: escaleras del mismo palo o tríos/cuartetos del mismo número.',
+      'En cada turno roba del mazo o del descarte y descarta 1 carta. Puedes reordenar tu mano en cualquier momento.',
+      'Si tras descartar tus cartas sueltas suman 5 puntos o menos, puedes Cerrar la ronda (con 0 pts y 2 grupos restas -10; 7 en escalera del mismo palo = Chinchón y victoria directa).',
+      'Quien supere los 100 puntos acumulados queda eliminado hasta coronar un vencedor.'
+    ],
+    controls: 'Roba del mazo o descarte, selecciona una carta para descartar o usa las flechas para ordenar.'
+  },
+  {
+    id: 'poker',
+    name: 'Póker (Hold\'em)',
+    shortDesc: 'Texas Hold\'em No-Limit con ciegas y showdown (IA y Online 2–6J)',
+    category: 'Cartas',
+    rules: [
+      'Cada jugador recibe 2 cartas privadas y comparte 5 comunitarias (Flop, Turn y River) para formar la mejor mano de 5 cartas.',
+      'Rondas de apuestas con Ciegas (SB/BB), Retirarse (Fold), Pasar/Igualar (Check/Call) y Subir (Raise) o All-in.',
+      'En modo individual usa tus fichas compartidas del casino; en Online cada jugador empieza con 1.000 fichas en mesa.',
+      'Jerarquía clásica desde Carta Alta hasta Escalera Real.'
+    ],
+    controls: 'Usa Retirarse, Pasar/Igualar o ajusta la cantidad para Subir.'
   },
   {
     id: 'virus',
@@ -249,5 +462,43 @@ export const GAME_CATALOG: GameCatalogItem[] = [
       'La velocidad aumenta ligeramente con cada intercambio continuo. Crea o únete a una sala Online (2J) sin registro.'
     ],
     controls: 'Teclado: W/S y ↑/↓. Táctil: arrastra el dedo sobre tu lado de la pista.'
+  },
+  {
+    id: 'memory',
+    name: 'Parejas de Cartas',
+    shortDesc: 'Encuentra todas las parejas en Solo, IA, Local u Online (2J)',
+    category: 'Cartas',
+    rules: [
+      'Voltea 2 cartas por turno intentando emparejar el mismo símbolo geométrico.',
+      'Si formas una pareja conservas las cartas (y mantienes el turno frente a la IA, Local u Online).',
+      'En solitario compites contra tu propio récord de intentos; en duelos gana quien reúna más parejas.',
+      'Elige cuadrícula 4×4 (8 parejas), 4×5 (10 parejas) o 6×4 (12 parejas), con sala Online (2J).'
+    ],
+    controls: 'Toca dos cartas boca abajo para destaparlas.'
+  },
+  {
+    id: 'checkers',
+    name: 'Damas',
+    shortDesc: 'Tablero 8×8 con capturas encadenadas y coronación (IA, Local, Online)',
+    category: 'Tablero',
+    rules: [
+      'Cada jugador controla 12 fichas en las casillas oscuras de un tablero de 8×8.',
+      'Mueve en diagonal hacia delante una casilla. La captura saltando sobre una ficha rival es obligatoria y admite saltos múltiples en cadena.',
+      'Al llegar a la última fila rival la ficha corona en Dama y puede mover y capturar en diagonal tanto hacia delante como hacia atrás.',
+      'Gana quien capture todas las fichas rivales o las deje sin movimientos legales. Disponible Vs IA, 2J Local y Online (2J).'
+    ],
+    controls: 'Toca una ficha iluminada para ver sus movimientos legales y toca la casilla destino.'
+  },
+  {
+    id: 'chess',
+    name: 'Ajedrez',
+    shortDesc: 'Reglas oficiales 8×8 con enroque, al paso y coronación (IA y Online)',
+    category: 'Estrategia',
+    rules: [
+      'Ajedrez clásico completo con movimiento legal validado, jaque, jaque mate y ahogado.',
+      'Incluye enroque corto y largo, captura al paso y promoción de peón (Dama, Torre, Alfil o Caballo).',
+      'Disponible contra IA (Normal o Difícil), 2 Jugadores en local (con giro automático opcional) y sala Online (2J).'
+    ],
+    controls: 'Toca una pieza para ver sus casillas legales y toca el destino para moverla.'
   }
 ];

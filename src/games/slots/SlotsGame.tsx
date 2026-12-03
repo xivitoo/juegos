@@ -453,7 +453,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
       : 'w-5 h-5 sm:w-7 sm:h-7';
 
   return (
-    <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6">
+    <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 overflow-y-auto native-scroll">
       {/* Bank header */}
       <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-neutral-200 dark:border-neutral-800">
         <div>
@@ -492,7 +492,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
       {/* Center machine + Pull Lever */}
       <div
         ref={machineAreaRef}
-        className="flex-1 w-full flex flex-col items-center justify-center min-h-0 overflow-hidden gap-2 my-0.5"
+        className="flex-1 w-full flex flex-col items-center justify-center min-h-[175px] overflow-hidden gap-2 my-0.5"
       >
         {showPaytable && (
           <div className="w-full max-h-[108px] overflow-y-auto native-scroll p-2.5 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 grid grid-cols-2 sm:grid-cols-3 gap-1 shrink-0">

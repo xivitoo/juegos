@@ -1,0 +1,690 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  createSpanish40Deck,
+  evaluateChinchonHand,
+  shuffleArr,
+  sortPresidenteHand,
+  spanishRankLabel,
+} from '../../../server/cardGamesLogic';
+import type { ChinchonPublicState, SpanishCardDTO } from '../../../server/types';
+import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { SpanishCardView } from '../../components/SpanishCardView';
+import { useOnlineRoom } from '../../services/onlineClient';
+import { soundService } from '../../services/soundService';
+import { SuiteStats, storageService } from '../../services/storageService';
+
+export type ChinchonMode = 'ai-2p' | 'ai-4p' | 'online';
+
+interface ChinchonGameProps {
+  mode: ChinchonMode;
+  restartNonce: number;
+  stats: SuiteStats;
+  onStatsChange: (next: SuiteStats) => void;
+  onMetaChange: (meta: string) => void;
+  initialRoomCode?: string | null;
+  onInitialRoomConsumed?: () => void;
+}
+
+interface LocalChinchonState {
+  phase: 'playing' | 'round_end' | 'finished';
+  subPhase: 'draw' | 'discard';
+  roundNumber: number;
+  playerCount: number;
+  deck: SpanishCardDTO[];
+  discard: SpanishCardDTO[];
+  hands: SpanishCardDTO[][];
+  totalPoints: number[];
+  eliminated: boolean[];
+  roundDelta: (number | null)[];
+  turnSeat: number;
+  winnerSeat: number | null;
+  lastEventText: string;
+}
+
+function dealChinchonRoundState(
+  prev: LocalChinchonState | null,
+  playerCount: number
+): LocalChinchonState {
+  const deck = createSpanish40Deck();
+  const totalPoints = prev ? [...prev.totalPoints] : Array(playerCount).fill(0);
+  const eliminated = prev ? [...prev.eliminated] : Array(playerCount).fill(false);
+  const roundNumber = prev ? prev.roundNumber + 1 : 1;
+  const hands: SpanishCardDTO[][] = Array.from({ length: playerCount }, () => []);
+
+  for (let s = 0; s < playerCount; s++) {
+    if (eliminated[s]) continue;
+    for (let i = 0; i < 7; i++) {
+      const c = deck.pop();
+      if (c) hands[s].push(c);
+    }
+    hands[s] = sortPresidenteHand(hands[s]);
+  }
+  const firstDiscard = deck.pop();
+  const alive = Array.from({ length: playerCount }, (_, i) => i).filter((s) => !eliminated[s]);
+  const starter = alive[(roundNumber - 1) % alive.length] ?? 0;
+
+  return {
+    phase: 'playing',
+    subPhase: 'draw',
+    roundNumber,
+    playerCount,
+    deck,
+    discard: firstDiscard ? [firstDiscard] : [],
+    hands,
+    totalPoints,
+    eliminated,
+    roundDelta: Array(playerCount).fill(null),
+    turnSeat: starter,
+    winnerSeat: null,
+    lastEventText: `Ronda ${roundNumber}. ${starter === 0 ? 'Tu turno: roba del mazo o descarte.' : `Bot ${starter} empieza.`}`,
+  };
+}
+
+export const ChinchonGame: React.FC<ChinchonGameProps> = ({
+  mode,
+  restartNonce,
+  onStatsChange,
+  onMetaChange,
+  initialRoomCode,
+  onInitialRoomConsumed,
+}) => {
+  const online = useOnlineRoom({
+    gameId: 'chinchon',
+    initialRoomCode: mode === 'online' ? initialRoomCode : null,
+    onInitialRoomConsumed,
+  });
+
+  const localCount = mode === 'ai-4p' ? 4 : 2;
+  const [local, setLocal] = useState<LocalChinchonState>(() =>
+    dealChinchonRoundState(null, localCount)
+  );
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const statsRecordedRef = useRef(false);
+
+  const onlineState: ChinchonPublicState | null =
+    mode === 'online' && online.room?.snapshot.gameId === 'chinchon'
+      ? online.room.snapshot.state
+      : null;
+
+  useEffect(() => {
+    setSelectedIdx(null);
+    statsRecordedRef.current = false;
+    if (mode !== 'online') setLocal(dealChinchonRoundState(null, mode === 'ai-4p' ? 4 : 2));
+  }, [mode, restartNonce]);
+
+  useEffect(() => {
+    if (mode === 'online') {
+      if (!onlineState) onMetaChange('Sala online (2–4 jugadores)');
+      else
+        onMetaChange(
+          `Ronda ${onlineState.roundNumber} · Tus pts: ${
+            onlineState.players.find((p) => p.seat === online.room?.mySeat)?.totalPoints ?? 0
+          }/100`
+        );
+    } else {
+      onMetaChange(`Ronda ${local.roundNumber} · Tus pts: ${local.totalPoints[0]}/100`);
+    }
+  }, [local.roundNumber, local.totalPoints, mode, onMetaChange, online.room?.mySeat, onlineState]);
+
+  const recordWin = (won: boolean) => {
+    if (statsRecordedRef.current) return;
+    statsRecordedRef.current = true;
+    const next = storageService.updateStats((prev) => ({
+      ...prev,
+      chinchon: {
+        played: prev.chinchon.played + 1,
+        won: prev.chinchon.won + (won ? 1 : 0),
+      },
+    }));
+    onStatsChange(next);
+  };
+
+  useEffect(() => {
+    if (mode !== 'online' && local.phase === 'finished') {
+      recordWin(local.winnerSeat === 0);
+    }
+    if (mode === 'online' && onlineState?.phase === 'finished' && online.room) {
+      recordWin(onlineState.winnerSeat === online.room.mySeat);
+    }
+  }, [local.phase, local.winnerSeat, mode, onlineState, online.room]);
+
+  const activeHand = mode === 'online' ? (onlineState?.myHand ?? []) : local.hands[0];
+  const myEval = useMemo(() => evaluateChinchonHand(activeHand), [activeHand]);
+  const meldCardIds = useMemo(() => {
+    const set = new Set<string>();
+    myEval.meldGroups.forEach((g) => g.forEach((c) => set.add(c.id)));
+    return set;
+  }, [myEval]);
+
+  const selectedEvalIfDiscarded = useMemo(() => {
+    if (selectedIdx === null || selectedIdx < 0 || selectedIdx >= activeHand.length) return null;
+    if (activeHand.length !== 8) return null;
+    return evaluateChinchonHand(activeHand.filter((_, i) => i !== selectedIdx));
+  }, [activeHand, selectedIdx]);
+
+  const localDraw = (seat: number, source: 'deck' | 'discard') => {
+    setLocal((prev) => {
+      if (prev.phase !== 'playing' || prev.turnSeat !== seat || prev.subPhase !== 'draw') return prev;
+      const deck = [...prev.deck];
+      const discard = [...prev.discard];
+      const hands = prev.hands.map((h) => [...h]);
+      let card: SpanishCardDTO | undefined;
+      if (source === 'discard' && discard.length > 0) {
+        card = discard.pop();
+      } else {
+        if (deck.length === 0 && discard.length > 1) {
+          const top = discard.pop()!;
+          deck.push(...shuffleArr(discard.splice(0, discard.length)));
+          discard.push(top);
+        }
+        card = deck.pop();
+      }
+      if (!card) return prev;
+      hands[seat].push(card);
+      return {
+        ...prev,
+        deck,
+        discard,
+        hands,
+        subPhase: 'discard',
+        lastEventText: `${seat === 0 ? 'Robaste' : `Bot ${seat} robó`} del ${
+          source === 'discard' ? 'descarte' : 'mazo'
+        }.`,
+      };
+    });
+  };
+
+  const localDiscard = (seat: number, idx: number, close = false) => {
+    setLocal((prev) => {
+      if (prev.phase !== 'playing' || prev.turnSeat !== seat || prev.subPhase !== 'discard') return prev;
+      const hands = prev.hands.map((h) => [...h]);
+      const discard = [...prev.discard];
+      if (idx < 0 || idx >= hands[seat].length) return prev;
+      const remaining = hands[seat].filter((_, i) => i !== idx);
+      const evalRes = evaluateChinchonHand(remaining);
+      if (close && !evalRes.canClose && !evalRes.isChinchon) return prev;
+
+      const [thrown] = hands[seat].splice(idx, 1);
+      discard.push(thrown);
+
+      if (close || evalRes.isChinchon) {
+        if (evalRes.isChinchon) {
+          return {
+            ...prev,
+            hands,
+            discard,
+            phase: 'finished',
+            winnerSeat: seat,
+            lastEventText: `¡CHINCHÓN! ${seat === 0 ? '¡Has ganado!' : `Bot ${seat} hizo Chinchón.`}`,
+          };
+        }
+
+        const totalPoints = [...prev.totalPoints];
+        const eliminated = [...prev.eliminated];
+        const roundDelta = [...prev.roundDelta];
+        for (let s = 0; s < prev.playerCount; s++) {
+          if (eliminated[s]) continue;
+          const r = evaluateChinchonHand(hands[s]).deadwoodPoints;
+          roundDelta[s] = r;
+          totalPoints[s] += r;
+          if (totalPoints[s] > 100) eliminated[s] = true;
+        }
+        const survivors = Array.from({ length: prev.playerCount }, (_, i) => i).filter(
+          (s) => !eliminated[s]
+        );
+        if (survivors.length <= 1) {
+          let winner = survivors[0] ?? 0;
+          if (survivors.length === 0) {
+            winner = totalPoints.reduce((best, pts, s) => (pts < totalPoints[best] ? s : best), 0);
+          }
+          return {
+            ...prev,
+            hands,
+            discard,
+            totalPoints,
+            eliminated,
+            roundDelta,
+            phase: 'finished',
+            winnerSeat: winner,
+            lastEventText: `${winner === 0 ? '¡Ganaste El Chinchón!' : `Bot ${winner} gana la partida.`}`,
+          };
+        }
+        return {
+          ...prev,
+          hands,
+          discard,
+          totalPoints,
+          eliminated,
+          roundDelta,
+          phase: 'round_end',
+          lastEventText: `${seat === 0 ? 'Cerraste' : `Bot ${seat} cerró`} la ronda (${evalRes.deadwoodPoints} pts).`,
+        };
+      }
+
+      const alive = Array.from({ length: prev.playerCount }, (_, i) => i).filter(
+        (s) => !prev.eliminated[s]
+      );
+      const nextSeat = alive[(alive.indexOf(seat) + 1) % alive.length] ?? 0;
+      return {
+        ...prev,
+        hands,
+        discard,
+        subPhase: 'draw',
+        turnSeat: nextSeat,
+        lastEventText: `${seat === 0 ? 'Descartaste' : `Bot ${seat} descartó`} ${spanishRankLabel(thrown.rank)}.`,
+      };
+    });
+  };
+
+  // Bot turn
+  useEffect(() => {
+    if (mode === 'online' || local.phase !== 'playing' || local.turnSeat === 0) return;
+    const seat = local.turnSeat;
+    const timer = window.setTimeout(() => {
+      if (local.subPhase === 'draw') {
+        const top = local.discard[local.discard.length - 1];
+        const currEval = evaluateChinchonHand(local.hands[seat]);
+        const withTopEval = top ? evaluateChinchonHand([...local.hands[seat], top]) : null;
+        const takeDiscard =
+          withTopEval !== null &&
+          withTopEval.meldGroups.length > currEval.meldGroups.length;
+        localDraw(seat, takeDiscard ? 'discard' : 'deck');
+      } else {
+        const hand = local.hands[seat];
+        let bestIdx = 0;
+        let bestScore = 9999;
+        let bestCanClose = false;
+        for (let i = 0; i < hand.length; i++) {
+          const ev = evaluateChinchonHand(hand.filter((_, idx) => idx !== i));
+          if (ev.isChinchon) {
+            bestIdx = i;
+            bestCanClose = true;
+            break;
+          }
+          if (ev.deadwoodPoints < bestScore) {
+            bestScore = ev.deadwoodPoints;
+            bestIdx = i;
+            bestCanClose = ev.canClose;
+          }
+        }
+        localDiscard(seat, bestIdx, bestCanClose);
+      }
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [local, mode]);
+
+  if (mode === 'online') {
+    if (
+      !online.room ||
+      !onlineState ||
+      onlineState.phase === 'waiting' ||
+      online.room.playerCount < online.room.minPlayers
+    ) {
+      return (
+        <OnlineRoomLobby
+          gameId="chinchon"
+          gameName="El Chinchón"
+          subtitle="Sala temporal para 2–4 jugadores · Forma tríos o escaleras y cierra con <= 5 pts"
+          connState={online.connState}
+          room={online.room}
+          errorMsg={online.errorMsg}
+          onCreateRoom={online.createRoom}
+          onJoinRoom={online.joinRoom}
+          onLeaveRoom={online.leaveRoom}
+          onStartRoom={online.startRoom}
+        />
+      );
+    }
+
+    const mySeat = online.room.mySeat;
+    const isMyTurn = onlineState.phase === 'playing' && onlineState.turnSeat === mySeat;
+    const canDraw = isMyTurn && onlineState.subPhase === 'draw';
+    const canDiscard = isMyTurn && onlineState.subPhase === 'discard';
+
+    return (
+      <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
+        <OnlineRoomBar
+          gameId="chinchon"
+          gameName="El Chinchón"
+          room={online.room}
+          onLeaveRoom={online.leaveRoom}
+        />
+        {onlineState.phase === 'finished' && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              disabled={onlineState.myRematchVoted}
+              onClick={() => online.sendAction({ type: 'room:rematch' })}
+              className="min-h-[42px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+            >
+              {onlineState.myRematchVoted
+                ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
+                : `Revancha (${onlineState.rematchVotes}/${onlineState.players.length})`}
+            </button>
+          </div>
+        )}
+
+        <div className={`grid ${onlineState.players.length <= 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
+          {onlineState.players.map((p) => (
+            <div
+              key={p.seat}
+              className={`rounded-xl border p-2 text-center text-xs ${
+                onlineState.turnSeat === p.seat && onlineState.phase === 'playing'
+                  ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+              } ${p.eliminated ? 'opacity-50' : ''}`}
+            >
+              <div className="font-bold text-neutral-900 dark:text-white">
+                J{p.seat + 1} {p.seat === mySeat ? '(Tú)' : ''}
+              </div>
+              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                {p.totalPoints}/100 pts {p.roundDelta !== null ? `(${p.roundDelta >= 0 ? '+' : ''}${p.roundDelta})` : ''}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3">
+          <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+            {onlineState.lastEventText}
+          </div>
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              disabled={!canDraw}
+              onClick={() => {
+                soundService.tap();
+                online.sendAction({ type: 'chinchon:draw', source: 'deck' });
+              }}
+              className="flex flex-col items-center gap-1 cursor-pointer disabled:opacity-60"
+            >
+              <SpanishCardView card={{ id: 'back', suit: 'oros', rank: 1 }} faceDown />
+              <span className="text-[11px] font-semibold">Mazo ({onlineState.deckCount})</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={!canDraw || !onlineState.discardTop}
+              onClick={() => {
+                soundService.tap();
+                online.sendAction({ type: 'chinchon:draw', source: 'discard' });
+              }}
+              className="flex flex-col items-center gap-1 cursor-pointer disabled:opacity-60"
+            >
+              {onlineState.discardTop ? (
+                <SpanishCardView card={onlineState.discardTop} />
+              ) : (
+                <div className="w-14 h-20 sm:w-16 sm:h-24 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700" />
+              )}
+              <span className="text-[11px] font-semibold">Descarte</span>
+            </button>
+          </div>
+
+          {onlineState.phase === 'round_end' && (
+            <button
+              type="button"
+              onClick={() => online.sendAction({ type: 'chinchon:next_round' })}
+              className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+            >
+              Siguiente ronda
+            </button>
+          )}
+        </div>
+
+        {onlineState.phase === 'playing' && (
+          <div className="flex flex-col gap-2.5 items-center">
+            <div className="text-xs text-neutral-500">
+              Cartas ligadas en verde · Puntos sueltos actuales:{' '}
+              <strong className="text-neutral-900 dark:text-white">{myEval.deadwoodPoints}</strong>
+            </div>
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {onlineState.myHand.map((card, i) => (
+                <SpanishCardView
+                  key={card.id}
+                  card={card}
+                  selected={selectedIdx === i}
+                  highlighted={meldCardIds.has(card.id)}
+                  onClick={() => setSelectedIdx(selectedIdx === i ? null : i)}
+                />
+              ))}
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                disabled={selectedIdx === null || selectedIdx === 0}
+                onClick={() => {
+                  if (selectedIdx === null || selectedIdx === 0) return;
+                  online.sendAction({
+                    type: 'chinchon:reorder',
+                    fromIdx: selectedIdx,
+                    toIdx: selectedIdx - 1,
+                  });
+                  setSelectedIdx(selectedIdx - 1);
+                }}
+                className="min-h-[44px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+              >
+                ◀ Mover
+              </button>
+              <button
+                type="button"
+                disabled={selectedIdx === null || selectedIdx >= onlineState.myHand.length - 1}
+                onClick={() => {
+                  if (selectedIdx === null || selectedIdx >= onlineState.myHand.length - 1) return;
+                  online.sendAction({
+                    type: 'chinchon:reorder',
+                    fromIdx: selectedIdx,
+                    toIdx: selectedIdx + 1,
+                  });
+                  setSelectedIdx(selectedIdx + 1);
+                }}
+                className="min-h-[44px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+              >
+                Mover ▶
+              </button>
+              <button
+                type="button"
+                disabled={!canDiscard || selectedIdx === null}
+                onClick={() => {
+                  if (selectedIdx === null) return;
+                  const c = onlineState.myHand[selectedIdx];
+                  if (!c) return;
+                  soundService.tap();
+                  online.sendAction({ type: 'chinchon:discard', cardId: c.id, close: false });
+                  setSelectedIdx(null);
+                }}
+                className="min-h-[44px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40 cursor-pointer"
+              >
+                Descartar
+              </button>
+              {selectedEvalIfDiscarded?.canClose && canDiscard && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (selectedIdx === null) return;
+                    const c = onlineState.myHand[selectedIdx];
+                    if (!c) return;
+                    online.sendAction({ type: 'chinchon:discard', cardId: c.id, close: true });
+                    setSelectedIdx(null);
+                  }}
+                  className="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                >
+                  ¡Cerrar ({selectedEvalIfDiscarded.deadwoodPoints} pts)!
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // VS IA
+  const isMyTurn = local.phase === 'playing' && local.turnSeat === 0;
+  const canDraw = isMyTurn && local.subPhase === 'draw';
+  const canDiscard = isMyTurn && local.subPhase === 'discard';
+  const topDiscard = local.discard[local.discard.length - 1] ?? null;
+
+  return (
+    <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
+      <div className={`grid ${local.playerCount === 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
+        {local.hands.map((_, s) => (
+          <div
+            key={s}
+            className={`rounded-xl border p-2 text-center text-xs ${
+              local.turnSeat === s && local.phase === 'playing'
+                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+            } ${local.eliminated[s] ? 'opacity-50' : ''}`}
+          >
+            <div className="font-bold text-neutral-900 dark:text-white">
+              {s === 0 ? 'Tú' : `Bot ${s}`}
+            </div>
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              {local.totalPoints[s]}/100 pts{' '}
+              {local.roundDelta[s] !== null ? `(${local.roundDelta[s]! >= 0 ? '+' : ''}${local.roundDelta[s]})` : ''}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3">
+        <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+          {local.lastEventText}
+        </div>
+        <div className="flex items-center gap-6">
+          <button
+            type="button"
+            disabled={!canDraw}
+            onClick={() => {
+              soundService.tap();
+              localDraw(0, 'deck');
+            }}
+            className="flex flex-col items-center gap-1 cursor-pointer disabled:opacity-60"
+          >
+            <SpanishCardView card={{ id: 'back', suit: 'oros', rank: 1 }} faceDown />
+            <span className="text-[11px] font-semibold">Mazo ({local.deck.length})</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!canDraw || !topDiscard}
+            onClick={() => {
+              soundService.tap();
+              localDraw(0, 'discard');
+            }}
+            className="flex flex-col items-center gap-1 cursor-pointer disabled:opacity-60"
+          >
+            {topDiscard ? (
+              <SpanishCardView card={topDiscard} />
+            ) : (
+              <div className="w-14 h-20 sm:w-16 sm:h-24 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700" />
+            )}
+            <span className="text-[11px] font-semibold">Descarte</span>
+          </button>
+        </div>
+
+        {local.phase === 'round_end' && (
+          <button
+            type="button"
+            onClick={() => setLocal((prev) => dealChinchonRoundState(prev, prev.playerCount))}
+            className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+          >
+            Siguiente ronda
+          </button>
+        )}
+        {local.phase === 'finished' && (
+          <button
+            type="button"
+            onClick={() => setLocal(dealChinchonRoundState(null, localCount))}
+            className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+          >
+            Nueva partida
+          </button>
+        )}
+      </div>
+
+      {local.phase === 'playing' && (
+        <div className="flex flex-col gap-2.5 items-center">
+          <div className="text-xs text-neutral-500">
+            Cartas ligadas en verde · Puntos sueltos:{' '}
+            <strong className="text-neutral-900 dark:text-white">{myEval.deadwoodPoints}</strong>
+          </div>
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {local.hands[0].map((card, i) => (
+              <SpanishCardView
+                key={card.id}
+                card={card}
+                selected={selectedIdx === i}
+                highlighted={meldCardIds.has(card.id)}
+                onClick={() => setSelectedIdx(selectedIdx === i ? null : i)}
+              />
+            ))}
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              disabled={selectedIdx === null || selectedIdx === 0}
+              onClick={() => {
+                if (selectedIdx === null || selectedIdx === 0) return;
+                setLocal((prev) => {
+                  const hands = prev.hands.map((h) => [...h]);
+                  const [item] = hands[0].splice(selectedIdx, 1);
+                  hands[0].splice(selectedIdx - 1, 0, item);
+                  return { ...prev, hands };
+                });
+                setSelectedIdx(selectedIdx - 1);
+              }}
+              className="min-h-[44px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+            >
+              ◀ Mover
+            </button>
+            <button
+              type="button"
+              disabled={selectedIdx === null || selectedIdx >= local.hands[0].length - 1}
+              onClick={() => {
+                if (selectedIdx === null || selectedIdx >= local.hands[0].length - 1) return;
+                setLocal((prev) => {
+                  const hands = prev.hands.map((h) => [...h]);
+                  const [item] = hands[0].splice(selectedIdx, 1);
+                  hands[0].splice(selectedIdx + 1, 0, item);
+                  return { ...prev, hands };
+                });
+                setSelectedIdx(selectedIdx + 1);
+              }}
+              className="min-h-[44px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+            >
+              Mover ▶
+            </button>
+            <button
+              type="button"
+              disabled={!canDiscard || selectedIdx === null}
+              onClick={() => {
+                if (selectedIdx === null) return;
+                soundService.tap();
+                localDiscard(0, selectedIdx, false);
+                setSelectedIdx(null);
+              }}
+              className="min-h-[44px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40 cursor-pointer"
+            >
+              Descartar
+            </button>
+            {selectedEvalIfDiscarded?.canClose && canDiscard && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedIdx === null) return;
+                  soundService.tap();
+                  localDiscard(0, selectedIdx, true);
+                  setSelectedIdx(null);
+                }}
+                className="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+              >
+                ¡Cerrar ({selectedEvalIfDiscarded.deadwoodPoints} pts)!
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

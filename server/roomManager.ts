@@ -12,6 +12,19 @@ import {
   startNewGameMatch,
 } from './newGamesHandlers.ts';
 import { PARCHIS_COLOR_LABELS, createInitialParchisPlayers } from './parchisLogic.ts';
+import {
+  EXTRA_ONLINE_GAME_IDS,
+  type ExtraInternalGame,
+  buildExtraGameSnapshot,
+  createInitialExtraGame,
+  getExtraRoomLimits,
+  handleExtraGameMessage,
+  handleExtraGameRematch,
+  handleExtraPlayerDrop,
+  isExtraOnlineGameId,
+  startExtraGameMatch,
+} from './extraGamesHub.ts';
+import type { ExtraRoomCtx } from './partyGamesLogic.ts';
 import type {
   BJCard,
   BJSeatPublicState,
@@ -116,12 +129,13 @@ type InternalGame =
   | BriscaInternal
   | PongInternal
   | WordChainInternal
-  | NewInternalGame;
+  | NewInternalGame
+  | ExtraInternalGame;
 
 interface RoomRecord {
   code: string;
   gameId: OnlineGameId;
-  seats: [SeatRecord | null, SeatRecord | null, SeatRecord | null, SeatRecord | null];
+  seats: (SeatRecord | null)[];
   notice: string | null;
   lastActivityAt: number;
   timers: Set<ReturnType<typeof setTimeout>>;
@@ -140,9 +154,11 @@ const ALL_ONLINE_GAME_IDS: ReadonlySet<OnlineGameId> = new Set([
   'scrabble',
   'virus',
   'parchis',
+  ...EXTRA_ONLINE_GAME_IDS,
 ]);
 
 function getRoomLimits(gameId: OnlineGameId): { min: number; max: number } {
+  if (isExtraOnlineGameId(gameId)) return getExtraRoomLimits(gameId);
   if (gameId === 'parchis' || gameId === 'virus') return { min: 2, max: 4 };
   return { min: 2, max: 2 };
 }
@@ -304,6 +320,8 @@ function getBriscaSwapRank(
 function createInitialGame(gameId: OnlineGameId): InternalGame {
   const newGame = createInitialNewGame(gameId);
   if (newGame) return newGame;
+  const extraGame = createInitialExtraGame(gameId);
+  if (extraGame) return extraGame;
 
   switch (gameId) {
     case 'blackjack':
@@ -437,15 +455,42 @@ export class RoomManager {
   }
 
   private getFirstOccupiedSeat(room: RoomRecord): SeatIndex {
-    for (const idx of [0, 1, 2, 3] as const) {
+    for (let idx = 0; idx < room.seats.length; idx++) {
       if (room.seats[idx]) return idx;
     }
     return 0;
   }
 
+  private getExtraCtx(room: RoomRecord): ExtraRoomCtx {
+    return {
+      seats: room.seats.map((s) => (s ? { connected: Boolean(s.ws) } : null)),
+      broadcast: () => this.broadcastRoom(room),
+      sendError: (seatIdx, message) => {
+        const ws = room.seats[seatIdx]?.ws;
+        this.send(ws, { type: 'room:error', message, code: 'INVALID' });
+      },
+      setNotice: (text) => {
+        room.notice = text;
+      },
+      addInterval: (fn, ms) => {
+        const id = setInterval(fn, ms);
+        room.intervals.add(id);
+      },
+      addTimeout: (fn, ms) => this.addTimeout(room, fn, ms),
+      clearLoops: () => this.clearRoomLoops(room),
+    };
+  }
+
   private buildSnapshotForSeat(room: RoomRecord, seat: SeatIndex): RoomGameSnapshot {
     if (isNewOnlineGameId(room.gameId)) {
       return buildNewGameSnapshot(room.game as NewInternalGame, seat);
+    }
+    if (isExtraOnlineGameId(room.gameId)) {
+      return buildExtraGameSnapshot(
+        room.game as ExtraInternalGame,
+        seat,
+        this.getExtraCtx(room)
+      );
     }
 
     const g = room.game;
@@ -578,7 +623,7 @@ export class RoomManager {
 
   private broadcastRoom(room: RoomRecord): void {
     const limits = getRoomLimits(room.gameId);
-    const seatIndices: SeatIndex[] = limits.max === 4 ? [0, 1, 2, 3] : [0, 1];
+    const seatIndices: SeatIndex[] = Array.from({ length: limits.max }, (_, i) => i);
     const connectedSeats = seatIndices.map((i) => Boolean(room.seats[i]?.ws));
     const playerCount = this.countConnectedAndClaimed(room);
     const hostSeat = this.getFirstOccupiedSeat(room);
@@ -588,7 +633,9 @@ export class RoomManager {
       if (!seatRec?.ws) continue;
       const opponentConnected = connectedSeats.some((c, j) => j !== idx && c);
       const canStart =
-        (room.game.kind === 'parchis' || room.game.kind === 'virus') &&
+        (room.game.kind === 'parchis' ||
+          room.game.kind === 'virus' ||
+          isExtraOnlineGameId(room.gameId)) &&
         room.game.phase === 'waiting' &&
         idx === hostSeat &&
         playerCount >= limits.min;
@@ -717,6 +764,16 @@ export class RoomManager {
           if (changed) this.broadcastRoom(room);
         }
         break;
+      default:
+        if (isExtraOnlineGameId(room.gameId)) {
+          handleExtraGameMessage(
+            room.game as ExtraInternalGame,
+            seat,
+            msg,
+            this.getExtraCtx(room)
+          );
+        }
+        break;
     }
   }
 
@@ -752,6 +809,8 @@ export class RoomManager {
     } else if (room.game.kind === 'virus') {
       room.game.connected[link.seat] = false;
       room.notice = `Jugador ${link.seat + 1} perdió la conexión. Esperando reconexión...`;
+    } else if (isExtraOnlineGameId(room.gameId)) {
+      room.notice = `Jugador ${link.seat + 1} perdió la conexión. Esperando reconexión...`;
     } else {
       room.notice = 'Tu rival perdió la conexión. Esperando reconexión...';
     }
@@ -768,7 +827,9 @@ export class RoomManager {
         this.vacateSeat(
           currentRoom,
           link.seat,
-          currentRoom.game.kind === 'parchis' || currentRoom.game.kind === 'virus'
+          currentRoom.game.kind === 'parchis' ||
+            currentRoom.game.kind === 'virus' ||
+            isExtraOnlineGameId(currentRoom.gameId)
             ? `Jugador ${link.seat + 1} se desconectó de la sala.`
             : 'Tu rival se desconectó de la sala.'
         );
@@ -785,10 +846,14 @@ export class RoomManager {
     this.detachSocketSilently(ws);
 
     const code = this.generateCode();
+    const limits = getRoomLimits(gameId);
+    const initialSeats: (SeatRecord | null)[] = Array.from({ length: limits.max }, (_, idx) =>
+      idx === 0 ? { clientId: cleanClientId, ws, disconnectTimer: null } : null
+    );
     const room: RoomRecord = {
       code,
       gameId,
-      seats: [{ clientId: cleanClientId, ws, disconnectTimer: null }, null, null, null],
+      seats: initialSeats,
       notice: null,
       lastActivityAt: Date.now(),
       timers: new Set(),
@@ -823,7 +888,7 @@ export class RoomManager {
 
     const cleanClientId = (clientId || '').trim().slice(0, 64);
     const limits = getRoomLimits(room.gameId);
-    const allowedIndices: SeatIndex[] = limits.max === 4 ? [0, 1, 2, 3] : [0, 1];
+    const allowedIndices: SeatIndex[] = Array.from({ length: limits.max }, (_, i) => i);
 
     // Reconnect to existing claimed seat
     for (const idx of allowedIndices) {
@@ -848,7 +913,12 @@ export class RoomManager {
       }
     }
 
-    if ((room.game.kind === 'parchis' || room.game.kind === 'virus') && room.game.phase !== 'waiting') {
+    if (
+      (room.game.kind === 'parchis' ||
+        room.game.kind === 'virus' ||
+        isExtraOnlineGameId(room.gameId)) &&
+      room.game.phase !== 'waiting'
+    ) {
       this.send(ws, {
         type: 'room:error',
         message: 'La partida ya ha comenzado.',
@@ -936,7 +1006,9 @@ export class RoomManager {
     this.vacateSeat(
       room,
       link.seat,
-      room.game.kind === 'parchis' || room.game.kind === 'virus'
+      room.game.kind === 'parchis' ||
+        room.game.kind === 'virus' ||
+        isExtraOnlineGameId(room.gameId)
         ? `Jugador ${link.seat + 1} salió de la sala.`
         : 'Tu rival salió de la sala. Comparte el código para esperar a otro jugador.'
     );
@@ -988,6 +1060,21 @@ export class RoomManager {
       return;
     }
 
+    if (isExtraOnlineGameId(room.gameId)) {
+      const remainingSeats = room.seats
+        .map((s, idx) => (s ? idx : -1))
+        .filter((idx) => idx >= 0);
+      handleExtraPlayerDrop(
+        room.game as ExtraInternalGame,
+        seat,
+        remainingSeats,
+        this.getExtraCtx(room)
+      );
+      room.notice = noticeMsg;
+      this.broadcastRoom(room);
+      return;
+    }
+
     this.clearRoomLoops(room);
     room.game = createInitialGame(room.gameId);
     room.notice = noticeMsg;
@@ -995,18 +1082,46 @@ export class RoomManager {
   }
 
   private handleRoomStart(room: RoomRecord, seat: SeatIndex): void {
-    if ((room.game.kind !== 'parchis' && room.game.kind !== 'virus') || room.game.phase !== 'waiting') {
+    const limits = getRoomLimits(room.gameId);
+    const isLobbyGame =
+      room.game.kind === 'parchis' ||
+      room.game.kind === 'virus' ||
+      isExtraOnlineGameId(room.gameId);
+    if (!isLobbyGame || room.game.phase !== 'waiting') {
       return;
     }
     if (seat !== this.getFirstOccupiedSeat(room)) return;
-    if (this.countConnectedAndClaimed(room) < 2) return;
-    startNewGameMatch(room.game, room.seats, seat);
+    if (this.countConnectedAndClaimed(room) < limits.min) return;
+
+    if (isExtraOnlineGameId(room.gameId)) {
+      const activeSeats = room.seats
+        .map((s, idx) => (s ? idx : -1))
+        .filter((idx) => idx >= 0);
+      startExtraGameMatch(
+        room.game as ExtraInternalGame,
+        activeSeats,
+        this.getExtraCtx(room)
+      );
+    } else {
+      startNewGameMatch(room.game as NewInternalGame, room.seats, seat);
+    }
     this.broadcastRoom(room);
   }
 
   private startMatchIfWaiting(room: RoomRecord): void {
     if (isNewOnlineGameId(room.gameId)) {
       startNewGameMatch(room.game as NewInternalGame, room.seats, 0);
+      return;
+    }
+    if (isExtraOnlineGameId(room.gameId)) {
+      const activeSeats = room.seats
+        .map((s, idx) => (s ? idx : -1))
+        .filter((idx) => idx >= 0);
+      startExtraGameMatch(
+        room.game as ExtraInternalGame,
+        activeSeats,
+        this.getExtraCtx(room)
+      );
       return;
     }
 
@@ -1032,6 +1147,22 @@ export class RoomManager {
   private handleRematch(room: RoomRecord, seat: SeatIndex): void {
     if (isNewOnlineGameId(room.gameId)) {
       if (handleNewGameRematch(room.game as NewInternalGame, room.seats, seat)) {
+        this.broadcastRoom(room);
+      }
+      return;
+    }
+    if (isExtraOnlineGameId(room.gameId)) {
+      const activeSeats = room.seats
+        .map((s, idx) => (s ? idx : -1))
+        .filter((idx) => idx >= 0);
+      if (
+        handleExtraGameRematch(
+          room.game as ExtraInternalGame,
+          seat,
+          activeSeats,
+          this.getExtraCtx(room)
+        )
+      ) {
         this.broadcastRoom(room);
       }
       return;

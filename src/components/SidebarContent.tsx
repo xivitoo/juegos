@@ -101,6 +101,42 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         return `${stats.scrabble.won}/${stats.scrabble.played} · Máx ${stats.scrabble.bestScore} pts`;
       case 'virus':
         return `${stats.virus.won}/${stats.virus.played} ganadas · Online 2–4J`;
+      case 'oca':
+        return `${stats.oca.won}/${stats.oca.played} ganadas · 63 casillas`;
+      case 'impostor':
+        return `${stats.impostor.won}/${stats.impostor.played} ganadas · Online 3–8J`;
+      case 'pinturillo':
+        return `Máx ${stats.pinturillo.bestScore} pts · Online 2–8J`;
+      case 'yahtzee':
+        return `Récord ${stats.yahtzee.bestScore} pts · Online 2–4J`;
+      case 'pueblo':
+        return `${stats.pueblo.won}/${stats.pueblo.played} ganadas · Online 4–10J`;
+      case 'domino':
+        return `${stats.domino.won}/${stats.domino.played} ganadas · Online 2–4J`;
+      case 'presidente':
+        return `${stats.presidente.won}/${stats.presidente.played} ganadas · Online 2–6J`;
+      case 'mentiroso':
+        return `${stats.mentiroso.won}/${stats.mentiroso.played} ganadas · Online 2–6J`;
+      case 'uno':
+        return `${stats.uno.won}/${stats.uno.played} ganadas · Online 2–6J`;
+      case 'ronda':
+        return `${stats.ronda.won}/${stats.ronda.played} · Máx ${stats.ronda.bestScore} pts`;
+      case 'jenga':
+        return `Récord ${stats.jenga.bestScore} bloques · 3D`;
+      case 'chinchon':
+        return `${stats.chinchon.won}/${stats.chinchon.played} ganadas · Online 2–4J`;
+      case 'poker':
+        return `${stats.poker.won}/${stats.poker.played} · Máx ${stats.poker.bestScore}`;
+      case 'monopoly':
+        return `${stats.monopoly.won}/${stats.monopoly.played} ganadas · Online 2–4J`;
+      case 'catan':
+        return `${stats.catan.won}/${stats.catan.played} ganadas · Online 2–4J`;
+      case 'memory':
+        return `${stats.memory.won}/${stats.memory.played} ganadas · Online 2J`;
+      case 'checkers':
+        return `${stats.checkers.won}V · ${stats.checkers.drawn}E · ${stats.checkers.lost}D`;
+      case 'chess':
+        return `${stats.chess.won}V · ${stats.chess.drawn}E · ${stats.chess.lost}D`;
     }
   };
 
@@ -563,6 +599,39 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
             </div>
           </div>
         </div>
+
+        {(
+          [
+            { name: 'La Oca', sub: '63 casillas', val: `${stats.oca.won} / ${stats.oca.played}` },
+            { name: 'El Impostor', sub: '3–8 jugadores', val: `${stats.impostor.won} / ${stats.impostor.played}` },
+            { name: 'Pinturillo', sub: 'Dibujo y palabras', val: `Máx ${stats.pinturillo.bestScore} pts` },
+            { name: 'Yahtzee', sub: '5 dados · 13 cat.', val: `Máx ${stats.yahtzee.bestScore} pts` },
+            { name: 'El Pueblo Duerme', sub: 'Roles ocultos', val: `${stats.pueblo.won} / ${stats.pueblo.played}` },
+            { name: 'Dominó', sub: 'Doble seis', val: `${stats.domino.won} / ${stats.domino.played}` },
+            { name: 'El Presidente', sub: 'Jerarquía española', val: `${stats.presidente.won} / ${stats.presidente.played}` },
+            { name: 'El Mentiroso', sub: 'Faroles y retos', val: `${stats.mentiroso.won} / ${stats.mentiroso.played}` },
+            { name: 'El UNO', sub: 'Colores y +4', val: `${stats.uno.won} / ${stats.uno.played}` },
+            { name: 'La Ronda', sub: 'Baraja española', val: `${stats.ronda.won} / ${stats.ronda.played}` },
+            { name: 'Jenga 3D', sub: 'Torre física', val: `${stats.jenga.bestScore} bloques` },
+            { name: 'El Chinchón', sub: 'Escaleras y cierre', val: `${stats.chinchon.won} / ${stats.chinchon.played}` },
+            { name: 'Póker Hold\'em', sub: 'No-Limit', val: `${stats.poker.won} / ${stats.poker.played}` },
+            { name: 'Monopoly', sub: '40 casillas', val: `${stats.monopoly.won} / ${stats.monopoly.played}` },
+            { name: 'Catan', sub: '10 Puntos Victoria', val: `${stats.catan.won} / ${stats.catan.played}` },
+            { name: 'Parejas de Cartas', sub: 'Memoria 4×4 a 6×4', val: `${stats.memory.won} / ${stats.memory.played}` },
+            { name: 'Damas', sub: 'Vs IA y Online 2J', val: `${stats.checkers.won}V · ${stats.checkers.drawn}E · ${stats.checkers.lost}D` },
+            { name: 'Ajedrez', sub: 'Vs IA y Online 2J', val: `${stats.chess.won}V · ${stats.chess.drawn}E · ${stats.chess.lost}D` },
+          ] as const
+        ).map((row) => (
+          <div key={row.name} className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold text-neutral-950 dark:text-white">{row.name}</div>
+              <div className="text-xs text-neutral-500 dark:text-neutral-400">{row.sub}</div>
+            </div>
+            <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+              <div>{row.val}</div>
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="px-5 py-4 border-t border-neutral-100 dark:border-neutral-800 space-y-2">

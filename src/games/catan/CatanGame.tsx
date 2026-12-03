@@ -1,0 +1,1046 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  CATAN_COLOR_ORDER,
+  CATAN_EDGES,
+  CATAN_HARBORS,
+  CATAN_HEX_VERTICES,
+  CATAN_RESOURCES,
+  CATAN_RESOURCE_LABELS,
+  CATAN_VERTICES,
+  type CatanCoreState,
+  applyCatanBuildRoad,
+  applyCatanBuildSettlement,
+  applyCatanDiscard,
+  applyCatanEndTurn,
+  applyCatanMoveRobber,
+  applyCatanRoll,
+  applyCatanUpgradeCity,
+  axialToPixel,
+  canPlaceCatanRoad,
+  canPlaceCatanSettlement,
+  computeCatanPlayerVP,
+  computeLongestRoadForSeat,
+  emptyCatanResources,
+  getCatanTradeRate,
+  hasCatanCost,
+  payCatanCost,
+  startCatanMatch,
+  totalCatanResources,
+} from '../../../server/catanMonopolyLogic';
+import type {
+  CatanDevCard,
+  CatanPublicState,
+  CatanResource,
+  CatanTerrain,
+} from '../../../server/types';
+import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { useOnlineRoom } from '../../services/onlineClient';
+import { soundService } from '../../services/soundService';
+import { SuiteStats, storageService } from '../../services/storageService';
+
+export type CatanMode = 'ai-3p' | 'ai-4p' | 'online';
+
+interface CatanGameProps {
+  mode: CatanMode;
+  restartNonce: number;
+  stats: SuiteStats;
+  onStatsChange: (next: SuiteStats) => void;
+  onMetaChange: (meta: string) => void;
+  initialRoomCode?: string | null;
+  onInitialRoomConsumed?: () => void;
+}
+
+const TERRAIN_META: Record<CatanTerrain, { fill: string; label: string }> = {
+  wood: { fill: '#15803d', label: 'Bosque' },
+  brick: { fill: '#c2410c', label: 'Arcilla' },
+  sheep: { fill: '#65a30d', label: 'Pasto' },
+  wheat: { fill: '#ca8a04', label: 'Trigo' },
+  ore: { fill: '#475569', label: 'Cantera' },
+  desert: { fill: '#d6b88d', label: 'Desierto' },
+};
+
+const SEAT_FILL: Record<'red' | 'blue' | 'amber' | 'emerald', string> = {
+  red: '#e11d48',
+  blue: '#0284c7',
+  amber: '#d97706',
+  emerald: '#059669',
+};
+
+function createLocalCatan(playerCount: number): CatanCoreState {
+  const core: CatanCoreState = {
+    phase: 'waiting',
+    activeSeats: [],
+    hexes: [],
+    vertices: {},
+    edges: {},
+    robberHexId: 0,
+    devDeck: [],
+    resources: new Map(),
+    devCards: new Map(),
+    newDevCards: new Map(),
+    knightsPlayed: new Map(),
+    longestRoadSeat: null,
+    largestArmySeat: null,
+    setupSequence: [],
+    setupCursor: 0,
+    lastSetupVertexId: null,
+    turnSeat: 0,
+    lastDice: null,
+    playedDevThisTurn: false,
+    freeRoadsRemaining: 0,
+    discardNeededSeats: [],
+    tradeOffer: null,
+    winnerSeat: null,
+    lastEventText: '',
+  };
+  startCatanMatch(
+    core,
+    Array.from({ length: playerCount }, (_, i) => i)
+  );
+  return core;
+}
+
+function cloneCatanCore(core: CatanCoreState): CatanCoreState {
+  return {
+    ...core,
+    hexes: core.hexes.map((h) => ({ ...h })),
+    vertices: Object.fromEntries(
+      Object.entries(core.vertices).map(([k, v]) => [Number(k), { ...v }])
+    ),
+    edges: { ...core.edges },
+    resources: new Map([...core.resources.entries()].map(([k, v]) => [k, { ...v }])),
+    devCards: new Map([...core.devCards.entries()].map(([k, v]) => [k, [...v]])),
+    newDevCards: new Map([...core.newDevCards.entries()].map(([k, v]) => [k, [...v]])),
+    knightsPlayed: new Map(core.knightsPlayed),
+    discardNeededSeats: [...core.discardNeededSeats],
+    devDeck: [...core.devDeck],
+    lastDice: core.lastDice ? ([...core.lastDice] as [number, number]) : null,
+  };
+}
+
+function hexPolygonPoints(q: number, r: number): string {
+  const c = axialToPixel(q, r);
+  const pts: string[] = [];
+  for (let k = 0; k < 6; k++) {
+    const a = ((60 * k - 30) * Math.PI) / 180;
+    pts.push(`${(c.x + 54 * Math.cos(a)).toFixed(1)},${(c.y + 54 * Math.sin(a)).toFixed(1)}`);
+  }
+  return pts.join(' ');
+}
+
+function pipWeight(token: number | null): number {
+  if (!token) return 0;
+  return 6 - Math.abs(7 - token);
+}
+
+export const CatanGame: React.FC<CatanGameProps> = ({
+  mode,
+  restartNonce,
+  onStatsChange,
+  onMetaChange,
+  initialRoomCode,
+  onInitialRoomConsumed,
+}) => {
+  const online = useOnlineRoom({
+    gameId: 'catan',
+    initialRoomCode: mode === 'online' ? initialRoomCode : null,
+    onInitialRoomConsumed,
+  });
+
+  const localCount = mode === 'ai-4p' ? 4 : 3;
+  const [local, setLocal] = useState<CatanCoreState>(() => createLocalCatan(localCount));
+  const [buildTool, setBuildTool] = useState<'none' | 'settlement' | 'road' | 'city'>('none');
+  const [panelTab, setPanelTab] = useState<'build' | 'trade' | 'dev'>('build');
+  const [bankGive, setBankGive] = useState<CatanResource>('wood');
+  const [bankGet, setBankGet] = useState<CatanResource>('wheat');
+  const [discardPick, setDiscardPick] = useState<Record<CatanResource, number>>(emptyCatanResources());
+  const statsRecordedRef = useRef(false);
+
+  const onlineState: CatanPublicState | null =
+    mode === 'online' && online.room?.snapshot.gameId === 'catan'
+      ? online.room.snapshot.state
+      : null;
+
+  useEffect(() => {
+    statsRecordedRef.current = false;
+    setBuildTool('none');
+    if (mode !== 'online') setLocal(createLocalCatan(mode === 'ai-4p' ? 4 : 3));
+  }, [mode, restartNonce]);
+
+  useEffect(() => {
+    if (mode === 'online') {
+      if (!onlineState) onMetaChange('Sala online (2–4 jugadores)');
+      else
+        onMetaChange(
+          `Turno J${onlineState.turnSeat + 1} · Tus PV: ${
+            onlineState.players.find((p) => p.seat === online.room?.mySeat)?.publicVP ?? 0
+          }/10`
+        );
+    } else {
+      onMetaChange(
+        `Tus PV: ${computeCatanPlayerVP(local, 0, true)}/10 · Dados: ${
+          local.lastDice ? `${local.lastDice[0]}+${local.lastDice[1]}` : '—'
+        }`
+      );
+    }
+  }, [local, mode, onMetaChange, online.room?.mySeat, onlineState]);
+
+  const recordWin = (won: boolean) => {
+    if (statsRecordedRef.current) return;
+    statsRecordedRef.current = true;
+    const next = storageService.updateStats((prev) => ({
+      ...prev,
+      catan: {
+        played: prev.catan.played + 1,
+        won: prev.catan.won + (won ? 1 : 0),
+      },
+    }));
+    onStatsChange(next);
+  };
+
+  useEffect(() => {
+    if (mode !== 'online' && local.phase === 'finished') recordWin(local.winnerSeat === 0);
+    if (mode === 'online' && onlineState?.phase === 'finished' && online.room) {
+      recordWin(onlineState.winnerSeat === online.room.mySeat);
+    }
+  }, [local.phase, local.winnerSeat, mode, onlineState, online.room]);
+
+  // Bot automation in ai-3p / ai-4p
+  useEffect(() => {
+    if (mode === 'online' || local.phase === 'finished') return;
+    // Handle bot robber discards first
+    if (local.phase === 'discard_robber') {
+      const botToDiscard = local.discardNeededSeats.find((s) => s !== 0);
+      if (botToDiscard !== undefined) {
+        const timer = window.setTimeout(() => {
+          setLocal((prev) => {
+            const next = cloneCatanCore(prev);
+            const res = next.resources.get(botToDiscard)!;
+            let need = Math.floor(totalCatanResources(res) / 2);
+            const disc = emptyCatanResources();
+            while (need > 0) {
+              const richest = [...CATAN_RESOURCES].sort((a, b) => res[b] - disc[b] - (res[a] - disc[a]))[0];
+              if (res[richest] - disc[richest] <= 0) break;
+              disc[richest]++;
+              need--;
+            }
+            applyCatanDiscard(next, botToDiscard, disc);
+            return next;
+          });
+        }, 450);
+        return () => window.clearTimeout(timer);
+      }
+      return;
+    }
+
+    if (local.turnSeat === 0) return;
+    const seat = local.turnSeat;
+    const timer = window.setTimeout(() => {
+      setLocal((prev) => {
+        const next = cloneCatanCore(prev);
+        if (next.phase === 'setup_settlement') {
+          let bestV = -1;
+          let bestW = -1;
+          for (const v of CATAN_VERTICES) {
+            if (!canPlaceCatanSettlement(v.id, seat, true, next.vertices, next.edges)) continue;
+            const w = v.adjHexIds.reduce((s, hid) => s + pipWeight(next.hexes[hid]?.numberToken), 0);
+            if (w > bestW) {
+              bestW = w;
+              bestV = v.id;
+            }
+          }
+          if (bestV >= 0) applyCatanBuildSettlement(next, seat, bestV);
+        } else if (next.phase === 'setup_road') {
+          const vId = next.lastSetupVertexId;
+          if (vId !== null) {
+            const validEdge = CATAN_VERTICES[vId].adjEdges.find((eId) =>
+              canPlaceCatanRoad(eId, seat, vId, next.vertices, next.edges)
+            );
+            if (validEdge !== undefined) applyCatanBuildRoad(next, seat, validEdge);
+          }
+        } else if (next.phase === 'rolling') {
+          applyCatanRoll(next, seat);
+        } else if (next.phase === 'move_robber') {
+          const targetHex =
+            next.hexes.find(
+              (h) =>
+                h.id !== next.robberHexId &&
+                CATAN_HEX_VERTICES[h.id].some((vId) => {
+                  const o = next.vertices[vId];
+                  return o && o.ownerSeat !== seat;
+                })
+            ) ?? next.hexes.find((h) => h.id !== next.robberHexId)!;
+          applyCatanMoveRobber(next, seat, targetHex.id);
+        } else if (next.phase === 'playing') {
+          const res = next.resources.get(seat)!;
+          // Try city -> settlement -> road -> 4:1 trade -> end
+          let acted = false;
+          if (hasCatanCost(res, { wheat: 2, ore: 3 })) {
+            const ownSet = Object.entries(next.vertices).find(
+              ([, v]) => v.ownerSeat === seat && v.level === 1
+            );
+            if (ownSet) acted = applyCatanUpgradeCity(next, seat, Number(ownSet[0]));
+          }
+          if (!acted && hasCatanCost(res, { wood: 1, brick: 1, sheep: 1, wheat: 1 })) {
+            const validV = CATAN_VERTICES.find((v) =>
+              canPlaceCatanSettlement(v.id, seat, false, next.vertices, next.edges)
+            );
+            if (validV) acted = applyCatanBuildSettlement(next, seat, validV.id);
+          }
+          if (!acted && hasCatanCost(res, { wood: 1, brick: 1 })) {
+            const validE = CATAN_EDGES.find((e) =>
+              canPlaceCatanRoad(e.id, seat, null, next.vertices, next.edges)
+            );
+            if (validE) acted = applyCatanBuildRoad(next, seat, validE.id);
+          }
+          if (!acted) {
+            const excess = CATAN_RESOURCES.find(
+              (r) => res[r] >= getCatanTradeRate(seat, r, next.vertices)
+            );
+            if (excess) {
+              const rate = getCatanTradeRate(seat, excess, next.vertices);
+              const need = CATAN_RESOURCES.find((r) => r !== excess && res[r] === 0);
+              if (need) {
+                res[excess] -= rate;
+                res[need] += 1;
+              }
+            }
+          }
+          if (next.phase === 'playing') applyCatanEndTurn(next, seat);
+        }
+        return next;
+      });
+    }, 550);
+    return () => window.clearTimeout(timer);
+  }, [local, mode]);
+
+  if (
+    mode === 'online' &&
+    (!online.room || !onlineState || onlineState.phase === 'waiting' || online.room.playerCount < online.room.minPlayers)
+  ) {
+    return (
+      <OnlineRoomLobby
+        gameId="catan"
+        gameName="Catan"
+        subtitle="Sala temporal para 2–4 jugadores · Coloniza la isla y alcanza 10 PV"
+        connState={online.connState}
+        room={online.room}
+        errorMsg={online.errorMsg}
+        onCreateRoom={online.createRoom}
+        onJoinRoom={online.joinRoom}
+        onLeaveRoom={online.leaveRoom}
+        onStartRoom={online.startRoom}
+      />
+    );
+  }
+
+  const isOnline = mode === 'online';
+  const mySeat = isOnline ? online.room!.mySeat : 0;
+
+  const viewState: CatanPublicState = isOnline
+    ? onlineState!
+    : {
+        phase: local.phase,
+        turnSeat: local.turnSeat,
+        lastDice: local.lastDice,
+        robberHexId: local.robberHexId,
+        hexes: local.hexes,
+        vertices: local.vertices,
+        edges: local.edges,
+        myResources: local.resources.get(0) ?? emptyCatanResources(),
+        myDevCards: [...(local.devCards.get(0) ?? []), ...(local.newDevCards.get(0) ?? [])],
+        playedDevThisTurn: local.playedDevThisTurn,
+        freeRoadsRemaining: local.freeRoadsRemaining,
+        discardNeededSeats: local.discardNeededSeats,
+        tradeOffer: local.tradeOffer,
+        players: local.activeSeats.map((s) => ({
+          seat: s,
+          connected: true,
+          color: CATAN_COLOR_ORDER[s % 4],
+          resourceCount: totalCatanResources(local.resources.get(s) ?? emptyCatanResources()),
+          devCardCount: (local.devCards.get(s)?.length ?? 0) + (local.newDevCards.get(s)?.length ?? 0),
+          knightsPlayed: local.knightsPlayed.get(s) ?? 0,
+          longestRoadLen: computeLongestRoadForSeat(s, local.edges, local.vertices),
+          publicVP: computeCatanPlayerVP(local, s, s === 0 || local.phase === 'finished'),
+          hasLongestRoad: local.longestRoadSeat === s,
+          hasLargestArmy: local.largestArmySeat === s,
+        })),
+        winnerSeat: local.winnerSeat,
+        lastEventText: local.lastEventText,
+        rematchVotes: 0,
+        myRematchVoted: false,
+      };
+
+  const isMyTurn = viewState.phase !== 'finished' && viewState.turnSeat === mySeat;
+  const needDiscard =
+    viewState.phase === 'discard_robber' && viewState.discardNeededSeats.includes(mySeat);
+  const effectiveVertexTool: 'settlement' | 'city' | null =
+    isMyTurn && viewState.phase === 'setup_settlement'
+      ? 'settlement'
+      : isMyTurn && viewState.phase === 'playing' && (buildTool === 'settlement' || buildTool === 'city')
+        ? buildTool
+        : null;
+  const effectiveRoadTool =
+    isMyTurn &&
+    (viewState.phase === 'setup_road' ||
+      (viewState.phase === 'playing' && (buildTool === 'road' || viewState.freeRoadsRemaining > 0)));
+  const effectiveRobberTool = isMyTurn && viewState.phase === 'move_robber';
+
+  const onTapVertex = (vId: number) => {
+    if (!effectiveVertexTool) return;
+    soundService.tap();
+    if (effectiveVertexTool === 'settlement') {
+      if (isOnline) online.sendAction({ type: 'catan:build_settlement', vertexId: vId });
+      else
+        setLocal((prev) => {
+          const next = cloneCatanCore(prev);
+          applyCatanBuildSettlement(next, 0, vId);
+          return next;
+        });
+      setBuildTool('none');
+    } else {
+      if (isOnline) online.sendAction({ type: 'catan:upgrade_city', vertexId: vId });
+      else
+        setLocal((prev) => {
+          const next = cloneCatanCore(prev);
+          applyCatanUpgradeCity(next, 0, vId);
+          return next;
+        });
+      setBuildTool('none');
+    }
+  };
+
+  const onTapEdge = (eId: number) => {
+    if (!effectiveRoadTool) return;
+    soundService.tap();
+    if (isOnline) online.sendAction({ type: 'catan:build_road', edgeId: eId });
+    else
+      setLocal((prev) => {
+        const next = cloneCatanCore(prev);
+        applyCatanBuildRoad(next, 0, eId);
+        return next;
+      });
+    setBuildTool('none');
+  };
+
+  const onTapHex = (hId: number) => {
+    if (!effectiveRobberTool || hId === viewState.robberHexId) return;
+    soundService.tap();
+    if (isOnline) online.sendAction({ type: 'catan:move_robber', hexId: hId });
+    else
+      setLocal((prev) => {
+        const next = cloneCatanCore(prev);
+        applyCatanMoveRobber(next, 0, hId);
+        return next;
+      });
+  };
+
+  const myDiscardNeeded = Math.floor(totalCatanResources(viewState.myResources) / 2);
+  const myDiscardPickedTotal = totalCatanResources(discardPick);
+
+  return (
+    <div className="w-full max-w-3xl mx-auto flex flex-col gap-2.5">
+      {isOnline && online.room && onlineState && (
+        <>
+          <OnlineRoomBar
+            gameId="catan"
+            gameName="Catan"
+            room={online.room}
+            onLeaveRoom={online.leaveRoom}
+          />
+          {onlineState.phase === 'finished' && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                disabled={onlineState.myRematchVoted}
+                onClick={() => online.sendAction({ type: 'room:rematch' })}
+                className="min-h-[42px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              >
+                {onlineState.myRematchVoted
+                  ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
+                  : `Revancha (${onlineState.rematchVotes}/${onlineState.players.length})`}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Players HUD */}
+      <div className={`grid ${viewState.players.length <= 2 ? 'grid-cols-2' : viewState.players.length === 3 ? 'grid-cols-3' : 'grid-cols-4'} gap-1.5`}>
+        {viewState.players.map((p) => (
+          <div
+            key={p.seat}
+            className={`rounded-xl border p-2 text-xs ${
+              viewState.turnSeat === p.seat && viewState.phase !== 'finished'
+                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+            }`}
+          >
+            <div className="flex items-center justify-between font-bold">
+              <span className="flex items-center gap-1.5">
+                <span
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ backgroundColor: SEAT_FILL[p.color] }}
+                />
+                {!isOnline ? (p.seat === 0 ? 'Tú' : `Bot ${p.seat}`) : `J${p.seat + 1}`}
+              </span>
+              <span>{p.publicVP} PV</span>
+            </div>
+            <div className="text-[10px] text-neutral-500 dark:text-neutral-400">
+              {p.resourceCount} rec · {p.devCardCount} des
+              {p.hasLongestRoad ? ' · Ruta+2' : ''}
+              {p.hasLargestArmy ? ' · Ejérc+2' : ''}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Status & dice banner */}
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-medium text-neutral-700 dark:text-neutral-300">
+          {viewState.lastEventText}
+        </span>
+        {isMyTurn && viewState.phase === 'rolling' && (
+          <button
+            type="button"
+            onClick={() => {
+              soundService.tap();
+              if (isOnline) online.sendAction({ type: 'catan:roll' });
+              else
+                setLocal((prev) => {
+                  const next = cloneCatanCore(prev);
+                  applyCatanRoll(next, 0);
+                  return next;
+                });
+            }}
+            className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 font-bold cursor-pointer"
+          >
+            Tirar 2d6
+          </button>
+        )}
+        {isMyTurn && viewState.phase === 'playing' && (
+          <button
+            type="button"
+            onClick={() => {
+              soundService.tap();
+              setBuildTool('none');
+              if (isOnline) online.sendAction({ type: 'catan:end_turn' });
+              else
+                setLocal((prev) => {
+                  const next = cloneCatanCore(prev);
+                  applyCatanEndTurn(next, 0);
+                  return next;
+                });
+            }}
+            className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 font-bold cursor-pointer"
+          >
+            Fin turno
+          </button>
+        )}
+      </div>
+
+      {/* Robber Discard Box */}
+      {needDiscard && (
+        <div className="rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950/40 p-3 flex flex-col gap-2 text-xs">
+          <div className="font-bold">
+            Salió un 7: descarta {myDiscardNeeded} cartas ({myDiscardPickedTotal}/{myDiscardNeeded})
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {CATAN_RESOURCES.map((r) => (
+              <div
+                key={r}
+                className="flex items-center gap-1 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2 py-1"
+              >
+                <span>
+                  {CATAN_RESOURCE_LABELS[r]} ({viewState.myResources[r]}):
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDiscardPick((p) => ({ ...p, [r]: Math.max(0, p[r] - 1) }))
+                  }
+                  className="px-2 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 font-bold cursor-pointer"
+                >
+                  -
+                </button>
+                <span className="font-bold">{discardPick[r]}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDiscardPick((p) => ({
+                      ...p,
+                      [r]: Math.min(viewState.myResources[r], p[r] + 1),
+                    }))
+                  }
+                  className="px-2 py-0.5 rounded bg-neutral-200 dark:bg-neutral-800 font-bold cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={myDiscardPickedTotal !== myDiscardNeeded}
+            onClick={() => {
+              if (isOnline) online.sendAction({ type: 'catan:discard', discard: discardPick });
+              else
+                setLocal((prev) => {
+                  const next = cloneCatanCore(prev);
+                  applyCatanDiscard(next, 0, discardPick);
+                  return next;
+                });
+              setDiscardPick(emptyCatanResources());
+            }}
+            className="self-start min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 font-bold disabled:opacity-40 cursor-pointer"
+          >
+            Confirmar descarte
+          </button>
+        </div>
+      )}
+
+      {/* SVG Catan Island Board */}
+      <div className="w-full max-w-[520px] mx-auto rounded-2xl border border-sky-300 dark:border-sky-900 bg-sky-100 dark:bg-sky-950/60 overflow-hidden">
+        <svg viewBox="-280 -265 560 530" className="w-full h-auto block select-none">
+          {/* Harbors */}
+          {CATAN_HARBORS.map((h) => {
+            const va = CATAN_VERTICES[h.v1];
+            const vb = CATAN_VERTICES[h.v2];
+            const mx = (va.x + vb.x) / 2;
+            const my = (va.y + vb.y) / 2;
+            const len = Math.hypot(mx, my) || 1;
+            const hx = mx + (mx / len) * 28;
+            const hy = my + (my / len) * 28;
+            return (
+              <g key={h.id}>
+                <line x1={va.x} y1={va.y} x2={hx} y2={hy} stroke="#0284c7" strokeWidth="1.5" strokeDasharray="3 3" />
+                <line x1={vb.x} y1={vb.y} x2={hx} y2={hy} stroke="#0284c7" strokeWidth="1.5" strokeDasharray="3 3" />
+                <circle cx={hx} cy={hy} r="13" fill="#ffffff" stroke="#0284c7" strokeWidth="1.5" />
+                <text x={hx} y={hy + 3.5} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#0f172a">
+                  {h.rate}:1{h.kind === 'any' ? '' : CATAN_RESOURCE_LABELS[h.kind].slice(0, 1)}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* 19 Terrain Hexes */}
+          {viewState.hexes.map((hex) => {
+            const c = axialToPixel(hex.q, hex.r);
+            const isRobber = viewState.robberHexId === hex.id;
+            const clickable = effectiveRobberTool && !isRobber;
+            return (
+              <g
+                key={hex.id}
+                onClick={() => clickable && onTapHex(hex.id)}
+                className={clickable ? 'cursor-pointer' : ''}
+              >
+                <polygon
+                  points={hexPolygonPoints(hex.q, hex.r)}
+                  fill={TERRAIN_META[hex.terrain].fill}
+                  stroke={clickable ? '#fde047' : '#fef3c7'}
+                  strokeWidth={clickable ? 3.5 : 2}
+                />
+                {hex.numberToken !== null && (
+                  <g>
+                    <circle cx={c.x} cy={c.y} r="15" fill="#fefce8" stroke="#78350f" strokeWidth="1.2" />
+                    <text
+                      x={c.x}
+                      y={c.y + 5}
+                      textAnchor="middle"
+                      fontSize="14"
+                      fontWeight="900"
+                      fill={hex.numberToken === 6 || hex.numberToken === 8 ? '#dc2626' : '#171717'}
+                    >
+                      {hex.numberToken}
+                    </text>
+                  </g>
+                )}
+                {isRobber && (
+                  <g>
+                    <circle cx={c.x} cy={c.y - 16} r="9" fill="#171717" stroke="#ffffff" strokeWidth="2" />
+                    <text x={c.x} y={c.y - 12.5} textAnchor="middle" fontSize="9" fill="#ffffff">
+                      R
+                    </text>
+                  </g>
+                )}
+              </g>
+            );
+          })}
+
+          {/* Edges (Roads) */}
+          {(() => {
+            const setupVertexId =
+              viewState.phase === 'setup_road'
+                ? isOnline
+                  ? (CATAN_VERTICES.find(
+                      (v) =>
+                        viewState.vertices[v.id]?.ownerSeat === mySeat &&
+                        v.adjEdges.every((eid) => viewState.edges[eid] !== mySeat)
+                    )?.id ?? null)
+                  : local.lastSetupVertexId
+                : null;
+            return CATAN_EDGES.map((e) => {
+              const owner = viewState.edges[e.id];
+              const valid =
+                effectiveRoadTool &&
+                canPlaceCatanRoad(
+                  e.id,
+                  mySeat,
+                  setupVertexId,
+                  viewState.vertices,
+                  viewState.edges
+                );
+              if (owner === undefined && !valid) return null;
+              return (
+                <g
+                  key={e.id}
+                  onClick={() => valid && onTapEdge(e.id)}
+                  className={valid ? 'cursor-pointer' : ''}
+                >
+                  {valid && (
+                    <line
+                      x1={e.x1}
+                      y1={e.y1}
+                      x2={e.x2}
+                      y2={e.y2}
+                      stroke="#ffffff"
+                      strokeWidth="10"
+                      strokeLinecap="round"
+                      opacity="0.65"
+                    />
+                  )}
+                  <line
+                    x1={e.x1}
+                    y1={e.y1}
+                    x2={e.x2}
+                    y2={e.y2}
+                    stroke={
+                      owner !== undefined
+                        ? SEAT_FILL[CATAN_COLOR_ORDER[owner % 4]]
+                        : '#171717'
+                    }
+                    strokeWidth={owner !== undefined ? 6 : 4}
+                    strokeDasharray={owner === undefined ? '5 4' : undefined}
+                    strokeLinecap="round"
+                  />
+                </g>
+              );
+            });
+          })()}
+
+          {/* Vertices (Settlements & Cities) */}
+          {CATAN_VERTICES.map((v) => {
+            const occ = viewState.vertices[v.id];
+            const validSet =
+              effectiveVertexTool === 'settlement' &&
+              canPlaceCatanSettlement(
+                v.id,
+                mySeat,
+                viewState.phase === 'setup_settlement',
+                viewState.vertices,
+                viewState.edges
+              );
+            const validCity =
+              effectiveVertexTool === 'city' && occ?.ownerSeat === mySeat && occ.level === 1;
+            const valid = validSet || validCity;
+
+            if (!occ && !valid) return null;
+            return (
+              <g
+                key={v.id}
+                onClick={() => valid && onTapVertex(v.id)}
+                className={valid ? 'cursor-pointer' : ''}
+              >
+                {valid && (
+                  <circle
+                    cx={v.x}
+                    cy={v.y}
+                    r="13"
+                    fill="#fde047"
+                    fillOpacity="0.45"
+                    stroke="#171717"
+                    strokeWidth="2"
+                  />
+                )}
+                {occ && occ.level === 1 && (
+                  <circle
+                    cx={v.x}
+                    cy={v.y}
+                    r="8"
+                    fill={SEAT_FILL[CATAN_COLOR_ORDER[occ.ownerSeat % 4]]}
+                    stroke="#ffffff"
+                    strokeWidth="2"
+                  />
+                )}
+                {occ && occ.level === 2 && (
+                  <rect
+                    x={v.x - 9}
+                    y={v.y - 9}
+                    width="18"
+                    height="18"
+                    rx="3"
+                    fill={SEAT_FILL[CATAN_COLOR_ORDER[occ.ownerSeat % 4]]}
+                    stroke="#ffffff"
+                    strokeWidth="2.2"
+                  />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+
+      {/* Resources Hand */}
+      <div className="grid grid-cols-5 gap-1.5">
+        {CATAN_RESOURCES.map((r) => (
+          <div
+            key={r}
+            className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 text-center text-xs"
+          >
+            <div className="text-[10px] text-neutral-500">{CATAN_RESOURCE_LABELS[r]}</div>
+            <div className="font-black text-sm text-neutral-900 dark:text-white">
+              {viewState.myResources[r]}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Action Tabs */}
+      {viewState.phase === 'finished' ? (
+        !isOnline && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setLocal(createLocalCatan(localCount))}
+              className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+            >
+              Nueva partida
+            </button>
+          </div>
+        )
+      ) : (
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 flex flex-col gap-2.5 text-xs">
+          <div className="flex gap-1.5">
+            {(
+              [
+                ['build', 'Construir'],
+                ['trade', 'Comercio'],
+                ['dev', `Desarrollo (${viewState.myDevCards.length})`],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPanelTab(id)}
+                className={`flex-1 min-h-[38px] rounded-lg font-semibold cursor-pointer ${
+                  panelTab === id
+                    ? 'bg-neutral-950 dark:bg-white text-white dark:text-neutral-950'
+                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {panelTab === 'build' && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <button
+                type="button"
+                disabled={!isMyTurn || viewState.phase !== 'playing'}
+                onClick={() => setBuildTool(buildTool === 'road' ? 'none' : 'road')}
+                className={`min-h-[44px] rounded-xl border p-2 font-semibold cursor-pointer disabled:opacity-45 ${
+                  buildTool === 'road'
+                    ? 'border-neutral-950 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                    : 'border-neutral-200 dark:border-neutral-700'
+                }`}
+              >
+                Carretera (1M 1L)
+              </button>
+              <button
+                type="button"
+                disabled={!isMyTurn || viewState.phase !== 'playing'}
+                onClick={() => setBuildTool(buildTool === 'settlement' ? 'none' : 'settlement')}
+                className={`min-h-[44px] rounded-xl border p-2 font-semibold cursor-pointer disabled:opacity-45 ${
+                  buildTool === 'settlement'
+                    ? 'border-neutral-950 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                    : 'border-neutral-200 dark:border-neutral-700'
+                }`}
+              >
+                Poblado (1M 1L 1O 1T)
+              </button>
+              <button
+                type="button"
+                disabled={!isMyTurn || viewState.phase !== 'playing'}
+                onClick={() => setBuildTool(buildTool === 'city' ? 'none' : 'city')}
+                className={`min-h-[44px] rounded-xl border p-2 font-semibold cursor-pointer disabled:opacity-45 ${
+                  buildTool === 'city'
+                    ? 'border-neutral-950 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                    : 'border-neutral-200 dark:border-neutral-700'
+                }`}
+              >
+                Ciudad (2T 3Mi)
+              </button>
+              <button
+                type="button"
+                disabled={
+                  !isMyTurn ||
+                  viewState.phase !== 'playing' ||
+                  !hasCatanCost(viewState.myResources, { sheep: 1, wheat: 1, ore: 1 })
+                }
+                onClick={() => {
+                  soundService.tap();
+                  if (isOnline) online.sendAction({ type: 'catan:buy_dev' });
+                  else
+                    setLocal((prev) => {
+                      const next = cloneCatanCore(prev);
+                      const res = next.resources.get(0)!;
+                      if (hasCatanCost(res, { sheep: 1, wheat: 1, ore: 1 }) && next.devDeck.length > 0) {
+                        payCatanCost(res, { sheep: 1, wheat: 1, ore: 1 });
+                        next.newDevCards.get(0)!.push(next.devDeck.pop()!);
+                        next.lastEventText = 'Compraste carta de desarrollo.';
+                      }
+                      return next;
+                    });
+                }}
+                className="min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-700 p-2 font-semibold cursor-pointer disabled:opacity-45"
+              >
+                Carta Des. (1O 1T 1Mi)
+              </button>
+            </div>
+          )}
+
+          {panelTab === 'trade' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span>Dar {getCatanTradeRate(mySeat, bankGive, viewState.vertices)}x</span>
+              <select
+                value={bankGive}
+                onChange={(e) => setBankGive(e.target.value as CatanResource)}
+                className="min-h-[38px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2"
+              >
+                {CATAN_RESOURCES.map((r) => (
+                  <option key={r} value={r}>
+                    {CATAN_RESOURCE_LABELS[r]}
+                  </option>
+                ))}
+              </select>
+              <span>por 1x</span>
+              <select
+                value={bankGet}
+                onChange={(e) => setBankGet(e.target.value as CatanResource)}
+                className="min-h-[38px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-2"
+              >
+                {CATAN_RESOURCES.map((r) => (
+                  <option key={r} value={r}>
+                    {CATAN_RESOURCE_LABELS[r]}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={
+                  !isMyTurn ||
+                  viewState.phase !== 'playing' ||
+                  bankGive === bankGet ||
+                  viewState.myResources[bankGive] < getCatanTradeRate(mySeat, bankGive, viewState.vertices)
+                }
+                onClick={() => {
+                  const rate = getCatanTradeRate(mySeat, bankGive, viewState.vertices);
+                  if (isOnline) online.sendAction({ type: 'catan:bank_trade', give: bankGive, get: bankGet });
+                  else
+                    setLocal((prev) => {
+                      const next = cloneCatanCore(prev);
+                      const res = next.resources.get(0)!;
+                      if (res[bankGive] >= rate) {
+                        res[bankGive] -= rate;
+                        res[bankGet] += 1;
+                        next.lastEventText = `Cambiaste ${rate}x ${CATAN_RESOURCE_LABELS[bankGive]} por ${CATAN_RESOURCE_LABELS[bankGet]}.`;
+                      }
+                      return next;
+                    });
+                }}
+                className="min-h-[38px] px-3 rounded-lg bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 font-semibold disabled:opacity-45 cursor-pointer"
+              >
+                Cambiar con Banca
+              </button>
+            </div>
+          )}
+
+          {panelTab === 'dev' && (
+            <div className="flex flex-wrap gap-1.5">
+              {viewState.myDevCards.length === 0 ? (
+                <span className="text-neutral-400">No tienes cartas de desarrollo aún.</span>
+              ) : (
+                viewState.myDevCards.map((c, idx) => (
+                  <button
+                    key={`${c}-${idx}`}
+                    type="button"
+                    disabled={
+                      c === 'vp' ||
+                      !isMyTurn ||
+                      viewState.playedDevThisTurn ||
+                      (viewState.phase !== 'playing' && viewState.phase !== 'rolling')
+                    }
+                    onClick={() => {
+                      if (c === 'vp') return;
+                      if (isOnline) {
+                        online.sendAction({
+                          type: 'catan:play_dev',
+                          card: c as Exclude<CatanDevCard, 'vp'>,
+                          resource1: bankGet,
+                          resource2: bankGet,
+                        });
+                      } else {
+                        setLocal((prev) => {
+                          const next = cloneCatanCore(prev);
+                          const devs = next.devCards.get(0) ?? [];
+                          const dIdx = devs.indexOf(c);
+                          if (dIdx < 0) return prev;
+                          devs.splice(dIdx, 1);
+                          next.playedDevThisTurn = true;
+                          if (c === 'knight') {
+                            next.knightsPlayed.set(0, (next.knightsPlayed.get(0) ?? 0) + 1);
+                            next.phase = 'move_robber';
+                            next.lastEventText = 'Jugaste Caballero: mueve el ladrón.';
+                          } else if (c === 'road_building') {
+                            next.freeRoadsRemaining += 2;
+                            next.lastEventText = '+2 carreteras gratis este turno.';
+                          } else if (c === 'year_plenty') {
+                            next.resources.get(0)![bankGet] += 2;
+                            next.lastEventText = `+2 ${CATAN_RESOURCE_LABELS[bankGet]}.`;
+                          } else if (c === 'monopoly') {
+                            let stolen = 0;
+                            for (const s of next.activeSeats) {
+                              if (s === 0) continue;
+                              const o = next.resources.get(s)!;
+                              stolen += o[bankGet];
+                              o[bankGet] = 0;
+                            }
+                            next.resources.get(0)![bankGet] += stolen;
+                            next.lastEventText = `Monopolio sobre ${CATAN_RESOURCE_LABELS[bankGet]} (+${stolen}).`;
+                          }
+                          return next;
+                        });
+                      }
+                    }}
+                    className="min-h-[38px] px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 font-semibold disabled:opacity-50 cursor-pointer"
+                  >
+                    {c === 'knight'
+                      ? 'Caballero'
+                      : c === 'vp'
+                        ? 'Punto Victoria (+1)'
+                        : c === 'road_building'
+                          ? '+2 Carreteras'
+                          : c === 'year_plenty'
+                            ? 'Año Abundancia'
+                            : 'Monopolio'}
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

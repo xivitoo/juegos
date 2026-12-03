@@ -623,7 +623,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
   const winnerVal = onlineState ? onlineState.winnerSeat : soloWinner;
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-between px-2 sm:px-5 py-1.5 gap-1.5 max-w-2xl mx-auto">
+    <div className="w-full h-full flex flex-col items-center justify-between px-2 sm:px-5 py-1.5 gap-1.5 max-w-2xl mx-auto overflow-y-auto native-scroll">
       {mode === 'online' && online.room && (
         <div className="w-full">
           <OnlineRoomBar
@@ -706,7 +706,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
 
       {/* 15x15 Scrabble Board */}
       <div className="flex-1 min-h-0 w-full flex items-center justify-center">
-        <div className="w-[min(94vw,430px,50dvh)] sm:w-[min(90vw,460px,54dvh)] aspect-square rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-200 dark:bg-neutral-800 p-0.5 sm:p-1 shadow-sm">
+        <div className="w-[min(92vw,420px,44dvh)] sm:w-[min(90vw,460px,54dvh)] aspect-square rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-200 dark:bg-neutral-800 p-0.5 sm:p-1 shadow-sm">
           <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] grid-rows-[repeat(15,minmax(0,1fr))] gap-[1px] sm:gap-[2px] w-full h-full">
             {Array.from({ length: 225 }, (_, i) => {
               const r = Math.floor(i / 15);
@@ -817,7 +817,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                       setSelectedRackTileId(tile.id);
                     }
                   }}
-                  className={`relative h-10 w-10 sm:h-11 sm:w-11 rounded-xl border font-bold flex items-center justify-center transition-all ${
+                  className={`relative h-9 w-9 min-[375px]:h-10 min-[375px]:w-10 sm:h-11 sm:w-11 rounded-xl border font-bold flex items-center justify-center transition-all ${
                     placedInDraft
                       ? 'opacity-25 border-dashed border-neutral-300 dark:border-neutral-700'
                       : isSelected

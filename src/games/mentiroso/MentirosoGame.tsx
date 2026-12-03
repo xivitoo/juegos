@@ -1,0 +1,600 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  SPANISH_RANKS,
+  createSpanish40Deck,
+  sortPresidenteHand,
+  spanishRankLabel,
+} from '../../../server/cardGamesLogic';
+import type { MentirosoPublicState, SpanishCardDTO } from '../../../server/types';
+import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { SpanishCardView } from '../../components/SpanishCardView';
+import { useOnlineRoom } from '../../services/onlineClient';
+import { soundService } from '../../services/soundService';
+import { SuiteStats, storageService } from '../../services/storageService';
+
+export type MentirosoMode = 'ai-4p' | 'online';
+
+interface MentirosoGameProps {
+  mode: MentirosoMode;
+  restartNonce: number;
+  stats: SuiteStats;
+  onStatsChange: (next: SuiteStats) => void;
+  onMetaChange: (meta: string) => void;
+  initialRoomCode?: string | null;
+  onInitialRoomConsumed?: () => void;
+}
+
+interface LocalMentirosoState {
+  phase: 'playing' | 'finished';
+  hands: SpanishCardDTO[][];
+  pile: SpanishCardDTO[];
+  lastPlayedCards: SpanishCardDTO[];
+  lastPlaySeat: number | null;
+  declaredRank: number | null;
+  pendingWinnerSeat: number | null;
+  turnSeat: number;
+  revealed: {
+    accuser: number;
+    target: number;
+    wasLiar: boolean;
+    cards: SpanishCardDTO[];
+  } | null;
+  winnerSeat: number | null;
+  lastEventText: string;
+}
+
+function createLocalMentiroso(): LocalMentirosoState {
+  const deck = createSpanish40Deck();
+  const hands: SpanishCardDTO[][] = [[], [], [], []];
+  deck.forEach((c, idx) => hands[idx % 4].push(c));
+  for (let i = 0; i < 4; i++) hands[i] = sortPresidenteHand(hands[i]);
+  return {
+    phase: 'playing',
+    hands,
+    pile: [],
+    lastPlayedCards: [],
+    lastPlaySeat: null,
+    declaredRank: null,
+    pendingWinnerSeat: null,
+    turnSeat: 0,
+    revealed: null,
+    winnerSeat: null,
+    lastEventText: 'Tu turno: elige 1–3 cartas y declara un número (puedes mentir).',
+  };
+}
+
+export const MentirosoGame: React.FC<MentirosoGameProps> = ({
+  mode,
+  restartNonce,
+  onStatsChange,
+  onMetaChange,
+  initialRoomCode,
+  onInitialRoomConsumed,
+}) => {
+  const online = useOnlineRoom({
+    gameId: 'mentiroso',
+    initialRoomCode: mode === 'online' ? initialRoomCode : null,
+    onInitialRoomConsumed,
+  });
+
+  const [local, setLocal] = useState<LocalMentirosoState>(() => createLocalMentiroso());
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [claimedRank, setClaimedRank] = useState<number>(1);
+  const statsRecordedRef = useRef(false);
+
+  const onlineState: MentirosoPublicState | null =
+    mode === 'online' && online.room?.snapshot.gameId === 'mentiroso'
+      ? online.room.snapshot.state
+      : null;
+
+  useEffect(() => {
+    setSelectedIds([]);
+    statsRecordedRef.current = false;
+    if (mode === 'ai-4p') setLocal(createLocalMentiroso());
+  }, [mode, restartNonce]);
+
+  useEffect(() => {
+    if (mode === 'online') {
+      if (!onlineState) onMetaChange('Sala online (2–6 jugadores)');
+      else
+        onMetaChange(
+          `Montón: ${onlineState.pileCount} · ${
+            onlineState.currentDeclaredRank
+              ? `Declara: ${spanishRankLabel(onlineState.currentDeclaredRank)}`
+              : 'Mesa libre'
+          }`
+        );
+    } else {
+      onMetaChange(
+        local.phase === 'finished'
+          ? `Ganador: ${local.winnerSeat === 0 ? 'Tú' : `Bot ${local.winnerSeat}`}`
+          : `Montón: ${local.pile.length} · Tus cartas: ${local.hands[0].length}`
+      );
+    }
+  }, [local, mode, onMetaChange, onlineState]);
+
+  const recordWin = (won: boolean) => {
+    if (statsRecordedRef.current) return;
+    statsRecordedRef.current = true;
+    const next = storageService.updateStats((prev) => ({
+      ...prev,
+      mentiroso: {
+        played: prev.mentiroso.played + 1,
+        won: prev.mentiroso.won + (won ? 1 : 0),
+      },
+    }));
+    onStatsChange(next);
+  };
+
+  useEffect(() => {
+    if (mode === 'ai-4p' && local.phase === 'finished') {
+      recordWin(local.winnerSeat === 0);
+    }
+    if (mode === 'online' && onlineState?.phase === 'finished' && online.room) {
+      recordWin(onlineState.winnerSeat === online.room.mySeat);
+    }
+  }, [local.phase, local.winnerSeat, mode, onlineState, online.room]);
+
+  const callLocalLiar = (accuserSeat: number) => {
+    setLocal((prev) => {
+      if (
+        prev.phase !== 'playing' ||
+        prev.lastPlaySeat === null ||
+        prev.lastPlaySeat === accuserSeat ||
+        prev.lastPlayedCards.length === 0
+      ) {
+        return prev;
+      }
+      const targetSeat = prev.lastPlaySeat;
+      const wasLiar = prev.lastPlayedCards.some((c) => c.rank !== prev.declaredRank);
+      const loser = wasLiar ? targetSeat : accuserSeat;
+      const hands = prev.hands.map((h) => [...h]);
+      hands[loser] = sortPresidenteHand([...hands[loser], ...prev.pile]);
+
+      if (!wasLiar && prev.pendingWinnerSeat === targetSeat) {
+        return {
+          ...prev,
+          phase: 'finished',
+          hands,
+          pile: [],
+          lastPlayedCards: [],
+          lastPlaySeat: null,
+          declaredRank: null,
+          winnerSeat: targetSeat,
+          revealed: {
+            accuser: accuserSeat,
+            target: targetSeat,
+            wasLiar: false,
+            cards: prev.lastPlayedCards,
+          },
+          lastEventText: `${targetSeat === 0 ? '¡Decías la verdad y ganaste!' : `Bot ${targetSeat} decía la verdad y ganó.`}`,
+        };
+      }
+
+      const nextTurn = wasLiar ? accuserSeat : targetSeat;
+      return {
+        ...prev,
+        hands,
+        pile: [],
+        lastPlayedCards: [],
+        lastPlaySeat: null,
+        declaredRank: null,
+        pendingWinnerSeat: null,
+        turnSeat: nextTurn,
+        revealed: {
+          accuser: accuserSeat,
+          target: targetSeat,
+          wasLiar,
+          cards: prev.lastPlayedCards,
+        },
+        lastEventText: wasLiar
+          ? `¡Mentía! ${targetSeat === 0 ? 'Te llevas' : `Bot ${targetSeat} se lleva`} el montón.`
+          : `¡Decía la verdad! ${accuserSeat === 0 ? 'Te llevas' : `Bot ${accuserSeat} se lleva`} el montón.`,
+      };
+    });
+  };
+
+  const playLocalCards = (seat: number, cards: SpanishCardDTO[], rankIfOpen?: number) => {
+    setLocal((prev) => {
+      if (prev.phase !== 'playing' || prev.turnSeat !== seat) return prev;
+      if (prev.pendingWinnerSeat !== null && prev.pendingWinnerSeat !== seat) {
+        return {
+          ...prev,
+          phase: 'finished',
+          winnerSeat: prev.pendingWinnerSeat,
+          lastEventText: `${prev.pendingWinnerSeat === 0 ? '¡Ganaste!' : `Bot ${prev.pendingWinnerSeat} ganó`}`,
+        };
+      }
+      const rank = prev.declaredRank ?? rankIfOpen ?? cards[0].rank;
+      const playedIds = new Set(cards.map((c) => c.id));
+      const hands = prev.hands.map((h) => [...h]);
+      hands[seat] = hands[seat].filter((c) => !playedIds.has(c.id));
+      const pending = hands[seat].length === 0 ? seat : null;
+      const nextTurn = (seat + 1) % 4;
+      return {
+        ...prev,
+        hands,
+        pile: [...prev.pile, ...cards],
+        lastPlayedCards: cards,
+        lastPlaySeat: seat,
+        declaredRank: rank,
+        pendingWinnerSeat: pending,
+        turnSeat: nextTurn,
+        revealed: null,
+        lastEventText:
+          pending !== null
+            ? `${seat === 0 ? 'Jugaste tus últimas cartas' : `Bot ${seat} jugó sus últimas cartas`} (${spanishRankLabel(rank)}).`
+            : `${seat === 0 ? 'Tiraste' : `Bot ${seat} tiró`} ${cards.length}x "${spanishRankLabel(rank)}".`,
+      };
+    });
+  };
+
+  // Bot turn scheduler
+  useEffect(() => {
+    if (mode !== 'ai-4p' || local.phase !== 'playing' || local.turnSeat === 0) return;
+    const seat = local.turnSeat;
+    const timer = window.setTimeout(() => {
+      // Decide whether to accuse previous player
+      const shouldCall =
+        local.lastPlaySeat !== null &&
+        local.lastPlaySeat !== seat &&
+        (local.pendingWinnerSeat !== null ||
+          local.lastPlayedCards.length >= 3 ||
+          (local.pile.length >= 6 && Math.random() < 0.28));
+
+      if (shouldCall) {
+        callLocalLiar(seat);
+        return;
+      }
+
+      const hand = local.hands[seat];
+      if (local.declaredRank === null) {
+        // Open cleanly with most abundant rank
+        const byRank = new Map<number, SpanishCardDTO[]>();
+        for (const c of hand) {
+          const arr = byRank.get(c.rank) ?? [];
+          arr.push(c);
+          byRank.set(c.rank, arr);
+        }
+        const bestGroup = [...byRank.values()].sort((a, b) => b.length - a.length)[0];
+        playLocalCards(seat, bestGroup.slice(0, 3), bestGroup[0].rank);
+      } else {
+        const matching = hand.filter((c) => c.rank === local.declaredRank);
+        if (matching.length > 0) {
+          playLocalCards(seat, matching.slice(0, 3));
+        } else {
+          // Bluff 1 or 2 cards
+          const count = Math.random() < 0.72 || hand.length === 1 ? 1 : 2;
+          playLocalCards(seat, hand.slice(0, count));
+        }
+      }
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [local, mode]);
+
+  if (mode === 'online') {
+    if (
+      !online.room ||
+      !onlineState ||
+      onlineState.phase === 'waiting' ||
+      online.room.playerCount < online.room.minPlayers
+    ) {
+      return (
+        <OnlineRoomLobby
+          gameId="mentiroso"
+          gameName="El Mentiroso"
+          subtitle="Sala temporal para 2–6 jugadores · Farolea sin que te pillen"
+          connState={online.connState}
+          room={online.room}
+          errorMsg={online.errorMsg}
+          onCreateRoom={online.createRoom}
+          onJoinRoom={online.joinRoom}
+          onLeaveRoom={online.leaveRoom}
+          onStartRoom={online.startRoom}
+        />
+      );
+    }
+
+    const mySeat = online.room.mySeat;
+    const isMyTurn = onlineState.phase === 'playing' && onlineState.turnSeat === mySeat;
+    const canCall =
+      onlineState.phase === 'playing' &&
+      onlineState.lastPlaySeat !== null &&
+      onlineState.lastPlaySeat !== mySeat &&
+      onlineState.pileCount > 0;
+
+    return (
+      <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
+        <OnlineRoomBar
+          gameId="mentiroso"
+          gameName="El Mentiroso"
+          room={online.room}
+          onLeaveRoom={online.leaveRoom}
+        />
+        {onlineState.phase === 'finished' && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              disabled={onlineState.myRematchVoted}
+              onClick={() => online.sendAction({ type: 'room:rematch' })}
+              className="min-h-[42px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+            >
+              {onlineState.myRematchVoted
+                ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
+                : `Revancha (${onlineState.rematchVotes}/${onlineState.players.length})`}
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+          {onlineState.players.map((p) => (
+            <div
+              key={p.seat}
+              className={`rounded-xl border p-2 text-center text-xs ${
+                onlineState.turnSeat === p.seat && onlineState.phase === 'playing'
+                  ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+              }`}
+            >
+              <div className="font-bold text-neutral-900 dark:text-white">
+                J{p.seat + 1} {p.seat === mySeat ? '(Tú)' : ''}
+              </div>
+              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                {p.cardCount} cartas
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3 text-center">
+          <div className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+            {onlineState.lastEventText}
+          </div>
+          <div className="flex flex-wrap justify-center gap-3 text-xs">
+            <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2">
+              Montón: <strong className="text-neutral-900 dark:text-white">{onlineState.pileCount}</strong>
+            </div>
+            <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2">
+              Valor declarado:{' '}
+              <strong className="text-neutral-900 dark:text-white">
+                {onlineState.currentDeclaredRank
+                  ? spanishRankLabel(onlineState.currentDeclaredRank)
+                  : 'Libre'}
+              </strong>
+            </div>
+          </div>
+
+          {onlineState.revealedLastPlay && (
+            <div className="flex flex-col items-center gap-2 pt-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                Cartas destapadas
+              </span>
+              <div className="flex gap-1.5 flex-wrap justify-center">
+                {onlineState.revealedLastPlay.cards.map((c) => (
+                  <SpanishCardView key={c.id} card={c} compact />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {canCall && (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                online.sendAction({ type: 'mentiroso:call' });
+              }}
+              className="min-h-[44px] px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
+            >
+              ¡Mentiroso! (Levantar última jugada)
+            </button>
+          )}
+        </div>
+
+        {onlineState.phase === 'playing' && (
+          <div className="flex flex-col gap-2.5">
+            {isMyTurn && onlineState.currentDeclaredRank === null && (
+              <div className="flex flex-wrap justify-center gap-1 items-center">
+                <span className="text-xs text-neutral-500 mr-1">Declarar:</span>
+                {SPANISH_RANKS.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setClaimedRank(r)}
+                    className={`min-h-[38px] px-2.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                      claimedRank === r
+                        ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
+                        : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                    }`}
+                  >
+                    {spanishRankLabel(r)}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-center gap-1.5">
+              {onlineState.myHand.map((card) => (
+                <SpanishCardView
+                  key={card.id}
+                  card={card}
+                  selected={selectedIds.includes(card.id)}
+                  disabled={!isMyTurn}
+                  onClick={() =>
+                    setSelectedIds((prev) =>
+                      prev.includes(card.id)
+                        ? prev.filter((id) => id !== card.id)
+                        : prev.length < 3
+                          ? [...prev, card.id]
+                          : prev
+                    )
+                  }
+                />
+              ))}
+            </div>
+
+            <div className="flex justify-center">
+              <button
+                type="button"
+                disabled={!isMyTurn || selectedIds.length === 0 || selectedIds.length > 3}
+                onClick={() => {
+                  soundService.tap();
+                  online.sendAction({
+                    type: 'mentiroso:play',
+                    cardIds: selectedIds,
+                    claimedRank: onlineState.currentDeclaredRank ?? claimedRank,
+                  });
+                  setSelectedIds([]);
+                }}
+                className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 cursor-pointer"
+              >
+                Jugar boca abajo ({selectedIds.length}/3)
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // VS IA 4P
+  const myHand = local.hands[0];
+  const isMyTurn = local.phase === 'playing' && local.turnSeat === 0;
+  const canCall =
+    local.phase === 'playing' &&
+    local.lastPlaySeat !== null &&
+    local.lastPlaySeat !== 0 &&
+    local.pile.length > 0;
+
+  return (
+    <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
+      <div className="grid grid-cols-4 gap-1.5">
+        {[0, 1, 2, 3].map((s) => (
+          <div
+            key={s}
+            className={`rounded-xl border p-2 text-center text-xs ${
+              local.turnSeat === s && local.phase === 'playing'
+                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+            }`}
+          >
+            <div className="font-bold text-neutral-900 dark:text-white">
+              {s === 0 ? 'Tú' : `Bot ${s}`}
+            </div>
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              {local.hands[s].length} cartas
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3 text-center">
+        <div className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+          {local.lastEventText}
+        </div>
+        <div className="flex flex-wrap justify-center gap-3 text-xs">
+          <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2">
+            Montón: <strong className="text-neutral-900 dark:text-white">{local.pile.length}</strong>
+          </div>
+          <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-3 py-2">
+            Se juega a:{' '}
+            <strong className="text-neutral-900 dark:text-white">
+              {local.declaredRank ? spanishRankLabel(local.declaredRank) : 'Libre'}
+            </strong>
+          </div>
+        </div>
+
+        {local.revealed && (
+          <div className="flex gap-1.5 flex-wrap justify-center pt-1">
+            {local.revealed.cards.map((c) => (
+              <SpanishCardView key={c.id} card={c} compact />
+            ))}
+          </div>
+        )}
+
+        {canCall && (
+          <button
+            type="button"
+            onClick={() => {
+              soundService.tap();
+              callLocalLiar(0);
+            }}
+            className="min-h-[44px] px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
+          >
+            ¡Mentiroso!
+          </button>
+        )}
+      </div>
+
+      {local.phase === 'playing' ? (
+        <div className="flex flex-col gap-2.5">
+          {isMyTurn && local.declaredRank === null && (
+            <div className="flex flex-wrap justify-center gap-1 items-center">
+              <span className="text-xs text-neutral-500 mr-1">Declarar:</span>
+              {SPANISH_RANKS.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setClaimedRank(r)}
+                  className={`min-h-[38px] px-2.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                    claimedRank === r
+                      ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
+                      : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                  }`}
+                >
+                  {spanishRankLabel(r)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="flex flex-wrap justify-center gap-1.5">
+            {myHand.map((card) => (
+              <SpanishCardView
+                key={card.id}
+                card={card}
+                selected={selectedIds.includes(card.id)}
+                disabled={!isMyTurn}
+                onClick={() =>
+                  setSelectedIds((prev) =>
+                    prev.includes(card.id)
+                      ? prev.filter((id) => id !== card.id)
+                      : prev.length < 3
+                        ? [...prev, card.id]
+                        : prev
+                  )
+                }
+              />
+            ))}
+          </div>
+
+          <div className="flex justify-center">
+            <button
+              type="button"
+              disabled={!isMyTurn || selectedIds.length === 0}
+              onClick={() => {
+                soundService.tap();
+                const chosen = myHand.filter((c) => selectedIds.includes(c.id));
+                setSelectedIds([]);
+                playLocalCards(0, chosen, local.declaredRank ?? claimedRank);
+              }}
+              className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 cursor-pointer"
+            >
+              Jugar ({selectedIds.length}/3)
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setLocal(createLocalMentiroso())}
+            className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+          >
+            Nueva partida
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
