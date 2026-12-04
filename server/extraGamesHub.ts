@@ -13,6 +13,7 @@ import {
   handleImpostorMessage,
   handlePinturilloMessage,
   handlePuebloMessage,
+  handlePuebloPlayerDrop,
   startImpostorMatch,
   startPinturilloMatch,
   startPuebloMatch,
@@ -432,6 +433,8 @@ export function handleExtraPlayerDrop(
     game.turnSeat === droppedSeat
   ) {
     game.turnSeat = game.activeSeats[0] ?? 0;
+  } else if (game.kind === 'pueblo') {
+    handlePuebloPlayerDrop(game, droppedSeat, ctx);
   } else if (game.kind === 'poker') {
     const st = game.seatMap.get(droppedSeat);
     if (st) {

@@ -605,7 +605,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
             { name: 'La Oca', sub: '63 casillas', val: `${stats.oca.won} / ${stats.oca.played}` },
             { name: 'El Impostor', sub: '3–8 jugadores', val: `${stats.impostor.won} / ${stats.impostor.played}` },
             { name: 'Pinturillo', sub: 'Dibujo y palabras', val: `Máx ${stats.pinturillo.bestScore} pts` },
-            { name: 'Yahtzee', sub: '5 dados · 13 cat.', val: `Máx ${stats.yahtzee.bestScore} pts` },
+            { name: 'Yahtzee', sub: '5 o 6 dados · Reyahtzee', val: `Máx ${stats.yahtzee.bestScore} pts` },
             { name: 'El Pueblo Duerme', sub: 'Roles ocultos', val: `${stats.pueblo.won} / ${stats.pueblo.played}` },
             { name: 'Dominó', sub: 'Doble seis', val: `${stats.domino.won} / ${stats.domino.played}` },
             { name: 'El Presidente', sub: 'Jerarquía española', val: `${stats.presidente.won} / ${stats.presidente.played}` },

@@ -7,22 +7,32 @@ import type {
   PokerPublicState,
   RoomGameSnapshot,
   YahtzeeCategoryId,
+  YahtzeeDiceCount,
   YahtzeePublicState,
 } from './types.ts';
 import { shuffleArr } from './cardGamesLogic.ts';
 import type { ExtraRoomCtx } from './partyGamesLogic.ts';
 
 // ============================================================
-// 1. YAHTZEE (2-4P)
+// 1. YAHTZEE (2-4P · 5 y 6 DADOS)
 // ============================================================
 
-export const YAHTZEE_CATEGORIES: { id: YahtzeeCategoryId; label: string; upper?: boolean }[] = [
+export interface YahtzeeCategoryMeta {
+  id: YahtzeeCategoryId;
+  label: string;
+  upper?: boolean;
+}
+
+export const YAHTZEE_UPPER_CATEGORIES: YahtzeeCategoryMeta[] = [
   { id: 'ones', label: 'Unos (1)', upper: true },
   { id: 'twos', label: 'Doses (2)', upper: true },
   { id: 'threes', label: 'Treses (3)', upper: true },
   { id: 'fours', label: 'Cuatros (4)', upper: true },
   { id: 'fives', label: 'Cincos (5)', upper: true },
   { id: 'sixes', label: 'Seises (6)', upper: true },
+];
+
+export const YAHTZEE_LOWER_CATEGORIES_5: YahtzeeCategoryMeta[] = [
   { id: 'three_kind', label: 'Trío (suma)' },
   { id: 'four_kind', label: 'Póker (suma)' },
   { id: 'full_house', label: 'Full House (25)' },
@@ -32,11 +42,71 @@ export const YAHTZEE_CATEGORIES: { id: YahtzeeCategoryId; label: string; upper?:
   { id: 'chance', label: 'Suerte (suma)' },
 ];
 
-export function isYahtzeeRoll(dice: number[]): boolean {
-  return dice.length === 5 && dice.every((d) => d === dice[0]);
+export const YAHTZEE_LOWER_CATEGORIES_6: YahtzeeCategoryMeta[] = [
+  { id: 'three_kind', label: 'Trío (suma)' },
+  { id: 'four_kind', label: 'Póker (suma)' },
+  { id: 'three_pairs', label: '3 Parejas (30)' },
+  { id: 'full_house', label: 'Full House (25)' },
+  { id: 'double_trio', label: 'Doble Trío (40)' },
+  { id: 'small_straight', label: 'Escalera Corta (30)' },
+  { id: 'large_straight', label: 'Escalera Larga (40)' },
+  { id: 'super_straight', label: 'Gran Escalera 1–6 (50)' },
+  { id: 'five_kind', label: 'Repóker · 5× (45)' },
+  { id: 'yahtzee', label: 'Yahtzee 6× (75)' },
+  { id: 'chance', label: 'Suerte (suma)' },
+];
+
+export const YAHTZEE_CATEGORIES: YahtzeeCategoryMeta[] = [
+  ...YAHTZEE_UPPER_CATEGORIES,
+  ...YAHTZEE_LOWER_CATEGORIES_5,
+];
+
+export function getYahtzeeCategories(diceCount: YahtzeeDiceCount): YahtzeeCategoryMeta[] {
+  return [
+    ...YAHTZEE_UPPER_CATEGORIES,
+    ...(diceCount === 6 ? YAHTZEE_LOWER_CATEGORIES_6 : YAHTZEE_LOWER_CATEGORIES_5),
+  ];
 }
 
-export function computeYahtzeeCategoryScore(dice: number[], cat: YahtzeeCategoryId): number {
+export function getYahtzeeUpperTarget(diceCount: YahtzeeDiceCount): number {
+  return diceCount === 6 ? 84 : 63;
+}
+
+export function getYahtzeeUpperBonusAmount(diceCount: YahtzeeDiceCount): number {
+  return diceCount === 6 ? 50 : 35;
+}
+
+export function getYahtzeeBaseScore(diceCount: YahtzeeDiceCount): number {
+  return diceCount === 6 ? 75 : 50;
+}
+
+const UPPER_BY_FACE: readonly YahtzeeCategoryId[] = [
+  'ones',
+  'twos',
+  'threes',
+  'fours',
+  'fives',
+  'sixes',
+];
+
+export function isYahtzeeRoll(dice: number[], diceCount: number = dice.length): boolean {
+  return dice.length === diceCount && diceCount > 0 && dice.every((d) => d === dice[0]);
+}
+
+export function isReYahtzeeBonusActive(
+  dice: number[],
+  scores: Partial<Record<YahtzeeCategoryId, number>>,
+  diceCount: YahtzeeDiceCount
+): boolean {
+  return isYahtzeeRoll(dice, diceCount) && scores.yahtzee === getYahtzeeBaseScore(diceCount);
+}
+
+export function computeYahtzeeCategoryScore(
+  dice: number[],
+  cat: YahtzeeCategoryId,
+  diceCount: YahtzeeDiceCount = dice.length === 6 ? 6 : 5,
+  existingScores?: Partial<Record<YahtzeeCategoryId, number>>
+): number {
   const counts = [0, 0, 0, 0, 0, 0, 0];
   let sum = 0;
   for (const d of dice) {
@@ -45,6 +115,16 @@ export function computeYahtzeeCategoryScore(dice: number[], cat: YahtzeeCategory
       sum += d;
     }
   }
+
+  const yahtzeeHit = isYahtzeeRoll(dice, diceCount);
+  const matchingUpper = dice[0] >= 1 && dice[0] <= 6 ? UPPER_BY_FACE[dice[0] - 1] : undefined;
+  const jokerAllowed =
+    yahtzeeHit &&
+    existingScores !== undefined &&
+    existingScores.yahtzee !== undefined &&
+    matchingUpper !== undefined &&
+    existingScores[matchingUpper] !== undefined;
+
   switch (cat) {
     case 'ones':
       return counts[1] * 1;
@@ -62,11 +142,27 @@ export function computeYahtzeeCategoryScore(dice: number[], cat: YahtzeeCategory
       return counts.some((c) => c >= 3) ? sum : 0;
     case 'four_kind':
       return counts.some((c) => c >= 4) ? sum : 0;
+    case 'three_pairs': {
+      const pairs = counts.reduce((acc, c) => acc + Math.floor(c / 2), 0);
+      return pairs >= 3 || jokerAllowed ? 30 : 0;
+    }
     case 'full_house': {
+      if (jokerAllowed || yahtzeeHit) return 25;
+      if (diceCount === 6) {
+        const hasDistinctFull = counts.some(
+          (c, face) => face >= 1 && c >= 3 && counts.some((c2, f2) => f2 >= 1 && f2 !== face && c2 >= 2)
+        );
+        return hasDistinctFull ? 25 : 0;
+      }
       const vals = counts.filter((c) => c > 0);
       return (vals.includes(3) && vals.includes(2)) || vals.includes(5) ? 25 : 0;
     }
+    case 'double_trio': {
+      const trioCount = counts.filter((c) => c >= 3).length;
+      return trioCount >= 2 || yahtzeeHit || jokerAllowed ? 40 : 0;
+    }
     case 'small_straight': {
+      if (jokerAllowed) return 30;
       const u = new Set(dice);
       const straights = [
         [1, 2, 3, 4],
@@ -76,13 +172,21 @@ export function computeYahtzeeCategoryScore(dice: number[], cat: YahtzeeCategory
       return straights.some((s) => s.every((n) => u.has(n))) ? 30 : 0;
     }
     case 'large_straight': {
+      if (jokerAllowed) return 40;
       const u = new Set(dice);
       return ([1, 2, 3, 4, 5].every((n) => u.has(n)) || [2, 3, 4, 5, 6].every((n) => u.has(n)))
         ? 40
         : 0;
     }
+    case 'super_straight': {
+      if (jokerAllowed) return 50;
+      const u = new Set(dice);
+      return [1, 2, 3, 4, 5, 6].every((n) => u.has(n)) ? 50 : 0;
+    }
+    case 'five_kind':
+      return counts.some((c) => c >= 5) || jokerAllowed ? 45 : 0;
     case 'yahtzee':
-      return counts.some((c) => c === 5) ? 50 : 0;
+      return counts.some((c) => c >= diceCount) ? getYahtzeeBaseScore(diceCount) : 0;
     case 'chance':
       return sum;
   }
@@ -90,11 +194,12 @@ export function computeYahtzeeCategoryScore(dice: number[], cat: YahtzeeCategory
 
 export function computeYahtzeeTotals(
   scores: Partial<Record<YahtzeeCategoryId, number>>,
-  yahtzeeBonus: number
+  yahtzeeBonus: number,
+  diceCount: YahtzeeDiceCount = 5
 ): { upperSum: number; upperBonus: number; totalScore: number } {
-  const upperIds: YahtzeeCategoryId[] = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes'];
-  const upperSum = upperIds.reduce((acc, id) => acc + (scores[id] ?? 0), 0);
-  const upperBonus = upperSum >= 63 ? 35 : 0;
+  const upperSum = UPPER_BY_FACE.reduce((acc, id) => acc + (scores[id] ?? 0), 0);
+  const upperTarget = getYahtzeeUpperTarget(diceCount);
+  const upperBonus = upperSum >= upperTarget ? getYahtzeeUpperBonusAmount(diceCount) : 0;
   const allCats = Object.values(scores).reduce((acc, v) => acc + (v ?? 0), 0);
   return {
     upperSum,
@@ -103,15 +208,24 @@ export function computeYahtzeeTotals(
   };
 }
 
+function defaultDice(count: YahtzeeDiceCount): number[] {
+  return Array.from({ length: count }, (_, i) => i + 1);
+}
+
+function defaultHeld(count: YahtzeeDiceCount): boolean[] {
+  return Array.from({ length: count }, () => false);
+}
+
 export interface YahtzeeInternal {
   kind: 'yahtzee';
   phase: 'waiting' | 'playing' | 'finished';
+  diceCount: YahtzeeDiceCount;
   activeSeats: number[];
   scores: Map<number, Partial<Record<YahtzeeCategoryId, number>>>;
   yahtzeeBonus: Map<number, number>;
   turnSeat: number;
-  dice: [number, number, number, number, number];
-  held: [boolean, boolean, boolean, boolean, boolean];
+  dice: number[];
+  held: boolean[];
   rollsLeft: number;
   winnerSeat: number | 'draw' | null;
   lastEventText: string;
@@ -122,12 +236,13 @@ export function createInitialYahtzee(): YahtzeeInternal {
   return {
     kind: 'yahtzee',
     phase: 'waiting',
+    diceCount: 5,
     activeSeats: [],
     scores: new Map(),
     yahtzeeBonus: new Map(),
     turnSeat: 0,
-    dice: [1, 2, 3, 4, 5],
-    held: [false, false, false, false, false],
+    dice: defaultDice(5),
+    held: defaultHeld(5),
     rollsLeft: 3,
     winnerSeat: null,
     lastEventText: 'Esperando jugadores (2–4).',
@@ -145,11 +260,11 @@ export function startYahtzeeMatch(game: YahtzeeInternal, activeSeats: number[]):
     game.yahtzeeBonus.set(s, 0);
   }
   game.turnSeat = activeSeats[0];
-  game.dice = [1, 2, 3, 4, 5];
-  game.held = [false, false, false, false, false];
+  game.dice = defaultDice(game.diceCount);
+  game.held = defaultHeld(game.diceCount);
   game.rollsLeft = 3;
   game.winnerSeat = null;
-  game.lastEventText = `Turno de J${activeSeats[0] + 1}. ¡Tira los dados!`;
+  game.lastEventText = `Yahtzee (${game.diceCount} dados) · Turno de J${activeSeats[0] + 1}. ¡Tira los dados!`;
   game.rematchVotes.clear();
 }
 
@@ -161,7 +276,7 @@ export function buildYahtzeeSnapshot(
   const players = game.activeSeats.map((s) => {
     const sc = game.scores.get(s) ?? {};
     const yb = game.yahtzeeBonus.get(s) ?? 0;
-    const totals = computeYahtzeeTotals(sc, yb);
+    const totals = computeYahtzeeTotals(sc, yb, game.diceCount);
     return {
       seat: s,
       connected: Boolean(ctx.seats[s]?.connected),
@@ -172,10 +287,11 @@ export function buildYahtzeeSnapshot(
   });
   const state: YahtzeePublicState = {
     phase: game.phase,
+    diceCount: game.diceCount,
     players,
     turnSeat: game.turnSeat,
-    dice: game.dice,
-    held: game.held,
+    dice: [...game.dice],
+    held: [...game.held],
     rollsLeft: game.rollsLeft,
     winnerSeat: game.winnerSeat,
     lastEventText: game.lastEventText,
@@ -191,15 +307,28 @@ export function handleYahtzeeMessage(
   msg: ClientToServerMessage,
   ctx: ExtraRoomCtx
 ): boolean {
+  if (msg.type === 'yahtzee:set_dice_count') {
+    if (game.phase !== 'waiting' || seat !== 0) return true;
+    const nextCount: YahtzeeDiceCount = msg.diceCount === 6 ? 6 : 5;
+    if (game.diceCount !== nextCount) {
+      game.diceCount = nextCount;
+      game.dice = defaultDice(nextCount);
+      game.held = defaultHeld(nextCount);
+      game.lastEventText = `Modalidad configurada: ${nextCount} dados.`;
+      ctx.broadcast();
+    }
+    return true;
+  }
+
   if (msg.type === 'yahtzee:roll') {
     if (game.phase !== 'playing' || game.turnSeat !== seat || game.rollsLeft <= 0) return true;
     const isFirstRoll = game.rollsLeft === 3;
-    const nextDice = game.dice.map((d, idx) =>
-      !isFirstRoll && game.held[idx] ? d : 1 + Math.floor(Math.random() * 6)
-    ) as [number, number, number, number, number];
+    const nextDice = Array.from({ length: game.diceCount }, (_, idx) =>
+      !isFirstRoll && game.held[idx] ? game.dice[idx] : 1 + Math.floor(Math.random() * 6)
+    );
     game.dice = nextDice;
     game.rollsLeft -= 1;
-    if (isFirstRoll) game.held = [false, false, false, false, false];
+    if (isFirstRoll) game.held = defaultHeld(game.diceCount);
     game.lastEventText = `J${seat + 1} tiró [${nextDice.join(', ')}] (quedan ${game.rollsLeft} tiradas).`;
     ctx.broadcast();
     return true;
@@ -207,7 +336,7 @@ export function handleYahtzeeMessage(
 
   if (msg.type === 'yahtzee:toggle_hold') {
     if (game.phase !== 'playing' || game.turnSeat !== seat || game.rollsLeft === 3) return true;
-    if (msg.dieIndex < 0 || msg.dieIndex > 4) return true;
+    if (msg.dieIndex < 0 || msg.dieIndex >= game.diceCount) return true;
     game.held[msg.dieIndex] = !game.held[msg.dieIndex];
     ctx.broadcast();
     return true;
@@ -219,22 +348,28 @@ export function handleYahtzeeMessage(
       ctx.sendError(seat, 'Tira los dados al menos una vez antes de anotar.');
       return true;
     }
+    const categories = getYahtzeeCategories(game.diceCount);
+    const catMeta = categories.find((c) => c.id === msg.category);
+    if (!catMeta) {
+      ctx.sendError(seat, 'Categoría no válida para esta modalidad.');
+      return true;
+    }
     const sc = game.scores.get(seat) ?? {};
     if (sc[msg.category] !== undefined) {
       ctx.sendError(seat, 'Esa casilla ya está ocupada.');
       return true;
     }
 
-    const pts = computeYahtzeeCategoryScore(game.dice, msg.category);
-    if (isYahtzeeRoll(game.dice) && sc.yahtzee === 50) {
+    const pts = computeYahtzeeCategoryScore(game.dice, msg.category, game.diceCount, sc);
+    const reyahtzee = isReYahtzeeBonusActive(game.dice, sc, game.diceCount);
+    if (reyahtzee) {
       game.yahtzeeBonus.set(seat, (game.yahtzeeBonus.get(seat) ?? 0) + 100);
     }
     sc[msg.category] = pts;
     game.scores.set(seat, sc);
 
-    // Check if everyone completed all 13 categories
     const allDone = game.activeSeats.every(
-      (s) => Object.keys(game.scores.get(s) ?? {}).length === YAHTZEE_CATEGORIES.length
+      (s) => Object.keys(game.scores.get(s) ?? {}).length === categories.length
     );
 
     if (allDone) {
@@ -242,7 +377,11 @@ export function handleYahtzeeMessage(
       let best = -1;
       let winners: number[] = [];
       for (const s of game.activeSeats) {
-        const t = computeYahtzeeTotals(game.scores.get(s) ?? {}, game.yahtzeeBonus.get(s) ?? 0).totalScore;
+        const t = computeYahtzeeTotals(
+          game.scores.get(s) ?? {},
+          game.yahtzeeBonus.get(s) ?? 0,
+          game.diceCount
+        ).totalScore;
         if (t > best) {
           best = t;
           winners = [s];
@@ -260,9 +399,9 @@ export function handleYahtzeeMessage(
       const nextSeat = game.activeSeats[(idx + 1) % game.activeSeats.length];
       game.turnSeat = nextSeat;
       game.rollsLeft = 3;
-      game.held = [false, false, false, false, false];
-      const catLabel = YAHTZEE_CATEGORIES.find((c) => c.id === msg.category)?.label ?? msg.category;
-      game.lastEventText = `J${seat + 1} anotó ${pts} en ${catLabel}. Turno de J${nextSeat + 1}.`;
+      game.held = defaultHeld(game.diceCount);
+      const bonusNote = reyahtzee ? ' · ¡REYAHTZEE +100!' : '';
+      game.lastEventText = `J${seat + 1} anotó ${pts} en ${catMeta.label}${bonusNote}. Turno de J${nextSeat + 1}.`;
     }
     ctx.broadcast();
     return true;

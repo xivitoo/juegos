@@ -157,15 +157,15 @@ export const GAME_CATALOG: GameCatalogItem[] = [
   {
     id: 'yahtzee',
     name: 'Yahtzee',
-    shortDesc: '5 dados y 13 combinaciones estratégicas (Solo, IA y Online)',
+    shortDesc: 'Modalidades de 5 y 6 dados con Reyahtzee (Solo, IA y Online)',
     category: 'Azar',
     rules: [
-      'En cada turno dispones de hasta 3 lanzamientos con 5 dados, pudiendo bloquear los dados que quieras conservar.',
-      'Anota cada turno exactamente en una de las 13 categorías: Sección Superior (1–6, con +35 bonus si sumas 63+) o Combinaciones.',
-      'Combos: Trío, Póker, Full (25), Escalera Corta (30), Escalera Larga (40), Yahtzee (50) y Suerte.',
-      'Disponible en Solo, Vs IA y sala Online (2–4 jugadores).'
+      'En cada turno dispones de hasta 3 lanzamientos con 5 o 6 dados, pudiendo bloquear los dados que quieras conservar.',
+      'Clásico 5 dados (13 categorías): Bonus sup. (+35) al alcanzar 63+ puntos entre Unos y Seises, Yahtzee (50) y combos clásicos.',
+      'Modalidad 6 dados (17 categorías): Bonus sup. (+50) al alcanzar 84+ puntos, más 3 Parejas (30), Doble Trío (40), Gran Escalera 1–6 (50), Repóker 5× (45) y Yahtzee 6× (75).',
+      'Reyahtzee: si ya anotaste Yahtzee (50 o 75) y sacas otro, sumas +100 pts extra por cada uno y activas comodín en combos inferiores si su número ya está ocupado.'
     ],
-    controls: 'Tira los dados, tócalos para bloquear/desbloquear y pulsa una categoría abierta para anotar.'
+    controls: 'Elige 5 o 6 dados arriba, tira los dados, tócalos para bloquear y pulsa una categoría abierta.'
   },
   {
     id: 'jenga',
@@ -174,11 +174,11 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     category: 'Habilidad',
     rules: [
       'Extrae con cuidado un bloque de cualquier piso inferior al piso superior completo sin derribar la torre.',
-      'Al extraerlo, el bloque se coloca automáticamente en la cima formando nuevos pisos de 3 bloques.',
+      'Desliza la barra inferior para sacar el bloque progresivamente en 3D (o pulsa Extraer bloque) y colocarlo en la cima.',
       'Cada bloque retirado desplaza el centro de gravedad de la torre aumentando el riesgo de derrumbe real en 3D.',
       'Juega en Solo buscando tu récord de altura o por turnos en Local (2–4J).'
     ],
-    controls: 'Arrastra el fondo para girar la cámara 360° y toca/pulsa un bloque accesible para extraerlo.'
+    controls: 'Arrastra el fondo para girar la cámara 360°, toca un bloque accesible y desliza la barra para extraerlo.'
   },
   {
     id: 'impostor',
@@ -209,15 +209,15 @@ export const GAME_CATALOG: GameCatalogItem[] = [
   {
     id: 'pueblo',
     name: 'El Pueblo Duerme',
-    shortDesc: 'Lobos, Vidente, Médico y Aldeanos (Local y Online 4–10J)',
+    shortDesc: 'Lobos, Vidente, Médico, Bruja, Cazador y Alcalde configurables',
     category: 'Social',
     rules: [
-      'Durante la Noche, los Lobos eligen en secreto una víctima, el Médico protege a alguien y la Vidente investiga un rol.',
-      'Al amanecer se revelan las bajas de la noche y el pueblo debate en vivo.',
-      'De Día todos votan para eliminar a un sospechoso hasta erradicar a los Lobos (o hasta que estos igualen al pueblo).',
-      'Disponible en sala Online (4–10J) y modo Narrador presencial en un dispositivo.'
+      'Personaliza la partida antes de empezar eligiendo qué roles participan (Lobos, Vidente, Médico, Bruja, Cazador, Alcalde y Aldeanos) y sus poderes específicos.',
+      'Durante la Noche cada rol especial actúa en secreto: los Lobos eligen víctima, el Médico protege, la Vidente investiga y la Bruja administra sus pociones.',
+      'De Día el pueblo debate y vota (el Alcalde puede tener voto doble y el Cazador puede disparar su última bala al morir).',
+      'Disponible en sala Online (4–10J) con configuración del anfitrión y en modo Presencial configurable (4–10J).'
     ],
-    controls: 'En tu fase secreta elige objetivo; de día debate en el chat y emite tu voto.'
+    controls: 'Configura roles y poderes al crear la partida; en tu turno secreto elige objetivo y de día debate y vota.'
   },
   {
     id: 'uno',

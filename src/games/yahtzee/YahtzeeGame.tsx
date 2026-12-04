@@ -1,11 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  YAHTZEE_CATEGORIES,
+  YAHTZEE_LOWER_CATEGORIES_5,
+  YAHTZEE_LOWER_CATEGORIES_6,
+  YAHTZEE_UPPER_CATEGORIES,
   computeYahtzeeCategoryScore,
   computeYahtzeeTotals,
+  getYahtzeeBaseScore,
+  getYahtzeeCategories,
+  getYahtzeeUpperBonusAmount,
+  getYahtzeeUpperTarget,
+  isReYahtzeeBonusActive,
   isYahtzeeRoll,
 } from '../../../server/tableGamesLogic';
-import type { YahtzeeCategoryId, YahtzeePublicState } from '../../../server/types';
+import type {
+  YahtzeeCategoryId,
+  YahtzeeDiceCount,
+  YahtzeePublicState,
+} from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
@@ -15,6 +26,7 @@ export type YahtzeeMode = 'solo' | 'ai' | 'online';
 
 interface YahtzeeGameProps {
   mode: YahtzeeMode;
+  diceCount: YahtzeeDiceCount;
   restartNonce: number;
   stats: SuiteStats;
   onStatsChange: (next: SuiteStats) => void;
@@ -45,7 +57,7 @@ const DieFace: React.FC<{
       disabled={disabled}
       onClick={onClick}
       aria-label={`Dado ${value}${held ? ' bloqueado' : ''}`}
-      className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl border-2 p-2 grid grid-cols-3 grid-rows-3 place-items-center transition-all select-none ${
+      className={`w-11 h-11 min-[375px]:w-12 min-[375px]:h-12 sm:w-14 sm:h-14 rounded-xl border-2 p-1.5 sm:p-2 grid grid-cols-3 grid-rows-3 place-items-center transition-all select-none ${
         held
           ? 'border-neutral-950 dark:border-white bg-neutral-900 dark:bg-white ring-2 ring-neutral-900/30 dark:ring-white/30 -translate-y-1'
           : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900'
@@ -54,7 +66,7 @@ const DieFace: React.FC<{
       {Array.from({ length: 9 }, (_, i) => (
         <span
           key={i}
-          className={`w-2 h-2 rounded-full ${
+          className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${
             dots.includes(i)
               ? held
                 ? 'bg-white dark:bg-neutral-950'
@@ -69,32 +81,46 @@ const DieFace: React.FC<{
 
 interface LocalYahtzeeState {
   phase: 'playing' | 'finished';
+  diceCount: YahtzeeDiceCount;
   vsAi: boolean;
   scores: Partial<Record<YahtzeeCategoryId, number>>[];
   yahtzeeBonus: number[];
   turnSeat: number;
-  dice: [number, number, number, number, number];
-  held: [boolean, boolean, boolean, boolean, boolean];
+  dice: number[];
+  held: boolean[];
   rollsLeft: number;
   lastEventText: string;
 }
 
-function createLocalYahtzee(vsAi: boolean): LocalYahtzeeState {
+function defaultDice(diceCount: YahtzeeDiceCount): number[] {
+  return Array.from({ length: diceCount }, (_, i) => i + 1);
+}
+
+function defaultHeld(diceCount: YahtzeeDiceCount): boolean[] {
+  return Array.from({ length: diceCount }, () => false);
+}
+
+function createLocalYahtzee(vsAi: boolean, diceCount: YahtzeeDiceCount): LocalYahtzeeState {
   return {
     phase: 'playing',
+    diceCount,
     vsAi,
     scores: vsAi ? [{}, {}] : [{}],
     yahtzeeBonus: vsAi ? [0, 0] : [0],
     turnSeat: 0,
-    dice: [1, 2, 3, 4, 5],
-    held: [false, false, false, false, false],
+    dice: defaultDice(diceCount),
+    held: defaultHeld(diceCount),
     rollsLeft: 3,
-    lastEventText: 'Pulsa "Tirar dados" para iniciar el turno.',
+    lastEventText:
+      diceCount === 6
+        ? 'Modalidad 6 dados (Bonus 84+ · Doble Trío · Gran Escalera). ¡Tira los dados!'
+        : 'Pulsa "Tirar dados" para iniciar el turno.',
   };
 }
 
 export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
   mode,
+  diceCount,
   restartNonce,
   onStatsChange,
   onMetaChange,
@@ -108,7 +134,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
   });
 
   const [local, setLocal] = useState<LocalYahtzeeState>(() =>
-    createLocalYahtzee(mode === 'ai')
+    createLocalYahtzee(mode === 'ai', diceCount)
   );
   const statsRecordedRef = useRef(false);
 
@@ -119,25 +145,47 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
 
   useEffect(() => {
     statsRecordedRef.current = false;
-    if (mode !== 'online') setLocal(createLocalYahtzee(mode === 'ai'));
-  }, [mode, restartNonce]);
+    if (mode !== 'online') {
+      setLocal(createLocalYahtzee(mode === 'ai', diceCount));
+    }
+  }, [mode, diceCount, restartNonce]);
+
+  // Sync host's 5/6-dice selection into online waiting room
+  useEffect(() => {
+    if (
+      mode === 'online' &&
+      online.room?.mySeat === 0 &&
+      onlineState?.phase === 'waiting' &&
+      onlineState.diceCount !== diceCount
+    ) {
+      online.sendAction({ type: 'yahtzee:set_dice_count', diceCount });
+    }
+  }, [mode, diceCount, online, onlineState?.phase, onlineState?.diceCount]);
 
   useEffect(() => {
     if (mode === 'online') {
-      if (!onlineState) onMetaChange('Sala online (2–4 jugadores)');
-      else
+      if (!onlineState) {
+        onMetaChange(`Sala online · ${diceCount} dados`);
+      } else {
         onMetaChange(
-          `Turno J${onlineState.turnSeat + 1} · Tiradas: ${onlineState.rollsLeft}`
+          `${onlineState.diceCount} dados · Turno J${onlineState.turnSeat + 1} · Tiradas: ${onlineState.rollsLeft}`
         );
+      }
     } else {
-      const myTot = computeYahtzeeTotals(local.scores[0], local.yahtzeeBonus[0]).totalScore;
+      const myTot = computeYahtzeeTotals(
+        local.scores[0],
+        local.yahtzeeBonus[0],
+        local.diceCount
+      ).totalScore;
       onMetaChange(
         local.vsAi
-          ? `Tú: ${myTot} pts · Bot: ${computeYahtzeeTotals(local.scores[1], local.yahtzeeBonus[1]).totalScore} pts`
-          : `Puntuación actual: ${myTot} pts`
+          ? `${local.diceCount} dados · Tú: ${myTot} · Bot: ${
+              computeYahtzeeTotals(local.scores[1], local.yahtzeeBonus[1], local.diceCount).totalScore
+            }`
+          : `${local.diceCount} dados · Puntuación: ${myTot} pts`
       );
     }
-  }, [local, mode, onMetaChange, onlineState]);
+  }, [local, mode, diceCount, onMetaChange, onlineState]);
 
   const recordResult = (score: number, won: boolean) => {
     if (statsRecordedRef.current) return;
@@ -155,10 +203,15 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
 
   useEffect(() => {
     if (mode !== 'online' && local.phase === 'finished') {
-      const myTot = computeYahtzeeTotals(local.scores[0], local.yahtzeeBonus[0]).totalScore;
+      const myTot = computeYahtzeeTotals(
+        local.scores[0],
+        local.yahtzeeBonus[0],
+        local.diceCount
+      ).totalScore;
       const won = local.vsAi
-        ? myTot >= computeYahtzeeTotals(local.scores[1], local.yahtzeeBonus[1]).totalScore
-        : myTot >= 150;
+        ? myTot >=
+          computeYahtzeeTotals(local.scores[1], local.yahtzeeBonus[1], local.diceCount).totalScore
+        : myTot >= (local.diceCount === 6 ? 220 : 150);
       recordResult(myTot, won);
     }
     if (mode === 'online' && onlineState?.phase === 'finished' && online.room) {
@@ -171,14 +224,14 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
     setLocal((prev) => {
       if (prev.phase !== 'playing' || prev.turnSeat !== seat || prev.rollsLeft <= 0) return prev;
       const first = prev.rollsLeft === 3;
-      const nextDice = prev.dice.map((d, i) =>
-        !first && prev.held[i] ? d : 1 + Math.floor(Math.random() * 6)
-      ) as [number, number, number, number, number];
+      const nextDice = Array.from({ length: prev.diceCount }, (_, i) =>
+        !first && prev.held[i] ? prev.dice[i] : 1 + Math.floor(Math.random() * 6)
+      );
       return {
         ...prev,
         dice: nextDice,
         rollsLeft: prev.rollsLeft - 1,
-        held: first ? [false, false, false, false, false] : prev.held,
+        held: first ? defaultHeld(prev.diceCount) : prev.held,
         lastEventText: `${seat === 0 ? 'Tiraste' : 'El Bot tiró'} [${nextDice.join(', ')}].`,
       };
     });
@@ -190,12 +243,14 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
       if (prev.scores[seat][cat] !== undefined) return prev;
       const scores = prev.scores.map((s) => ({ ...s }));
       const yahtzeeBonus = [...prev.yahtzeeBonus];
-      const pts = computeYahtzeeCategoryScore(prev.dice, cat);
-      if (isYahtzeeRoll(prev.dice) && scores[seat].yahtzee === 50) {
+      const pts = computeYahtzeeCategoryScore(prev.dice, cat, prev.diceCount, scores[seat]);
+      const reyahtzee = isReYahtzeeBonusActive(prev.dice, scores[seat], prev.diceCount);
+      if (reyahtzee) {
         yahtzeeBonus[seat] += 100;
       }
       scores[seat][cat] = pts;
-      const allDone = scores.every((s) => Object.keys(s).length === YAHTZEE_CATEGORIES.length);
+      const totalCats = getYahtzeeCategories(prev.diceCount).length;
+      const allDone = scores.every((s) => Object.keys(s).length === totalCats);
       const nextSeat = prev.vsAi ? (seat + 1) % 2 : 0;
       return {
         ...prev,
@@ -204,55 +259,69 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
         yahtzeeBonus,
         turnSeat: nextSeat,
         rollsLeft: 3,
-        held: [false, false, false, false, false],
+        held: defaultHeld(prev.diceCount),
         lastEventText: allDone
           ? '¡Partida completada!'
-          : `${seat === 0 ? 'Anotaste' : 'El Bot anotó'} ${pts} pts.`,
+          : `${seat === 0 ? 'Anotaste' : 'El Bot anotó'} ${pts} pts${
+              reyahtzee ? ' · ¡REYAHTZEE +100!' : ''
+            }.`,
       };
     });
   };
 
-  // Bot turn
+  // Bot turn (5 or 6 dice aware)
   useEffect(() => {
     if (mode !== 'ai' || local.phase !== 'playing' || local.turnSeat !== 1) return;
     const timer = window.setTimeout(() => {
+      const botScores = local.scores[1];
+      const categories = getYahtzeeCategories(local.diceCount);
+      const openCats = categories.filter((c) => botScores[c.id] === undefined);
+      if (openCats.length === 0) return;
+
       if (local.rollsLeft > 0) {
         if (local.rollsLeft === 3) {
           rollLocal(1);
         } else {
-          // Decide whether to hold majority die or score immediately if high hand
           const counts = [0, 0, 0, 0, 0, 0, 0];
           local.dice.forEach((d) => counts[d]++);
           const maxCount = Math.max(...counts);
           const bestFace = counts.indexOf(maxCount);
-          const openCats = YAHTZEE_CATEGORIES.filter((c) => local.scores[1][c.id] === undefined);
-          const yahtzeeHit = maxCount === 5 && local.scores[1].yahtzee === undefined;
-          if (yahtzeeHit) {
-            scoreLocal(1, 'yahtzee');
+
+          // Stop & score immediately on Yahtzee or Re-Yahtzee
+          if (maxCount === local.diceCount) {
+            if (botScores.yahtzee === undefined) {
+              scoreLocal(1, 'yahtzee');
+              return;
+            }
+            let bestCat = openCats[0].id;
+            let bestPts = -1;
+            for (const c of openCats) {
+              const pts = computeYahtzeeCategoryScore(
+                local.dice,
+                c.id,
+                local.diceCount,
+                botScores
+              );
+              if (pts > bestPts) {
+                bestPts = pts;
+                bestCat = c.id;
+              }
+            }
+            scoreLocal(1, bestCat);
             return;
           }
+
           setLocal((prev) => ({
             ...prev,
-            held: prev.dice.map((d) => d === bestFace) as [
-              boolean,
-              boolean,
-              boolean,
-              boolean,
-              boolean,
-            ],
+            held: prev.dice.map((d) => d === bestFace),
           }));
-          if (openCats.length > 0 && local.rollsLeft === 1) {
-            rollLocal(1);
-          } else {
-            rollLocal(1);
-          }
+          rollLocal(1);
         }
       } else {
-        const openCats = YAHTZEE_CATEGORIES.filter((c) => local.scores[1][c.id] === undefined);
         let bestCat = openCats[0].id;
         let bestPts = -1;
         for (const c of openCats) {
-          const pts = computeYahtzeeCategoryScore(local.dice, c.id);
+          const pts = computeYahtzeeCategoryScore(local.dice, c.id, local.diceCount, botScores);
           if (pts > bestPts) {
             bestPts = pts;
             bestCat = c.id;
@@ -264,6 +333,128 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
     return () => window.clearTimeout(timer);
   }, [local, mode]);
 
+  // Helper to render scorecard rows in exact order:
+  // Upper (1..6) -> Bonus sup. (between Seises & Trío) -> Lower (Trío..Suerte) -> Reyahtzee -> TOTAL
+  const renderScoreRows = (params: {
+    diceCount: YahtzeeDiceCount;
+    dice: number[];
+    rollsLeft: number;
+    isMyTurn: boolean;
+    myColIndex: number;
+    columns: {
+      key: number;
+      scores: Partial<Record<YahtzeeCategoryId, number>>;
+      yahtzeeBonus: number;
+      upperSum: number;
+      upperBonus: number;
+      totalScore: number;
+    }[];
+    onSelectCategory: (catId: YahtzeeCategoryId) => void;
+  }) => {
+    const {
+      diceCount: activeDiceCount,
+      dice,
+      rollsLeft,
+      isMyTurn,
+      myColIndex,
+      columns,
+      onSelectCategory,
+    } = params;
+    const myCol = columns[myColIndex];
+    const myScores = myCol?.scores ?? {};
+    const lowerCats =
+      activeDiceCount === 6 ? YAHTZEE_LOWER_CATEGORIES_6 : YAHTZEE_LOWER_CATEGORIES_5;
+    const upperTarget = getYahtzeeUpperTarget(activeDiceCount);
+    const upperBonusAmt = getYahtzeeUpperBonusAmount(activeDiceCount);
+    const showReYahtzeePreview =
+      isMyTurn && rollsLeft < 3 && isReYahtzeeBonusActive(dice, myScores, activeDiceCount);
+
+    const renderCategoryRow = (cat: { id: YahtzeeCategoryId; label: string }) => {
+      const preview =
+        isMyTurn && rollsLeft < 3 && myScores[cat.id] === undefined
+          ? computeYahtzeeCategoryScore(dice, cat.id, activeDiceCount, myScores)
+          : null;
+      return (
+        <tr key={cat.id} className="border-b border-neutral-100 dark:border-neutral-800/70">
+          <td className="py-1.5 px-2.5 font-medium text-neutral-800 dark:text-neutral-200">
+            {cat.label}
+          </td>
+          {columns.map((col, idx) => {
+            const val = col.scores[cat.id];
+            const canClick =
+              idx === myColIndex && isMyTurn && rollsLeft < 3 && val === undefined;
+            return (
+              <td key={col.key} className="p-1 text-center">
+                {canClick ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.tap();
+                      onSelectCategory(cat.id);
+                    }}
+                    className={`w-full min-h-[32px] px-1.5 rounded-lg border font-bold cursor-pointer transition-colors ${
+                      showReYahtzeePreview
+                        ? 'border-amber-500/70 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
+                        : 'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    +{preview}
+                    {showReYahtzeePreview ? ' (+100)' : ''}
+                  </button>
+                ) : (
+                  <span className="font-semibold text-neutral-900 dark:text-white font-mono-tabular">
+                    {val !== undefined ? val : '—'}
+                  </span>
+                )}
+              </td>
+            );
+          })}
+        </tr>
+      );
+    };
+
+    return (
+      <>
+        {YAHTZEE_UPPER_CATEGORIES.map(renderCategoryRow)}
+
+        {/* Bonus Superior strictly between Seises (6) and Trío */}
+        <tr className="border-b border-neutral-200 dark:border-neutral-700 bg-neutral-100/80 dark:bg-neutral-800/60 font-bold text-neutral-900 dark:text-neutral-100">
+          <td className="py-1.5 px-2.5">
+            Bonus sup. (+{upperBonusAmt} si ≥{upperTarget})
+          </td>
+          {columns.map((col) => (
+            <td key={col.key} className="py-1.5 px-2 text-center font-mono-tabular">
+              {col.upperBonus > 0 ? `+${col.upperBonus}` : '0'}{' '}
+              <span className="text-[11px] font-normal text-neutral-500 dark:text-neutral-400">
+                ({col.upperSum}/{upperTarget})
+              </span>
+            </td>
+          ))}
+        </tr>
+
+        {lowerCats.map(renderCategoryRow)}
+
+        <tr className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 font-semibold text-neutral-800 dark:text-neutral-200">
+          <td className="py-1.5 px-2.5">Reyahtzee (+100 c/u)</td>
+          {columns.map((col) => (
+            <td key={col.key} className="py-1.5 px-2 text-center font-mono-tabular">
+              {col.yahtzeeBonus > 0 ? `+${col.yahtzeeBonus} (×${col.yahtzeeBonus / 100})` : '0'}
+            </td>
+          ))}
+        </tr>
+
+        <tr className="bg-neutral-100 dark:bg-neutral-800 font-black text-neutral-950 dark:text-white">
+          <td className="py-2 px-2.5">TOTAL</td>
+          {columns.map((col) => (
+            <td key={col.key} className="py-2 px-2 text-center font-mono-tabular text-sm">
+              {col.totalScore}
+            </td>
+          ))}
+        </tr>
+      </>
+    );
+  };
+
   if (mode === 'online') {
     if (
       !online.room ||
@@ -271,11 +462,16 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
       onlineState.phase === 'waiting' ||
       online.room.playerCount < online.room.minPlayers
     ) {
+      const roomDice = onlineState?.diceCount ?? diceCount;
       return (
         <OnlineRoomLobby
           gameId="yahtzee"
-          gameName="Yahtzee"
-          subtitle="Sala temporal para 2–4 jugadores · Tira hasta 3 veces y completa la tabla"
+          gameName={`Yahtzee (${roomDice} dados)`}
+          subtitle={
+            roomDice === 6
+              ? 'Sala 2–4J · Modalidad 6 dados (Bonus 84+, Doble Trío, Gran Escalera y Reyahtzee)'
+              : 'Sala 2–4J · Clásico 5 dados (Bonus 63+ y Reyahtzee +100)'
+          }
           connState={online.connState}
           room={online.room}
           errorMsg={online.errorMsg}
@@ -290,13 +486,22 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
     const mySeat = online.room.mySeat;
     const isMyTurn = onlineState.phase === 'playing' && onlineState.turnSeat === mySeat;
     const canHold = isMyTurn && onlineState.rollsLeft < 3 && onlineState.rollsLeft > 0;
-    const myScores = onlineState.players.find((p) => p.seat === mySeat)?.scores ?? {};
+    const myColIndex = Math.max(
+      0,
+      onlineState.players.findIndex((p) => p.seat === mySeat)
+    );
+    const myScores = onlineState.players[myColIndex]?.scores ?? {};
+    const rolledYahtzee =
+      onlineState.rollsLeft < 3 && isYahtzeeRoll(onlineState.dice, onlineState.diceCount);
+    const reyahtzeeReady =
+      rolledYahtzee &&
+      isReYahtzeeBonusActive(onlineState.dice, myScores, onlineState.diceCount);
 
     return (
-      <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
+      <div className="w-full max-w-3xl mx-auto flex flex-col gap-3 pb-4">
         <OnlineRoomBar
           gameId="yahtzee"
-          gameName="Yahtzee"
+          gameName={`Yahtzee · ${onlineState.diceCount} dados`}
           room={online.room}
           onLeaveRoom={online.leaveRoom}
         />
@@ -315,16 +520,29 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
           </div>
         )}
 
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-3 flex flex-col items-center gap-3">
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-3 flex flex-col items-center gap-2.5">
           <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
             {onlineState.lastEventText}
           </div>
-          <div className="flex gap-2 justify-center flex-wrap">
+
+          {rolledYahtzee && isMyTurn && (
+            <div className="px-3 py-1 rounded-xl border border-amber-400/70 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 text-xs font-bold text-center">
+              {reyahtzeeReady
+                ? '¡REYAHTZEE! +100 pts extra al anotar (y comodín en combos si su número ya está completo)'
+                : myScores.yahtzee === undefined
+                ? `¡YAHTZEE (${onlineState.diceCount} iguales)! Anótalo en Yahtzee (+${getYahtzeeBaseScore(
+                    onlineState.diceCount
+                  )} pts)`
+                : '¡YAHTZEE! Puedes usar comodín en combos si su número ya está completo'}
+            </div>
+          )}
+
+          <div className="flex gap-1.5 sm:gap-2 justify-center flex-wrap">
             {onlineState.dice.map((d, i) => (
               <DieFace
                 key={i}
                 value={d}
-                held={onlineState.held[i]}
+                held={Boolean(onlineState.held[i])}
                 disabled={!canHold}
                 onClick={() => {
                   soundService.tap();
@@ -350,7 +568,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-neutral-200 dark:border-neutral-800 text-neutral-500">
-                <th className="text-left p-2">Categoría</th>
+                <th className="text-left p-2.5">Categoría ({onlineState.diceCount} dados)</th>
                 {onlineState.players.map((p) => (
                   <th key={p.seat} className="p-2 text-center">
                     J{p.seat + 1} {p.seat === mySeat ? '(Tú)' : ''}
@@ -359,66 +577,23 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
               </tr>
             </thead>
             <tbody>
-              {YAHTZEE_CATEGORIES.map((cat) => {
-                const preview =
-                  isMyTurn && onlineState.rollsLeft < 3 && myScores[cat.id] === undefined
-                    ? computeYahtzeeCategoryScore(onlineState.dice, cat.id)
-                    : null;
-                return (
-                  <tr
-                    key={cat.id}
-                    className="border-b border-neutral-100 dark:border-neutral-800/70"
-                  >
-                    <td className="p-2 font-medium text-neutral-800 dark:text-neutral-200">
-                      {cat.label}
-                    </td>
-                    {onlineState.players.map((p) => {
-                      const val = p.scores[cat.id];
-                      const canClick =
-                        p.seat === mySeat &&
-                        isMyTurn &&
-                        onlineState.rollsLeft < 3 &&
-                        val === undefined;
-                      return (
-                        <td key={p.seat} className="p-1 text-center">
-                          {canClick ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                soundService.tap();
-                                online.sendAction({ type: 'yahtzee:score', category: cat.id });
-                              }}
-                              className="w-full min-h-[34px] rounded-lg border border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer"
-                            >
-                              +{preview}
-                            </button>
-                          ) : (
-                            <span className="font-semibold text-neutral-900 dark:text-white">
-                              {val !== undefined ? val : '—'}
-                            </span>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
+              {renderScoreRows({
+                diceCount: onlineState.diceCount,
+                dice: onlineState.dice,
+                rollsLeft: onlineState.rollsLeft,
+                isMyTurn,
+                myColIndex,
+                columns: onlineState.players.map((p) => ({
+                  key: p.seat,
+                  scores: p.scores,
+                  yahtzeeBonus: p.yahtzeeBonus,
+                  upperSum: p.upperSum,
+                  upperBonus: p.upperBonus,
+                  totalScore: p.totalScore,
+                })),
+                onSelectCategory: (catId) =>
+                  online.sendAction({ type: 'yahtzee:score', category: catId }),
               })}
-              <tr className="bg-neutral-50 dark:bg-neutral-800/40 font-bold">
-                <td className="p-2">Bonus sup. (+35 si ≥63)</td>
-                {onlineState.players.map((p) => (
-                  <td key={p.seat} className="p-2 text-center">
-                    {p.upperBonus} ({p.upperSum}/63)
-                  </td>
-                ))}
-              </tr>
-              <tr className="bg-neutral-100 dark:bg-neutral-800 font-black">
-                <td className="p-2">TOTAL</td>
-                {onlineState.players.map((p) => (
-                  <td key={p.seat} className="p-2 text-center">
-                    {p.totalScore}
-                  </td>
-                ))}
-              </tr>
             </tbody>
           </table>
         </div>
@@ -430,24 +605,40 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
   const isMyTurn = local.phase === 'playing' && local.turnSeat === 0;
   const canHold = isMyTurn && local.rollsLeft < 3 && local.rollsLeft > 0;
   const seatIndices = local.vsAi ? [0, 1] : [0];
+  const rolledYahtzee = local.rollsLeft < 3 && isYahtzeeRoll(local.dice, local.diceCount);
+  const reyahtzeeReady =
+    rolledYahtzee && isReYahtzeeBonusActive(local.dice, local.scores[0], local.diceCount);
 
   return (
-    <div className="w-full max-w-2xl mx-auto flex flex-col gap-3">
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-3 flex flex-col items-center gap-3">
+    <div className="w-full max-w-2xl mx-auto flex flex-col gap-3 pb-4">
+      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-3 flex flex-col items-center gap-2.5">
         <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
           {local.lastEventText}
         </div>
-        <div className="flex gap-2 justify-center flex-wrap">
+
+        {rolledYahtzee && isMyTurn && (
+          <div className="px-3 py-1 rounded-xl border border-amber-400/70 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 text-xs font-bold text-center">
+            {reyahtzeeReady
+              ? '¡REYAHTZEE! +100 pts extra al anotar (y comodín en combos si su número ya está completo)'
+              : local.scores[0].yahtzee === undefined
+              ? `¡YAHTZEE (${local.diceCount} iguales)! Anótalo en Yahtzee (+${getYahtzeeBaseScore(
+                  local.diceCount
+                )} pts)`
+              : '¡YAHTZEE! Puedes usar comodín en combos si su número ya está completo'}
+          </div>
+        )}
+
+        <div className="flex gap-1.5 sm:gap-2 justify-center flex-wrap">
           {local.dice.map((d, i) => (
             <DieFace
               key={i}
               value={d}
-              held={local.held[i]}
+              held={Boolean(local.held[i])}
               disabled={!canHold}
               onClick={() => {
                 soundService.tap();
                 setLocal((prev) => {
-                  const held = [...prev.held] as [boolean, boolean, boolean, boolean, boolean];
+                  const held = [...prev.held];
                   held[i] = !held[i];
                   return { ...prev, held };
                 });
@@ -470,7 +661,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
         ) : (
           <button
             type="button"
-            onClick={() => setLocal(createLocalYahtzee(mode === 'ai'))}
+            onClick={() => setLocal(createLocalYahtzee(mode === 'ai', diceCount))}
             className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
           >
             Nueva partida
@@ -482,7 +673,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-neutral-200 dark:border-neutral-800 text-neutral-500">
-              <th className="text-left p-2">Categoría</th>
+              <th className="text-left p-2.5">Categoría ({local.diceCount} dados)</th>
               {seatIndices.map((s) => (
                 <th key={s} className="p-2 text-center">
                   {s === 0 ? 'Tú' : 'Bot'}
@@ -491,63 +682,29 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
             </tr>
           </thead>
           <tbody>
-            {YAHTZEE_CATEGORIES.map((cat) => {
-              const preview =
-                isMyTurn && local.rollsLeft < 3 && local.scores[0][cat.id] === undefined
-                  ? computeYahtzeeCategoryScore(local.dice, cat.id)
-                  : null;
-              return (
-                <tr key={cat.id} className="border-b border-neutral-100 dark:border-neutral-800/70">
-                  <td className="p-2 font-medium text-neutral-800 dark:text-neutral-200">
-                    {cat.label}
-                  </td>
-                  {seatIndices.map((s) => {
-                    const val = local.scores[s][cat.id];
-                    const canClick =
-                      s === 0 && isMyTurn && local.rollsLeft < 3 && val === undefined;
-                    return (
-                      <td key={s} className="p-1 text-center">
-                        {canClick ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              soundService.tap();
-                              scoreLocal(0, cat.id);
-                            }}
-                            className="w-full min-h-[34px] rounded-lg border border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer"
-                          >
-                            +{preview}
-                          </button>
-                        ) : (
-                          <span className="font-semibold text-neutral-900 dark:text-white">
-                            {val !== undefined ? val : '—'}
-                          </span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              );
-            })}
-            <tr className="bg-neutral-50 dark:bg-neutral-800/40 font-bold">
-              <td className="p-2">Bonus sup. (+35 si ≥63)</td>
-              {seatIndices.map((s) => {
-                const t = computeYahtzeeTotals(local.scores[s], local.yahtzeeBonus[s]);
-                return (
-                  <td key={s} className="p-2 text-center">
-                    {t.upperBonus} ({t.upperSum}/63)
-                  </td>
+            {renderScoreRows({
+              diceCount: local.diceCount,
+              dice: local.dice,
+              rollsLeft: local.rollsLeft,
+              isMyTurn,
+              myColIndex: 0,
+              columns: seatIndices.map((s) => {
+                const t = computeYahtzeeTotals(
+                  local.scores[s],
+                  local.yahtzeeBonus[s],
+                  local.diceCount
                 );
-              })}
-            </tr>
-            <tr className="bg-neutral-100 dark:bg-neutral-800 font-black">
-              <td className="p-2">TOTAL</td>
-              {seatIndices.map((s) => (
-                <td key={s} className="p-2 text-center">
-                  {computeYahtzeeTotals(local.scores[s], local.yahtzeeBonus[s]).totalScore}
-                </td>
-              ))}
-            </tr>
+                return {
+                  key: s,
+                  scores: local.scores[s],
+                  yahtzeeBonus: local.yahtzeeBonus[s],
+                  upperSum: t.upperSum,
+                  upperBonus: t.upperBonus,
+                  totalScore: t.totalScore,
+                };
+              }),
+              onSelectCategory: (catId) => scoreLocal(0, catId),
+            })}
           </tbody>
         </table>
       </div>

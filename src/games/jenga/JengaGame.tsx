@@ -16,6 +16,18 @@ interface JengaGameProps {
   onMetaChange: (meta: string) => void;
 }
 
+interface PlacingAnim {
+  startX: number;
+  startY: number;
+  startZ: number;
+  startRotY: number;
+  targetX: number;
+  targetY: number;
+  targetZ: number;
+  targetRotY: number;
+  progress: number;
+}
+
 interface BlockState {
   id: number;
   layer: number;
@@ -23,6 +35,12 @@ interface BlockState {
   extracted: boolean;
   offsetX: number;
   offsetZ: number;
+  baseX: number;
+  baseY: number;
+  baseZ: number;
+  pullDir: 1 | -1;
+  pullOffset: number;
+  placingAnim: PlacingAnim | null;
   mesh: THREE.Mesh;
   // collapse kinematics
   vx: number;
@@ -86,6 +104,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
   const [webglError, setWebglError] = useState(false);
 
   const selectedIdRef = useRef<number | null>(null);
+  const pullPowerRef = useRef(0);
   const collapsedRef = useRef(false);
   const blocksRef = useRef<BlockState[]>([]);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -102,6 +121,10 @@ export const JengaGame: React.FC<JengaGameProps> = ({
   useEffect(() => {
     selectedIdRef.current = selectedId;
   }, [selectedId]);
+
+  useEffect(() => {
+    pullPowerRef.current = pullPower;
+  }, [pullPower]);
 
   useEffect(() => {
     onMetaChange(
@@ -139,8 +162,8 @@ export const JengaGame: React.FC<JengaGameProps> = ({
       let comZ = 0;
       for (let j = i + 1; j < sortedLayers.length; j++) {
         for (const ab of byLayer.get(sortedLayers[j]) || []) {
-          comX += ab.mesh.position.x;
-          comZ += ab.mesh.position.z;
+          comX += ab.baseX;
+          comZ += ab.baseZ;
           aboveCount++;
         }
       }
@@ -149,7 +172,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
       comZ /= aboveCount;
 
       const isOdd = layerIdx % 2 === 1;
-      const supportCoords = layerBlocks.map((b) => (isOdd ? b.mesh.position.z : b.mesh.position.x));
+      const supportCoords = layerBlocks.map((b) => (isOdd ? b.baseZ : b.baseX));
       const minSupp = Math.min(...supportCoords) - BLOCK_W * 0.47;
       const maxSupp = Math.max(...supportCoords) + BLOCK_W * 0.47;
       const testCoord = isOdd ? comZ : comX;
@@ -185,6 +208,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
       soundService.error();
 
       for (const b of blocks) {
+        b.placingAnim = null;
         b.vx = (Math.random() - 0.5) * 4.5;
         b.vy = Math.random() * 1.6;
         b.vz = (Math.random() - 0.5) * 4.5;
@@ -364,6 +388,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
       movesRef.current = 0;
       turnSeatRef.current = 0;
       topLayerCountRef.current = { layer: INITIAL_LAYERS, slots: [false, false, false] };
+      pullPowerRef.current = 0;
       setCollapsed(false);
       setMoves(0);
       setTurnSeat(0);
@@ -388,7 +413,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
           const posY = layer * BLOCK_H + BLOCK_H / 2;
 
           mesh.position.set(posX, posY, posZ);
-          mesh.rotation.y = isOdd ? Math.PI / 2 : 0;
+          mesh.rotation.set(0, isOdd ? Math.PI / 2 : 0, 0);
           mesh.castShadow = !isSoftwareGl;
           mesh.receiveShadow = !isSoftwareGl;
           mesh.userData = { blockId: id };
@@ -401,6 +426,12 @@ export const JengaGame: React.FC<JengaGameProps> = ({
             extracted: false,
             offsetX: jitterX,
             offsetZ: jitterZ,
+            baseX: posX,
+            baseY: posY,
+            baseZ: posZ,
+            pullDir: 1,
+            pullOffset: 0,
+            placingAnim: null,
             mesh,
             vx: 0,
             vy: 0,
@@ -436,10 +467,14 @@ export const JengaGame: React.FC<JengaGameProps> = ({
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
-      const candidates = blocksRef.current.filter((b) => !b.extracted).map((b) => b.mesh);
+      const candidates = blocksRef.current
+        .filter((b) => !b.extracted && b.placingAnim === null)
+        .map((b) => b.mesh);
       const hits = raycaster.intersectObjects(candidates, false);
       if (hits.length === 0) {
+        pullPowerRef.current = 0;
         setSelectedId(null);
+        setPullPower(0);
         return;
       }
 
@@ -454,10 +489,20 @@ export const JengaGame: React.FC<JengaGameProps> = ({
         return;
       }
 
+      const isOdd = blk.layer % 2 === 1;
+      blk.pullDir = isOdd
+        ? camera.position.x >= blk.baseX
+          ? 1
+          : -1
+        : camera.position.z >= blk.baseZ
+        ? 1
+        : -1;
+
       soundService.tap();
+      pullPowerRef.current = 0;
       setSelectedId(hitId);
       setPullPower(0);
-      setStatusText(`Bloque piso ${blk.layer + 1} listo · Pulsa Extraer bloque`);
+      setStatusText(`Bloque piso ${blk.layer + 1} · Desliza la barra para sacarlo o pulsa Extraer`);
     };
 
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -531,6 +576,60 @@ export const JengaGame: React.FC<JengaGameProps> = ({
             b.rz *= 0.7;
           }
         }
+      } else {
+        const pullDamp = 1 - Math.exp(-18 * dt);
+        for (const b of blocksRef.current) {
+          if (b.placingAnim) {
+            const anim = b.placingAnim;
+            anim.progress = Math.min(1, anim.progress + dt * 2.3);
+            const t = anim.progress;
+            const ease = t * t * (3 - 2 * t);
+            const arcY = Math.sin(t * Math.PI) * (BLOCK_H * 2.4);
+
+            b.mesh.position.x = anim.startX + (anim.targetX - anim.startX) * ease;
+            b.mesh.position.z = anim.startZ + (anim.targetZ - anim.startZ) * ease;
+            b.mesh.position.y = anim.startY + (anim.targetY - anim.startY) * ease + arcY;
+
+            let rotDiff = anim.targetRotY - anim.startRotY;
+            while (rotDiff > Math.PI) rotDiff -= Math.PI * 2;
+            while (rotDiff < -Math.PI) rotDiff += Math.PI * 2;
+            b.mesh.rotation.y = anim.startRotY + rotDiff * ease;
+            b.mesh.rotation.x *= 1 - ease;
+            b.mesh.rotation.z *= 1 - ease;
+
+            if (t >= 1) {
+              b.mesh.position.set(anim.targetX, anim.targetY, anim.targetZ);
+              b.mesh.rotation.set(0, anim.targetRotY, 0);
+              b.pullOffset = 0;
+              b.placingAnim = null;
+            }
+            continue;
+          }
+
+          const isSelected = b.id === selectedIdRef.current;
+          const targetPull = isSelected ? pullPowerRef.current / 100 : 0;
+          b.pullOffset += (targetPull - b.pullOffset) * pullDamp;
+          if (targetPull === 0 && Math.abs(b.pullOffset) < 0.0008) {
+            b.pullOffset = 0;
+          }
+
+          const isOdd = b.layer % 2 === 1;
+          const baseRotY = isOdd ? Math.PI / 2 : 0;
+          if (b.pullOffset === 0) {
+            b.mesh.position.set(b.baseX, b.baseY, b.baseZ);
+            b.mesh.rotation.set(0, baseRotY, 0);
+          } else {
+            const slideDist = b.pullOffset * (BLOCK_L * 1.04);
+            const wobble = Math.sin(b.pullOffset * Math.PI * 3) * 0.012 * b.pullOffset;
+            const overhang = Math.max(0, (b.pullOffset - 0.6) / 0.4);
+            b.mesh.position.x = b.baseX + (isOdd ? b.pullDir * slideDist : wobble);
+            b.mesh.position.z = b.baseZ + (isOdd ? wobble : b.pullDir * slideDist);
+            b.mesh.position.y = b.baseY + b.pullOffset * 0.02;
+            b.mesh.rotation.y = baseRotY + b.pullOffset * 0.025 * b.pullDir;
+            b.mesh.rotation.x = isOdd ? 0 : b.pullDir * overhang * 0.085;
+            b.mesh.rotation.z = isOdd ? -b.pullDir * overhang * 0.085 : 0;
+          }
+        }
       }
 
       controls.update();
@@ -597,12 +696,17 @@ export const JengaGame: React.FC<JengaGameProps> = ({
     const blk = blocks.find((b) => b.id === selectedId);
     if (!blk) return;
 
+    const startX = blk.mesh.position.x;
+    const startY = blk.mesh.position.y;
+    const startZ = blk.mesh.position.z;
+    const startRotY = blk.mesh.rotation.y;
+
     // Slight friction perturbation to nearby blocks in same layer based on randomness
     const wobble = (Math.random() - 0.5) * 0.06;
     for (const neighbor of blocks) {
       if (neighbor.layer === blk.layer && neighbor.id !== blk.id) {
-        neighbor.mesh.position.x += wobble;
-        neighbor.mesh.position.z -= wobble * 0.6;
+        neighbor.baseX += wobble;
+        neighbor.baseZ -= wobble * 0.6;
       }
     }
 
@@ -616,15 +720,17 @@ export const JengaGame: React.FC<JengaGameProps> = ({
     const isOdd = targetLayer % 2 === 1;
     const offset = (placeSlot - 1) * BLOCK_W;
     const micro = (Math.random() - 0.5) * 0.03;
+    const targetX = (isOdd ? 0 : offset) + micro;
+    const targetY = targetLayer * BLOCK_H + BLOCK_H / 2;
+    const targetZ = (isOdd ? offset : 0) + micro;
+    const targetRotY = isOdd ? Math.PI / 2 : 0;
 
     blk.layer = targetLayer;
     blk.slot = placeSlot;
-    blk.mesh.position.set(
-      (isOdd ? 0 : offset) + micro,
-      targetLayer * BLOCK_H + BLOCK_H / 2,
-      (isOdd ? offset : 0) + micro
-    );
-    blk.mesh.rotation.y = isOdd ? Math.PI / 2 : 0;
+    blk.baseX = targetX;
+    blk.baseY = targetY;
+    blk.baseZ = targetZ;
+    blk.pullOffset = 0;
 
     if (topTracker.slots.every(Boolean)) {
       topLayerCountRef.current = { layer: targetLayer + 1, slots: [false, false, false] };
@@ -638,6 +744,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
     const { stab, collapse } = computeStabilityAndCollapse(blocks);
     movesRef.current += 1;
     setMoves(movesRef.current);
+    pullPowerRef.current = 0;
     setSelectedId(null);
     setPullPower(0);
 
@@ -645,6 +752,18 @@ export const JengaGame: React.FC<JengaGameProps> = ({
       triggerCollapse(blocks);
       return;
     }
+
+    blk.placingAnim = {
+      startX,
+      startY,
+      startZ,
+      startRotY,
+      targetX,
+      targetY,
+      targetZ,
+      targetRotY,
+      progress: 0,
+    };
 
     soundService.step();
     setStability(stab);
@@ -741,7 +860,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
           <>
             <div className="flex-1 min-w-0 flex items-center gap-2">
               <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 shrink-0 hidden sm:inline">
-                Desliza o extrae:
+                Desliza:
               </span>
               <input
                 type="range"
@@ -750,17 +869,21 @@ export const JengaGame: React.FC<JengaGameProps> = ({
                 value={pullPower}
                 onChange={(e) => {
                   const v = Number(e.target.value);
+                  pullPowerRef.current = v;
                   setPullPower(v);
                   if (v >= 95) handleExtractSelected();
                 }}
                 aria-label="Deslizar bloque para extraer"
                 className="flex-1 min-w-0 accent-neutral-900 dark:accent-white"
               />
+              <span className="font-mono-tabular text-[11px] font-bold text-neutral-600 dark:text-neutral-300 w-9 text-right shrink-0">
+                {pullPower}%
+              </span>
             </div>
             <button
               type="button"
               onClick={handleExtractSelected}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98] shrink-0"
+              className="min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98] shrink-0"
             >
               Extraer bloque
             </button>

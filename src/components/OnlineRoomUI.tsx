@@ -16,6 +16,7 @@ interface OnlineRoomLobbyProps {
   onJoinRoom: (code: string) => void;
   onLeaveRoom: () => void;
   onStartRoom?: () => void;
+  lobbyExtra?: React.ReactNode;
 }
 
 const PARCHIS_SEAT_COLORS = [
@@ -36,6 +37,7 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
   onJoinRoom,
   onLeaveRoom,
   onStartRoom,
+  lobbyExtra,
 }) => {
   const [joinInput, setJoinInput] = useState('');
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
@@ -141,6 +143,8 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
               })}
             </div>
           )}
+
+          {lobbyExtra}
 
           {room.maxPlayers > 2 && room.playerCount >= room.minPlayers && (
             room.canStart && onStartRoom ? (

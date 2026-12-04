@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
+import type { YahtzeeDiceCount } from '../server/types';
 import { GAME_CATALOG, GameId, SidebarTab } from './types/games';
 import { DictionaryData, dictionaryService } from './services/dictionaryService';
 import { storageService, SuiteStats, ThemeMode } from './services/storageService';
@@ -129,6 +130,7 @@ export default function App() {
   const [impostorMode, setImpostorMode] = useState<ImpostorMode>('local');
   const [pinturilloMode, setPinturilloMode] = useState<PinturilloMode>('online');
   const [yahtzeeMode, setYahtzeeMode] = useState<YahtzeeMode>('solo');
+  const [yahtzeeDiceCount, setYahtzeeDiceCount] = useState<YahtzeeDiceCount>(5);
   const [puebloMode, setPuebloMode] = useState<PuebloMode>('local');
   const [dominoMode, setDominoMode] = useState<DominoMode>('ai-2p');
   const [presidenteMode, setPresidenteMode] = useState<PresidenteMode>('ai-4p');
@@ -596,6 +598,9 @@ export default function App() {
             {pillBtn(yahtzeeMode === 'solo', 'Solitario', () => setYahtzeeMode('solo'), 'ys')}
             {pillBtn(yahtzeeMode === 'ai', 'Vs IA', () => setYahtzeeMode('ai'), 'yai')}
             {pillBtn(yahtzeeMode === 'online', 'Online (2–4J)', () => setYahtzeeMode('online'), 'yon')}
+            <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1 shrink-0" />
+            {pillBtn(yahtzeeDiceCount === 5, '5 dados', () => setYahtzeeDiceCount(5), 'yd5')}
+            {pillBtn(yahtzeeDiceCount === 6, '6 dados', () => setYahtzeeDiceCount(6), 'yd6')}
           </div>
         );
       case 'pueblo':
@@ -990,6 +995,7 @@ export default function App() {
           <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
             <YahtzeeGame
               mode={yahtzeeMode}
+              diceCount={yahtzeeDiceCount}
               restartNonce={restartNonce}
               stats={stats}
               onStatsChange={setStats}

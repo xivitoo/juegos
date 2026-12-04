@@ -90,13 +90,45 @@ export interface PinturilloPublicState {
 }
 
 // 3. EL PUEBLO DUERME (4-10P)
-export type PuebloRole = 'wolf' | 'seer' | 'doctor' | 'villager';
+export type PuebloRole =
+  | 'wolf'
+  | 'seer'
+  | 'doctor'
+  | 'witch'
+  | 'hunter'
+  | 'mayor'
+  | 'villager';
+
+export interface PuebloConfig {
+  wolfCount: number;
+  seerCount: number;
+  doctorCount: number;
+  witchCount: number;
+  hunterCount: number;
+  mayorCount: number;
+  seerMode: 'exact_role' | 'team_only';
+  doctorCanSelfHeal: boolean;
+  doctorRepeatTarget: boolean;
+  witchHasHeal: boolean;
+  witchHasPoison: boolean;
+  hunterRevenge: boolean;
+  mayorDoubleVote: boolean;
+  revealRoleOnDeath: boolean;
+  nightSeconds: number;
+  daySeconds: number;
+}
+
+export interface PuebloSeerFinding {
+  seat: number;
+  resultLabel: string;
+  isWolf: boolean;
+}
 
 export interface PuebloPlayerDTO {
   seat: number;
   connected: boolean;
   alive: boolean;
-  revealedRole: PuebloRole | null; // only visible if dead, finished, or to fellow wolves if wolf
+  revealedRole: PuebloRole | null; // visible according to revealRoleOnDeath / finished / fellow wolves
   votedFor: number | 'skip' | null;
 }
 
@@ -108,12 +140,19 @@ export interface PuebloChatDTO {
 }
 
 export interface PuebloPublicState {
-  phase: 'waiting' | 'night' | 'day' | 'finished';
+  phase: 'waiting' | 'night' | 'day' | 'hunter_revenge' | 'finished';
   dayNumber: number;
   mySeat: number;
+  hostSeat: number;
   myRole: PuebloRole;
-  seerFindings: { seat: number; role: PuebloRole }[];
+  config: PuebloConfig;
+  seerFindings: PuebloSeerFinding[];
   myNightSubmitted: boolean;
+  lastDoctorTarget: number | null;
+  witchHealRemaining: boolean;
+  witchPoisonRemaining: boolean;
+  pendingHunterSeat: number | null;
+  hunterReason: string | null;
   timeLeft: number;
   players: PuebloPlayerDTO[];
   chat: PuebloChatDTO[];
@@ -124,6 +163,8 @@ export interface PuebloPublicState {
 }
 
 // 4. YAHTZEE (2-4P)
+export type YahtzeeDiceCount = 5 | 6;
+
 export type YahtzeeCategoryId =
   | 'ones'
   | 'twos'
@@ -133,9 +174,13 @@ export type YahtzeeCategoryId =
   | 'sixes'
   | 'three_kind'
   | 'four_kind'
+  | 'three_pairs'
   | 'full_house'
+  | 'double_trio'
   | 'small_straight'
   | 'large_straight'
+  | 'super_straight'
+  | 'five_kind'
   | 'yahtzee'
   | 'chance';
 
@@ -151,10 +196,11 @@ export interface YahtzeePlayerDTO {
 
 export interface YahtzeePublicState {
   phase: 'waiting' | 'playing' | 'finished';
+  diceCount: YahtzeeDiceCount;
   players: YahtzeePlayerDTO[];
   turnSeat: number;
-  dice: [number, number, number, number, number];
-  held: [boolean, boolean, boolean, boolean, boolean];
+  dice: number[];
+  held: boolean[];
   rollsLeft: number;
   winnerSeat: number | 'draw' | null;
   lastEventText: string;
@@ -614,9 +660,17 @@ export type ExtraClientMessage =
   | { type: 'pinturillo:undo' }
   | { type: 'pinturillo:clear' }
   | { type: 'pinturillo:guess'; text: string }
-  | { type: 'pueblo:night_action'; targetSeat: number }
+  | { type: 'pueblo:set_config'; config: Partial<PuebloConfig> }
+  | {
+      type: 'pueblo:night_action';
+      targetSeat?: number;
+      witchHeal?: boolean;
+      witchPoisonSeat?: number | null;
+    }
+  | { type: 'pueblo:hunter_shoot'; targetSeat: number | 'skip' }
   | { type: 'pueblo:chat'; text: string }
   | { type: 'pueblo:vote'; targetSeat: number | 'skip' }
+  | { type: 'yahtzee:set_dice_count'; diceCount: YahtzeeDiceCount }
   | { type: 'yahtzee:roll' }
   | { type: 'yahtzee:toggle_hold'; dieIndex: number }
   | { type: 'yahtzee:score'; category: YahtzeeCategoryId }
