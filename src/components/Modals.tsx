@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { GAME_CATALOG, GameCatalogItem, GameId } from '../types/games';
-import { BrandLogo, GameIcon, IconClose, IconSearch } from './Icons';
+import { soundService } from '../services/soundService';
+import { BackToSuiteLink, BrandLogo, GameIcon, IconClose, IconSearch } from './Icons';
 
 interface GameSelectorModalProps {
   open: boolean;
@@ -37,26 +38,29 @@ export const GameSelectorModal: React.FC<GameSelectorModalProps> = ({
       aria-modal="true"
       aria-label="Seleccionar juego"
     >
-      <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-header-safe pb-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <BrandLogo className="h-11 w-11 rounded-xl" />
-          <div>
-            <div className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">
+      <div className="max-w-4xl w-full mx-auto px-3 sm:px-6 pt-header-safe pb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <BrandLogo className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl" />
+          <div className="min-w-0">
+            <div className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white truncate">
               Juegos by XivIoT
             </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
               {GAME_CATALOG.length} juegos clásicos offline
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Cerrar selector"
-          className="h-11 w-11 rounded-xl flex items-center justify-center bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-        >
-          <IconClose className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <BackToSuiteLink onClick={() => soundService.tap()} />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar selector"
+            className="h-11 w-11 rounded-xl flex items-center justify-center bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
+          >
+            <IconClose className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pb-4">
@@ -156,26 +160,29 @@ export const RulesModal: React.FC<RulesModalProps> = ({ open, game, onClose }) =
       aria-modal="true"
       aria-label={`Reglas de ${game.name}`}
     >
-      <div className="max-w-2xl w-full mx-auto px-4 sm:px-6 pt-header-safe pb-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <BrandLogo className="h-11 w-11 rounded-xl" />
-          <div>
-            <div className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">
+      <div className="max-w-2xl w-full mx-auto px-3 sm:px-6 pt-header-safe pb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <BrandLogo className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl" />
+          <div className="min-w-0">
+            <div className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white truncate">
               Juegos by XivIoT
             </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
               Reglas y guía rápida
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Cerrar reglas"
-          className="h-11 w-11 rounded-xl flex items-center justify-center bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-        >
-          <IconClose className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <BackToSuiteLink onClick={() => soundService.tap()} />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar reglas"
+            className="h-11 w-11 rounded-xl flex items-center justify-center bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
+          >
+            <IconClose className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto native-scroll pb-10">
@@ -237,26 +244,29 @@ export const IOSInstallModal: React.FC<IOSInstallModalProps> = ({ open, onClose 
       aria-modal="true"
       aria-label="Instalar aplicación"
     >
-      <div className="max-w-md w-full mx-auto px-4 pt-header-safe pb-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <BrandLogo className="h-11 w-11 rounded-xl" />
-          <div>
-            <div className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">
+      <div className="max-w-md w-full mx-auto px-3 sm:px-4 pt-header-safe pb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <BrandLogo className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl" />
+          <div className="min-w-0">
+            <div className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white truncate">
               Juegos by XivIoT
             </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
               Aplicación web offline
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Cerrar guía"
-          className="h-11 w-11 rounded-xl flex items-center justify-center bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100"
-        >
-          <IconClose className="w-5 h-5" />
-        </button>
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <BackToSuiteLink onClick={() => soundService.tap()} />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar guía"
+            className="h-11 w-11 rounded-xl flex items-center justify-center bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
+          >
+            <IconClose className="w-5 h-5" />
+          </button>
+        </div>
       </div>
       <div className="max-w-md w-full mx-auto px-6 py-8 space-y-5">
         <h2 className="text-xl font-bold text-neutral-950 dark:text-white">

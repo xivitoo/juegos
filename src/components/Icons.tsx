@@ -580,4 +580,36 @@ export const IconKofiCup: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
   </svg>
 );
 
+export const SUITE_HOME_URL = 'https://xivitoo.github.io/';
+
+export const IconArrowLeft: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg {...baseSvg} className={className} aria-hidden="true">
+    <line x1="19" y1="12" x2="5" y2="12" />
+    <polyline points="12 19 5 12 12 5" />
+  </svg>
+);
+
+interface BackToSuiteLinkProps {
+  compact?: boolean;
+  onClick?: () => void;
+  className?: string;
+}
+
+export const BackToSuiteLink: React.FC<BackToSuiteLinkProps> = ({
+  compact = false,
+  onClick,
+  className = '',
+}) => (
+  <a
+    href={SUITE_HOME_URL}
+    aria-label="Volver a la Suite"
+    onClick={onClick}
+    className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-800 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700 font-semibold whitespace-nowrap shrink-0 transition-colors active:scale-[0.98] ${
+      compact ? 'min-h-[36px] sm:min-h-[40px] px-2.5 text-[11px] sm:text-xs' : 'min-h-[44px] px-2.5 sm:px-3 text-xs'
+    } ${className}`}
+  >
+    <IconArrowLeft className={compact ? 'w-3.5 h-3.5 shrink-0' : 'w-4 h-4 shrink-0'} />
+    <span>Volver a la Suite</span>
+  </a>
+);
 
