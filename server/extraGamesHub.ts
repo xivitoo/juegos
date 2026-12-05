@@ -93,6 +93,19 @@ import {
   startChessMatch,
   startMemoryMatch,
 } from './classicBoardLogic.ts';
+import {
+  type BingoInternal,
+  type RouletteInternal,
+  buildBingoSnapshot,
+  buildRouletteSnapshot,
+  checkRouletteAutoSpin,
+  createInitialBingo,
+  createInitialRoulette,
+  handleBingoMessage,
+  handleRouletteMessage,
+  startBingoMatch,
+  startRouletteMatch,
+} from './casinoBingoLogic.ts';
 
 export type ExtraInternalGame =
   | ImpostorInternal
@@ -110,7 +123,9 @@ export type ExtraInternalGame =
   | CatanInternal
   | MemoryInternal
   | CheckersInternal
-  | ChessInternal;
+  | ChessInternal
+  | RouletteInternal
+  | BingoInternal;
 
 export const EXTRA_ONLINE_GAME_IDS: ReadonlySet<ExtraOnlineGameId> = new Set([
   'impostor',
@@ -129,6 +144,8 @@ export const EXTRA_ONLINE_GAME_IDS: ReadonlySet<ExtraOnlineGameId> = new Set([
   'memory',
   'checkers',
   'chess',
+  'roulette',
+  'bingo',
 ]);
 
 export function isExtraOnlineGameId(gameId: OnlineGameId): gameId is ExtraOnlineGameId {
@@ -154,7 +171,10 @@ export function getExtraRoomLimits(gameId: ExtraOnlineGameId): { min: number; ma
     case 'chinchon':
     case 'monopoly':
     case 'catan':
+    case 'roulette':
       return { min: 2, max: 4 };
+    case 'bingo':
+      return { min: 2, max: 10 };
     case 'memory':
     case 'checkers':
     case 'chess':
@@ -196,6 +216,10 @@ export function createInitialExtraGame(gameId: OnlineGameId): ExtraInternalGame 
       return createInitialCheckers();
     case 'chess':
       return createInitialChess();
+    case 'roulette':
+      return createInitialRoulette();
+    case 'bingo':
+      return createInitialBingo();
     default:
       return null;
   }
@@ -256,6 +280,12 @@ export function startExtraGameMatch(
     case 'chess':
       startChessMatch(game, activeSeats);
       break;
+    case 'roulette':
+      startRouletteMatch(game, activeSeats);
+      break;
+    case 'bingo':
+      startBingoMatch(game, activeSeats, ctx);
+      break;
   }
 }
 
@@ -297,6 +327,10 @@ export function buildExtraGameSnapshot(
       return buildCheckersSnapshot(game, seat);
     case 'chess':
       return buildChessSnapshot(game, seat);
+    case 'roulette':
+      return buildRouletteSnapshot(game, seat, ctx);
+    case 'bingo':
+      return buildBingoSnapshot(game, seat, ctx);
   }
 }
 
@@ -339,6 +373,10 @@ export function handleExtraGameMessage(
       return handleCheckersMessage(game, seat, msg, ctx);
     case 'chess':
       return handleChessMessage(game, seat, msg, ctx);
+    case 'roulette':
+      return handleRouletteMessage(game, seat, msg, ctx);
+    case 'bingo':
+      return handleBingoMessage(game, seat, msg, ctx);
   }
 }
 
@@ -435,6 +473,8 @@ export function handleExtraPlayerDrop(
     game.turnSeat = game.activeSeats[0] ?? 0;
   } else if (game.kind === 'pueblo') {
     handlePuebloPlayerDrop(game, droppedSeat, ctx);
+  } else if (game.kind === 'roulette') {
+    checkRouletteAutoSpin(game, ctx);
   } else if (game.kind === 'poker') {
     const st = game.seatMap.get(droppedSeat);
     if (st) {

@@ -161,6 +161,7 @@ export interface SuiteStats {
   memory: ScoreGameStats;
   checkers: TicTacToeStats;
   chess: TicTacToeStats;
+  bingo: ScoreGameStats;
 }
 
 const KEYS = {
@@ -238,6 +239,7 @@ export function getDefaultStats(): SuiteStats {
     memory: { played: 0, won: 0, bestScore: 0 },
     checkers: { won: 0, drawn: 0, lost: 0 },
     chess: { won: 0, drawn: 0, lost: 0 },
+    bingo: { played: 0, won: 0, bestScore: 0 },
   };
 }
 
@@ -335,6 +337,7 @@ class StorageService {
         'memory',
         'checkers',
         'chess',
+        'bingo',
       ];
       if (valid.includes(hash)) return hash;
       const saved = localStorage.getItem(KEYS.ACTIVE_GAME) as GameId;
@@ -422,6 +425,7 @@ class StorageService {
         memory: { ...defaults.memory, ...(parsed.memory || {}) },
         checkers: { ...defaults.checkers, ...(parsed.checkers || {}) },
         chess: { ...defaults.chess, ...(parsed.chess || {}) },
+        bingo: { ...defaults.bingo, ...(parsed.bingo || {}) },
       };
     } catch {
       return defaults;

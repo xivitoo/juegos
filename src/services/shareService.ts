@@ -79,6 +79,7 @@ export function buildRecordsShareText(stats: SuiteStats, chips: number): string 
     `- Parejas de Cartas: ${stats.memory.won}/${stats.memory.played} ganadas`,
     `- Damas: ${stats.checkers.won}V · ${stats.checkers.drawn}E · ${stats.checkers.lost}D`,
     `- Ajedrez: ${stats.chess.won}V · ${stats.chess.drawn}E · ${stats.chess.lost}D`,
+    `- Bingo 90: ${stats.bingo.won}/${stats.bingo.played} · Máx ${stats.bingo.bestScore}`,
     '',
     `Juega aquí: ${getPublicAppUrl()}`,
   ];

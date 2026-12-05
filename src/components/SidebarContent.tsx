@@ -78,7 +78,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
       case 'slots':
         return `${stats.slots.spins} giros · Máx ${stats.slots.biggestWin}`;
       case 'roulette':
-        return `${stats.roulette.spins} giros · Máx ${stats.roulette.biggestWin}`;
+        return `${stats.roulette.spins} giros · Online 2–4J`;
       case 'solitaire':
         return `${stats.solitaire.won}/${stats.solitaire.played} · Mejor ${formatSeconds(stats.solitaire.bestTime)}`;
       case 'brisca':
@@ -137,6 +137,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         return `${stats.checkers.won}V · ${stats.checkers.drawn}E · ${stats.checkers.lost}D`;
       case 'chess':
         return `${stats.chess.won}V · ${stats.chess.drawn}E · ${stats.chess.lost}D`;
+      case 'bingo':
+        return `${stats.bingo.won}/${stats.bingo.played} ganadas · Online 2–10J`;
     }
   };
 
@@ -620,6 +622,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
             { name: 'Parejas de Cartas', sub: 'Memoria 4×4 a 6×4', val: `${stats.memory.won} / ${stats.memory.played}` },
             { name: 'Damas', sub: 'Vs IA y Online 2J', val: `${stats.checkers.won}V · ${stats.checkers.drawn}E · ${stats.checkers.lost}D` },
             { name: 'Ajedrez', sub: 'Vs IA y Online 2J', val: `${stats.chess.won}V · ${stats.chess.drawn}E · ${stats.chess.lost}D` },
+            { name: 'Bingo 90', sub: '1–4 cartones · Online 2–10J', val: `${stats.bingo.won} / ${stats.bingo.played}` },
           ] as const
         ).map((row) => (
           <div key={row.name} className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">

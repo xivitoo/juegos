@@ -359,6 +359,18 @@ export const GameIcon: React.FC<{ id: GameId; className?: string }> = ({ id, cla
           <path d="M12 3v2.5M10.7 4.2h2.6" />
         </svg>
       );
+    case 'bingo':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+          <line x1="3" y1="9.5" x2="21" y2="9.5" />
+          <line x1="9" y1="9.5" x2="9" y2="20" />
+          <line x1="15" y1="9.5" x2="15" y2="20" />
+          <circle cx="6" cy="14.5" r="1.1" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="14.5" r="1.1" fill="currentColor" stroke="none" />
+          <circle cx="18" cy="14.5" r="1.1" fill="currentColor" stroke="none" />
+        </svg>
+      );
   }
 };
 
@@ -555,6 +567,15 @@ export const IconCopy: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   <svg {...baseSvg} className={className}>
     <rect x="9" y="9" width="13" height="13" rx="2" />
     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </svg>
+);
+
+export const IconGrid: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg {...baseSvg} className={className}>
+    <rect x="3" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <rect x="14" y="14" width="7" height="7" rx="1" />
+    <rect x="3" y="14" width="7" height="7" rx="1" />
   </svg>
 );
 

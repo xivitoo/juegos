@@ -33,7 +33,8 @@ export type GameId =
   | 'catan'
   | 'memory'
   | 'checkers'
-  | 'chess';
+  | 'chess'
+  | 'bingo';
 
 export type SidebarTab = 'games' | 'daily' | 'records';
 
@@ -390,15 +391,28 @@ export const GAME_CATALOG: GameCatalogItem[] = [
   {
     id: 'roulette',
     name: 'Ruleta',
-    shortDesc: 'Ruleta europea con caballos, sectores y bola física',
+    shortDesc: 'Ruleta europea con caballos, sectores y modo Online (2–4J)',
     category: 'Azar',
     rules: [
       'Ruleta europea clásica de 37 casillas: 0 verde y números del 1 al 36 en rojo y negro (blanco en modo oscuro).',
       'Apuesta a Plenos (35:1), Caballos entre 2 números adyacentes (17:1), Docenas/Columnas (2:1) o Rojo/Negro/Par/Impar (1:1).',
       'Consulta y apuesta directamente por Sectores de la rueda: Voisins du Zéro, Tiers du Cylindre, Orphelins, Jeu Zéro o Vecinos (±2).',
-      'Las fichas son compartidas con Blackjack y Tragaperras y se recargan gratis si caen bajo el mínimo.'
+      'Juega en Individual o comparte mesa en sala Online (2–4 jugadores) girando todos con la misma bola sincronizada.'
     ],
-    controls: 'Toca el tapete, usa Caballo (2) o la pestaña Sectores y pulsa Girar.'
+    controls: 'Toca el tapete, usa Caballo (2) o la pestaña Sectores y pulsa Girar (o Listo en Online).'
+  },
+  {
+    id: 'bingo',
+    name: 'Bingo 90 Bolas',
+    shortDesc: 'Cartones de 3×9 en Solitario, Local y Online (2–10J)',
+    category: 'Azar',
+    rules: [
+      'Bingo español clásico de 90 bolas con cartones de 3 filas × 9 columnas (15 números por cartón, 5 por fila).',
+      'Marca los números que vayan saliendo del bombo (manualmente o activando Auto-marcar).',
+      'Completa una fila de 5 números para cantar ¡Línea! y marca los 15 números para ganar cantando ¡Bingo!.',
+      'Disponible en Solitario (1–4 cartones), Local (2–4 jugadores) y sala Online sincronizada de 2 a 10 jugadores.'
+    ],
+    controls: 'Toca los números cantados en tu cartón y pulsa ¡Línea! o ¡Bingo! al completarlos.'
   },
   {
     id: 'solitaire',

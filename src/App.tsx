@@ -63,6 +63,7 @@ import { CatanGame, CatanMode } from './games/catan/CatanGame';
 import { MemoryGame, MemoryGrid, MemoryMode } from './games/memory/MemoryGame';
 import { CheckersGame, CheckersMode } from './games/checkers/CheckersGame';
 import { ChessGame, ChessMode } from './games/chess/ChessGame';
+import { BingoGame } from './games/bingo/BingoGame';
 
 const ONLINE_GAMES: ReadonlySet<GameId> = new Set([
   'blackjack',
@@ -91,6 +92,8 @@ const ONLINE_GAMES: ReadonlySet<GameId> = new Set([
   'memory',
   'checkers',
   'chess',
+  'roulette',
+  'bingo',
 ]);
 
 export default function App() {
@@ -146,6 +149,8 @@ export default function App() {
   const [memoryGrid, setMemoryGrid] = useState<MemoryGrid>('4x4');
   const [checkersMode, setCheckersMode] = useState<CheckersMode>('ai-hard');
   const [chessMode, setChessMode] = useState<ChessMode>('ai-hard');
+  const [rouletteMode, setRouletteMode] = useState<'solo' | 'online'>('solo');
+  const [bingoMode, setBingoMode] = useState<'solo' | 'local' | 'online'>('solo');
   const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(null);
 
   // Modals
@@ -233,6 +238,8 @@ export default function App() {
     else if (targetGame === 'memory') setMemoryMode('online');
     else if (targetGame === 'checkers') setCheckersMode('online');
     else if (targetGame === 'chess') setChessMode('online');
+    else if (targetGame === 'roulette') setRouletteMode('online');
+    else if (targetGame === 'bingo') setBingoMode('online');
 
     setPendingRoomCode(code);
   }, []); // run once on initial page load
@@ -724,7 +731,20 @@ export default function App() {
           </div>
         );
       case 'roulette':
-        return null;
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+            {pillBtn(rouletteMode === 'solo', 'Individual', () => setRouletteMode('solo'), 'rsolo')}
+            {pillBtn(rouletteMode === 'online', 'Online (2–4J)', () => setRouletteMode('online'), 'ronline')}
+          </div>
+        );
+      case 'bingo':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(bingoMode === 'solo', 'Solitario', () => setBingoMode('solo'), 'bgs')}
+            {pillBtn(bingoMode === 'local', 'Local (2–4J)', () => setBingoMode('local'), 'bgl')}
+            {pillBtn(bingoMode === 'online', 'Online (2–10J)', () => setBingoMode('online'), 'bgo')}
+          </div>
+        );
     }
   };
 
@@ -795,6 +815,7 @@ export default function App() {
       case 'roulette':
         return (
           <RouletteGame
+            mode={rouletteMode}
             chips={chips}
             onChipsChange={handleChipsChange}
             isDark={theme === 'dark'}
@@ -802,6 +823,8 @@ export default function App() {
             stats={stats}
             onStatsChange={setStats}
             onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'roulette' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
           />
         );
       case 'solitaire':
@@ -1165,6 +1188,18 @@ export default function App() {
             onStatsChange={setStats}
             onMetaChange={setGameMeta}
             initialRoomCode={activeGame === 'chess' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'bingo':
+        return (
+          <BingoGame
+            mode={bingoMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'bingo' ? pendingRoomCode : null}
             onInitialRoomConsumed={consumePendingRoom}
           />
         );

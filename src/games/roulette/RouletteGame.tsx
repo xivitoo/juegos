@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { RouletteOnlinePublicState } from '../../../server/types';
 import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 import { useContainerSize } from '../../hooks/useContainerSize';
-import { IconRefresh, IconUndo } from '../../components/Icons';
+import { useOnlineRoom } from '../../services/onlineClient';
+import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { IconCheck, IconRefresh, IconUndo } from '../../components/Icons';
 
 // Authentic European single-zero wheel order (clockwise)
 const WHEEL_ORDER: number[] = [
@@ -120,6 +123,7 @@ const CHIP_VALUES = [5, 10, 25, 50, 100];
 const SECTOR = (Math.PI * 2) / 37;
 
 interface RouletteGameProps {
+  mode?: 'solo' | 'online';
   chips: number;
   onChipsChange: (chips: number) => void;
   isDark: boolean;
@@ -127,10 +131,13 @@ interface RouletteGameProps {
   stats: SuiteStats;
   onStatsChange: (stats: SuiteStats) => void;
   onMetaChange: (meta: string) => void;
+  initialRoomCode?: string | null;
+  onInitialRoomConsumed?: () => void;
 }
 
 interface SpinPhysics {
   active: boolean;
+  isOnline: boolean;
   startTime: number;
   duration: number;
   wheelStart: number;
@@ -191,26 +198,61 @@ function evaluateBet(key: BetKey, amount: number, winningNumber: number): number
 }
 
 export const RouletteGame: React.FC<RouletteGameProps> = ({
+  mode = 'solo',
   chips,
   onChipsChange,
   isDark,
   restartNonce,
   onStatsChange,
   onMetaChange,
+  initialRoomCode,
+  onInitialRoomConsumed,
 }) => {
+  const isOnline = mode === 'online';
+  const {
+    connState,
+    room,
+    errorMsg,
+    actionError,
+    createRoom,
+    joinRoom,
+    leaveRoom,
+    startRoom,
+    sendAction,
+  } = useOnlineRoom({
+    gameId: 'roulette',
+    initialRoomCode: isOnline ? initialRoomCode : null,
+    onInitialRoomConsumed,
+  });
+
+  const send = sendAction;
+  const voteRematch = useCallback(() => {
+    sendAction({ type: 'room:rematch' });
+  }, [sendAction]);
+
+  const onlineState: RouletteOnlinePublicState | null =
+    isOnline && room?.snapshot.gameId === 'roulette' ? room.snapshot.state : null;
+
   const [selectedChip, setSelectedChip] = useState<number>(10);
-  const [bets, setBets] = useState<Record<BetKey, number>>({});
-  const [betHistory, setBetHistory] = useState<BetBatch[]>([]);
-  const [lastRoundBets, setLastRoundBets] = useState<Record<BetKey, number> | null>(null);
-  const [spinning, setSpinning] = useState(false);
+  const [soloBets, setSoloBets] = useState<Record<BetKey, number>>({});
+  const [soloBetHistory, setSoloBetHistory] = useState<BetBatch[]>([]);
+  const [soloLastRoundBets, setSoloLastRoundBets] = useState<Record<BetKey, number> | null>(null);
+  const [soloSpinning, setSoloSpinning] = useState(false);
+  const [localOnlineSpinning, setLocalOnlineSpinning] = useState(false);
   const [mobileView, setMobileView] = useState<'table' | 'sectors' | 'wheel'>('table');
   const [desktopTab, setDesktopTab] = useState<'table' | 'sectors'>('table');
   const [betMode, setBetMode] = useState<'straight' | 'split'>('straight');
   const [splitFirst, setSplitFirst] = useState<number | null>(null);
   const [wheelNeighborsMode, setWheelNeighborsMode] = useState<boolean>(true);
   const [hoveredWheelNum, setHoveredWheelNum] = useState<number | null>(null);
-  const [history, setHistory] = useState<number[]>([]);
-  const [lastResult, setLastResult] = useState<{
+  const [soloHistory, setSoloHistory] = useState<number[]>([]);
+  const [soloLastResult, setSoloLastResult] = useState<{
+    number: number;
+    color: PocketColor;
+    payout: number;
+    totalBet: number;
+  } | null>(null);
+  const [onlineLastResult, setOnlineLastResult] = useState<{
     number: number;
     color: PocketColor;
     payout: number;
@@ -228,11 +270,25 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
   const spinRef = useRef<SpinPhysics | null>(null);
   const isDarkRef = useRef<boolean>(isDark);
   isDarkRef.current = isDark;
+  const lastOnlineSpinIdRef = useRef<number>(0);
+  const lastOnlineRoundRef = useRef<number>(1);
+
+  const myOnlinePlayer = useMemo(() => {
+    if (!onlineState) return null;
+    return onlineState.players.find((p) => p.seat === onlineState.mySeat) ?? null;
+  }, [onlineState]);
+
+  const bets = isOnline ? (myOnlinePlayer?.bets ?? {}) : soloBets;
 
   const totalBet = useMemo(
     () => Object.values(bets).reduce((sum, v) => sum + v, 0),
     [bets]
   );
+
+  const tableTotalBet = useMemo(() => {
+    if (!onlineState) return 0;
+    return onlineState.players.reduce((sum, p) => sum + p.totalBet, 0);
+  }, [onlineState]);
 
   const activeSplits = useMemo(
     () =>
@@ -256,22 +312,62 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     return new Set(getWheelNeighbors(hoveredWheelNum, 2));
   }, [wheelNeighborsMode, hoveredWheelNum]);
 
-  const availableChips = spinning ? chips : Math.max(0, chips - totalBet);
+  const spinning = isOnline
+    ? Boolean(onlineState?.phase === 'spinning' || localOnlineSpinning)
+    : soloSpinning;
+  const isOnlineReady = Boolean(isOnline && myOnlinePlayer?.ready);
+  const inputLocked = spinning || isOnlineReady || (isOnline && onlineState?.phase === 'finished');
+
+  const availableChips = isOnline
+    ? myOnlinePlayer?.chips ?? 0
+    : soloSpinning
+    ? chips
+    : Math.max(0, chips - totalBet);
+  const reloadCheckChips = isOnline ? myOnlinePlayer?.chips ?? 0 : chips;
+  const history = isOnline ? (onlineState?.history ?? []) : soloHistory;
+  const lastResult = isOnline ? onlineLastResult : soloLastResult;
+  const canUndo = isOnline ? Boolean(myOnlinePlayer?.canUndo) : soloBetHistory.length > 0;
+  const canRepeat = isOnline
+    ? Boolean(myOnlinePlayer?.canRepeat && totalBet === 0)
+    : Boolean(totalBet === 0 && soloLastRoundBets);
 
   useEffect(() => {
+    if (isOnline) {
+      if (onlineState && onlineState.phase !== 'waiting') {
+        onMetaChange(
+          `Ronda ${onlineState.roundNumber} · ${(myOnlinePlayer?.chips ?? 0).toLocaleString('es-ES')} fichas`
+        );
+      } else {
+        onMetaChange('Online (2–4J)');
+      }
+      return;
+    }
     onMetaChange(`${chips.toLocaleString('es-ES')} fichas`);
-  }, [chips, onMetaChange]);
+  }, [isOnline, onlineState, myOnlinePlayer?.chips, chips, onMetaChange]);
 
-  // Reset pending bets on restartNonce if not spinning
+  // Reset online animation trackers if room closes or restarts
   useEffect(() => {
-    if (!spinRef.current?.active) {
-      setBets({});
-      setBetHistory([]);
-      setLastResult(null);
+    if (!isOnline || !onlineState || onlineState.phase === 'waiting') {
+      lastOnlineSpinIdRef.current = 0;
+      lastOnlineRoundRef.current = 1;
+      setOnlineLastResult(null);
+      setLocalOnlineSpinning(false);
+      if (spinRef.current?.isOnline) {
+        spinRef.current = null;
+      }
+    }
+  }, [isOnline, onlineState]);
+
+  // Reset pending bets on restartNonce if not spinning (solo mode)
+  useEffect(() => {
+    if (!isOnline && !spinRef.current?.active) {
+      setSoloBets({});
+      setSoloBetHistory([]);
+      setSoloLastResult(null);
       setSplitFirst(null);
       setMobileView('table');
     }
-  }, [restartNonce]);
+  }, [isOnline, restartNonce]);
 
   const drawWheel = useCallback(
     (
@@ -582,44 +678,49 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
         drawWheel(wAngle, bAngle, rRatio, u >= 0.94 ? sp.winningIdx : null);
 
         if (u >= 1) {
+          const wasOnline = sp.isOnline;
           sp.active = false;
           spinRef.current = null;
-          setSpinning(false);
-
-          const winNum = sp.winningNumber;
-          const winColor = getPocketColor(winNum);
-          let payout = 0;
-          for (const [key, amount] of Object.entries(sp.committedBets)) {
-            payout += evaluateBet(key, amount, winNum);
-          }
-
-          if (payout > 0) {
-            soundService.win();
-            onChipsChange(sp.bankAfterBet + payout);
+          if (wasOnline) {
+            setLocalOnlineSpinning(false);
           } else {
-            soundService.error();
+            setSoloSpinning(false);
+
+            const winNum = sp.winningNumber;
+            const winColor = getPocketColor(winNum);
+            let payout = 0;
+            for (const [key, amount] of Object.entries(sp.committedBets)) {
+              payout += evaluateBet(key, amount, winNum);
+            }
+
+            if (payout > 0) {
+              soundService.win();
+              onChipsChange(sp.bankAfterBet + payout);
+            } else {
+              soundService.error();
+            }
+
+            setSoloHistory((prev) => [winNum, ...prev].slice(0, 14));
+            setSoloLastResult({
+              number: winNum,
+              color: winColor,
+              payout,
+              totalBet: sp.committedTotal,
+            });
+            setSoloLastRoundBets(sp.committedBets);
+            setSoloBets({});
+            setSoloBetHistory([]);
+
+            const updated = storageService.updateStats((prev) => ({
+              ...prev,
+              roulette: {
+                spins: prev.roulette.spins + 1,
+                wins: prev.roulette.wins + (payout > 0 ? 1 : 0),
+                biggestWin: Math.max(prev.roulette.biggestWin, payout),
+              },
+            }));
+            onStatsChange(updated);
           }
-
-          setHistory((prev) => [winNum, ...prev].slice(0, 14));
-          setLastResult({
-            number: winNum,
-            color: winColor,
-            payout,
-            totalBet: sp.committedTotal,
-          });
-          setLastRoundBets(sp.committedBets);
-          setBets({});
-          setBetHistory([]);
-
-          const updated = storageService.updateStats((prev) => ({
-            ...prev,
-            roulette: {
-              spins: prev.roulette.spins + 1,
-              wins: prev.roulette.wins + (payout > 0 ? 1 : 0),
-              biggestWin: Math.max(prev.roulette.biggestWin, payout),
-            },
-          }));
-          onStatsChange(updated);
         }
       } else {
         // Gentle idle wheel rotation (ball rides inside last pocket)
@@ -645,48 +746,136 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     };
   }, [drawWheel, lastResult, onChipsChange, onStatsChange]);
 
+  // Trigger synchronized wheel spin when server announces a new spinId
+  useEffect(() => {
+    if (!isOnline || !onlineState) return;
+    if (onlineState.spinId > lastOnlineSpinIdRef.current && onlineState.winningNumber !== null) {
+      lastOnlineSpinIdRef.current = onlineState.spinId;
+      const winNum = onlineState.winningNumber;
+      const winningIdx = WHEEL_ORDER.indexOf(winNum);
+      if (winningIdx < 0) return;
+
+      setSplitFirst(null);
+      setMobileView('wheel');
+      setOnlineLastResult(null);
+
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      if (reducedMotion) {
+        const targetAngle = wheelAngleRef.current + winningIdx * SECTOR;
+        ballAngleRef.current = targetAngle;
+        ballRadiusRatioRef.current = 0.605;
+        drawWheel(wheelAngleRef.current, targetAngle, 0.605, winningIdx);
+        setLocalOnlineSpinning(false);
+      } else {
+        setLocalOnlineSpinning(true);
+        const wStart = wheelAngleRef.current;
+        const wDelta = 2.35 * Math.PI * 2;
+        const rawRel = ballAngleRef.current - (wStart + winningIdx * SECTOR);
+        const twoPi = Math.PI * 2;
+        const relMod = ((rawRel % twoPi) + twoPi) % twoPi;
+        const relTotal = -(6 * twoPi + relMod);
+        spinRef.current = {
+          active: true,
+          isOnline: true,
+          startTime: performance.now(),
+          duration: 4500,
+          wheelStart: wStart,
+          wheelDelta: wDelta,
+          winningIdx,
+          winningNumber: winNum,
+          relStart: relMod,
+          relTotal,
+          bounceAudio1Done: false,
+          bounceAudio2Done: false,
+          committedBets: {},
+          committedTotal: 0,
+          bankAfterBet: 0,
+        };
+      }
+    }
+  }, [isOnline, onlineState, drawWheel]);
+
+  // Announce online round result when server settles roundNumber
+  useEffect(() => {
+    if (!isOnline || !onlineState) return;
+    if (onlineState.roundNumber > lastOnlineRoundRef.current) {
+      lastOnlineRoundRef.current = onlineState.roundNumber;
+      const winNum = onlineState.winningNumber;
+      if (winNum !== null && myOnlinePlayer) {
+        const staked = Math.max(0, myOnlinePlayer.lastReturned - myOnlinePlayer.lastNet);
+        setOnlineLastResult({
+          number: winNum,
+          color: getPocketColor(winNum),
+          payout: myOnlinePlayer.lastReturned,
+          totalBet: staked,
+        });
+        if (myOnlinePlayer.lastReturned > 0) {
+          soundService.win();
+        } else if (staked > 0) {
+          soundService.error();
+        }
+      }
+    }
+  }, [isOnline, onlineState, myOnlinePlayer]);
+
   const placeBet = useCallback(
     (key: BetKey) => {
-      if (spinning) return;
+      if (inputLocked) return;
       if (availableChips < selectedChip) {
         soundService.error();
         return;
       }
       soundService.tap();
-      setBets((prev) => ({ ...prev, [key]: (prev[key] || 0) + selectedChip }));
-      setBetHistory((prev) => [...prev, [{ key, amount: selectedChip }]]);
+      if (isOnline) {
+        send({ type: 'roulette:place_bets', entries: { [key]: selectedChip } });
+        return;
+      }
+      setSoloBets((prev) => ({ ...prev, [key]: (prev[key] || 0) + selectedChip }));
+      setSoloBetHistory((prev) => [...prev, [{ key, amount: selectedChip }]]);
     },
-    [spinning, availableChips, selectedChip]
+    [inputLocked, availableChips, selectedChip, isOnline, send]
   );
 
   const placeMultiNumberBet = useCallback(
     (numbers: number[]) => {
-      if (spinning || numbers.length === 0) return;
+      if (inputLocked || numbers.length === 0) return;
       const needed = selectedChip * numbers.length;
       if (availableChips < needed) {
         soundService.error();
         return;
       }
       soundService.tap();
+      if (isOnline) {
+        const entries: Record<string, number> = {};
+        for (const n of numbers) {
+          const k = `num:${n}`;
+          entries[k] = (entries[k] || 0) + selectedChip;
+        }
+        send({ type: 'roulette:place_bets', entries });
+        return;
+      }
       const batch: BetBatch = numbers.map((n) => ({
         key: `num:${n}`,
         amount: selectedChip,
       }));
-      setBets((prev) => {
+      setSoloBets((prev) => {
         const next = { ...prev };
         for (const item of batch) {
           next[item.key] = (next[item.key] || 0) + item.amount;
         }
         return next;
       });
-      setBetHistory((prev) => [...prev, batch]);
+      setSoloBetHistory((prev) => [...prev, batch]);
     },
-    [spinning, availableChips, selectedChip]
+    [inputLocked, availableChips, selectedChip, isOnline, send]
   );
 
   const handleNumberTap = useCallback(
     (num: number) => {
-      if (spinning) return;
+      if (inputLocked) return;
       if (betMode === 'straight') {
         placeBet(`num:${num}`);
         return;
@@ -707,20 +896,23 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
         placeBet(makeSplitKey(splitFirst, num));
         setSplitFirst(null);
       } else {
-        // Re-anchor selection to the tapped number
         soundService.tap();
         setSplitFirst(num);
       }
     },
-    [spinning, betMode, splitFirst, placeBet]
+    [inputLocked, betMode, splitFirst, placeBet]
   );
 
   const undoLastBet = useCallback(() => {
-    if (spinning || betHistory.length === 0) return;
+    if (inputLocked || !canUndo) return;
     soundService.tap();
-    const lastBatch = betHistory[betHistory.length - 1];
-    setBetHistory((prev) => prev.slice(0, -1));
-    setBets((prev) => {
+    if (isOnline) {
+      send({ type: 'roulette:undo' });
+      return;
+    }
+    const lastBatch = soloBetHistory[soloBetHistory.length - 1];
+    setSoloBetHistory((prev) => prev.slice(0, -1));
+    setSoloBets((prev) => {
       const next = { ...prev };
       for (const item of lastBatch) {
         const rem = (next[item.key] || 0) - item.amount;
@@ -729,63 +921,83 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       }
       return next;
     });
-  }, [spinning, betHistory]);
+  }, [inputLocked, canUndo, isOnline, send, soloBetHistory]);
 
   const clearBets = useCallback(() => {
-    if (spinning || totalBet === 0) return;
+    if (inputLocked || totalBet === 0) return;
     soundService.tap();
-    setBets({});
-    setBetHistory([]);
     setSplitFirst(null);
-  }, [spinning, totalBet]);
+    if (isOnline) {
+      send({ type: 'roulette:clear' });
+      return;
+    }
+    setSoloBets({});
+    setSoloBetHistory([]);
+  }, [inputLocked, totalBet, isOnline, send]);
 
   const repeatLastBets = useCallback(() => {
-    if (spinning || !lastRoundBets) return;
-    const needed = Object.values(lastRoundBets).reduce((a, b) => a + b, 0);
+    if (inputLocked || !canRepeat) return;
+    if (isOnline) {
+      soundService.tap();
+      send({ type: 'roulette:repeat' });
+      return;
+    }
+    if (!soloLastRoundBets) return;
+    const needed = Object.values(soloLastRoundBets).reduce((a, b) => a + b, 0);
     if (needed <= 0 || needed > chips) {
       soundService.error();
       return;
     }
     soundService.tap();
-    setBets({ ...lastRoundBets });
-    setBetHistory([
-      Object.entries(lastRoundBets).map(([key, amount]) => ({ key, amount })),
+    setSoloBets({ ...soloLastRoundBets });
+    setSoloBetHistory([
+      Object.entries(soloLastRoundBets).map(([key, amount]) => ({ key, amount })),
     ]);
-  }, [spinning, lastRoundBets, chips]);
+  }, [inputLocked, canRepeat, isOnline, send, soloLastRoundBets, chips]);
 
   const doubleBets = useCallback(() => {
-    if (spinning || totalBet === 0) return;
+    if (inputLocked || totalBet === 0) return;
     if (availableChips < totalBet) {
       soundService.error();
       return;
     }
     soundService.tap();
-    const batch: BetBatch = Object.entries(bets).map(([key, amount]) => ({
+    if (isOnline) {
+      send({ type: 'roulette:double' });
+      return;
+    }
+    const batch: BetBatch = Object.entries(soloBets).map(([key, amount]) => ({
       key,
       amount,
     }));
-    setBets((prev) => {
+    setSoloBets((prev) => {
       const next: Record<BetKey, number> = {};
       for (const [k, v] of Object.entries(prev)) {
         next[k] = v * 2;
       }
       return next;
     });
-    setBetHistory((prev) => [...prev, batch]);
-  }, [spinning, totalBet, availableChips, bets]);
+    setSoloBetHistory((prev) => [...prev, batch]);
+  }, [inputLocked, totalBet, availableChips, isOnline, send, soloBets]);
 
   const spin = useCallback(() => {
-    if (spinning || totalBet <= 0 || totalBet > chips) {
+    if (isOnline) {
+      if (spinning || !onlineState || onlineState.phase !== 'betting') return;
+      soundService.tap();
+      send({ type: 'roulette:toggle_ready' });
+      return;
+    }
+    if (soloSpinning || totalBet <= 0 || totalBet > chips) {
       if (totalBet <= 0 || totalBet > chips) soundService.error();
       return;
     }
 
     const bankAfterBet = chips - totalBet;
     onChipsChange(bankAfterBet);
-    setSpinning(true);
+    setSoloSpinning(true);
     setSplitFirst(null);
     setMobileView('wheel');
-    setLastResult(null);
+    setSoloLastResult(null);
     soundService.tap();
 
     const winningIdx = Math.floor(Math.random() * 37);
@@ -797,7 +1009,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
 
     if (reducedMotion) {
       let payout = 0;
-      for (const [key, amount] of Object.entries(bets)) {
+      for (const [key, amount] of Object.entries(soloBets)) {
         payout += evaluateBet(key, amount, winningNumber);
       }
       if (payout > 0) {
@@ -810,17 +1022,17 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       ballAngleRef.current = targetAngle;
       ballRadiusRatioRef.current = 0.605;
       drawWheel(wheelAngleRef.current, targetAngle, 0.605, winningIdx);
-      setHistory((prev) => [winningNumber, ...prev].slice(0, 14));
-      setLastResult({
+      setSoloHistory((prev) => [winningNumber, ...prev].slice(0, 14));
+      setSoloLastResult({
         number: winningNumber,
         color: getPocketColor(winningNumber),
         payout,
         totalBet,
       });
-      setLastRoundBets({ ...bets });
-      setBets({});
-      setBetHistory([]);
-      setSpinning(false);
+      setSoloLastRoundBets({ ...soloBets });
+      setSoloBets({});
+      setSoloBetHistory([]);
+      setSoloSpinning(false);
 
       const updated = storageService.updateStats((prev) => ({
         ...prev,
@@ -844,6 +1056,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
 
     spinRef.current = {
       active: true,
+      isOnline: false,
       startTime: performance.now(),
       duration: 4600,
       wheelStart: wStart,
@@ -854,14 +1067,15 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       relTotal,
       bounceAudio1Done: false,
       bounceAudio2Done: false,
-      committedBets: { ...bets },
+      committedBets: { ...soloBets },
       committedTotal: totalBet,
       bankAfterBet,
     };
-  }, [spinning, totalBet, chips, onChipsChange, bets, drawWheel, onStatsChange]);
+  }, [isOnline, spinning, onlineState, send, soloSpinning, totalBet, chips, onChipsChange, soloBets, drawWheel, onStatsChange]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isOnline) return;
       if (e.code === 'Space') {
         const tag = (e.target as HTMLElement)?.tagName;
         if (tag === 'INPUT' || tag === 'BUTTON') return;
@@ -871,7 +1085,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [spin]);
+  }, [isOnline, spin]);
 
   const getCellColorClass = (n: number) => {
     const c = getPocketColor(n);
@@ -1090,14 +1304,127 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     </div>
   );
 
+  if (isOnline && (!room || !onlineState || onlineState.phase === 'waiting')) {
+    return (
+      <OnlineRoomLobby
+        gameId="roulette"
+        gameName="Ruleta Europea"
+        subtitle="Mesa compartida de 2 a 4 jugadores · 1.000 fichas iniciales"
+        connState={connState}
+        room={room}
+        errorMsg={errorMsg}
+        onCreateRoom={createRoom}
+        onJoinRoom={joinRoom}
+        onLeaveRoom={leaveRoom}
+        onStartRoom={startRoom}
+      />
+    );
+  }
+
   return (
     <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 gap-1.5 sm:gap-2 overflow-y-auto lg:overflow-hidden native-scroll">
+      {isOnline && room && onlineState && (
+        <div className="shrink-0 space-y-1.5">
+          <OnlineRoomBar
+            gameId="roulette"
+            gameName="Ruleta Europea"
+            room={room}
+            onLeaveRoom={leaveRoom}
+          />
+          <div className="text-[11px] font-medium text-neutral-600 dark:text-neutral-300 px-1 truncate">
+            {actionError || onlineState.lastEventText}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            {onlineState.players.map((p) => {
+              const isMe = p.seat === onlineState.mySeat;
+              return (
+                <div
+                  key={p.seat}
+                  className={`rounded-xl border px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs ${
+                    isMe
+                      ? 'border-neutral-900 dark:border-white bg-neutral-50 dark:bg-neutral-900/90'
+                      : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717]'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 font-semibold text-neutral-950 dark:text-white truncate">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          p.connected ? 'bg-emerald-500' : 'bg-neutral-400'
+                        }`}
+                      />
+                      <span>
+                        J{p.seat + 1}
+                        {isMe ? ' (Tú)' : ''}
+                      </span>
+                    </div>
+                    <div className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400">
+                      {p.chips.toLocaleString('es-ES')} · Ap {p.totalBet}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right font-mono-tabular text-[11px] font-bold">
+                    {p.ready ? (
+                      <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
+                        <IconCheck className="w-3.5 h-3.5" />
+                        Listo
+                      </span>
+                    ) : p.lastNet !== 0 ? (
+                      <span
+                        className={
+                          p.lastNet > 0
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-red-600 dark:text-red-400'
+                        }
+                      >
+                        {p.lastNet > 0 ? `+${p.lastNet}` : p.lastNet}
+                      </span>
+                    ) : (
+                      <span className="text-neutral-400">—</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {onlineState.phase === 'finished' && (
+            <div className="rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-neutral-900 dark:text-white">
+                {onlineState.lastEventText}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={onlineState.myRematchVoted}
+                  onClick={() => {
+                    soundService.tap();
+                    voteRematch();
+                  }}
+                  className="min-h-[34px] px-3 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 font-semibold disabled:opacity-50"
+                >
+                  {onlineState.myRematchVoted ? 'Esperando...' : 'Reiniciar mesa'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.tap();
+                    leaveRoom();
+                  }}
+                  className="min-h-[34px] px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 font-semibold"
+                >
+                  Salir
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Top Bank & Result Strip */}
       <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center gap-3">
           <div>
             <div className="text-[10px] sm:text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">
-              Fichas
+              {isOnline ? 'Tus fichas' : 'Fichas'}
             </div>
             <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
               {availableChips.toLocaleString('es-ES')}
@@ -1115,12 +1442,16 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           )}
         </div>
 
-        {chips < 5 && totalBet === 0 && !spinning ? (
+        {reloadCheckChips < 5 && totalBet === 0 && !spinning ? (
           <button
             type="button"
             onClick={() => {
               soundService.win();
-              onChipsChange(chips + 500);
+              if (isOnline) {
+                send({ type: 'roulette:reload' });
+              } else {
+                onChipsChange(chips + 500);
+              }
             }}
             className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
           >
@@ -1701,7 +2032,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            disabled={spinning || betHistory.length === 0}
+            disabled={inputLocked || !canUndo}
             onClick={undoLastBet}
             aria-label="Deshacer última ficha"
             className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center disabled:opacity-35"
@@ -1711,19 +2042,19 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
 
           <button
             type="button"
-            disabled={spinning || totalBet === 0}
+            disabled={inputLocked || totalBet === 0}
             onClick={clearBets}
             className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-35"
           >
             Limpiar
           </button>
 
-          {totalBet === 0 && lastRoundBets ? (
+          {canRepeat ? (
             <button
               type="button"
-              disabled={spinning}
+              disabled={inputLocked}
               onClick={repeatLastBets}
-              className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5"
+              className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5 disabled:opacity-35"
             >
               <IconRefresh className="w-3.5 h-3.5" />
               Repetir
@@ -1731,7 +2062,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           ) : (
             <button
               type="button"
-              disabled={spinning || totalBet === 0 || availableChips < totalBet}
+              disabled={inputLocked || totalBet === 0 || availableChips < totalBet}
               onClick={doubleBets}
               className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] font-mono-tabular text-xs font-bold text-neutral-800 dark:text-neutral-200 disabled:opacity-35"
             >
@@ -1739,14 +2070,50 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             </button>
           )}
 
-          <button
-            type="button"
-            disabled={spinning || totalBet === 0}
-            onClick={spin}
-            className="flex-1 h-[clamp(40px,5.8dvh,46px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-transform"
-          >
-            {spinning ? 'Girando...' : `Girar (${totalBet})`}
-          </button>
+          {isOnline && onlineState ? (
+            <>
+              <button
+                type="button"
+                disabled={spinning || onlineState.phase !== 'betting'}
+                onClick={spin}
+                className={`flex-1 h-[clamp(40px,5.8dvh,46px)] rounded-xl text-xs sm:text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-all ${
+                  isOnlineReady
+                    ? 'border-2 border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-500'
+                    : 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                }`}
+              >
+                {spinning
+                  ? 'Girando...'
+                  : isOnlineReady
+                  ? 'Listo (pulsar para editar)'
+                  : `Listo (${totalBet})`}
+              </button>
+              {onlineState.mySeat === onlineState.hostSeat &&
+                onlineState.phase === 'betting' &&
+                !spinning && (
+                  <button
+                    type="button"
+                    disabled={tableTotalBet === 0}
+                    onClick={() => {
+                      soundService.tap();
+                      send({ type: 'roulette:spin' });
+                    }}
+                    className="h-[clamp(40px,5.8dvh,46px)] px-3.5 rounded-xl bg-amber-500 text-neutral-950 text-xs sm:text-sm font-bold disabled:opacity-35 active:scale-[0.98]"
+                  >
+                    Girar ya
+                  </button>
+                )}
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={spinning || totalBet === 0}
+              onClick={spin}
+              className="flex-1 h-[clamp(40px,5.8dvh,46px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-transform"
+            >
+              {spinning ? 'Girando...' : `Girar (${totalBet})`}
+            </button>
+          )}
         </div>
       </div>
     </div>

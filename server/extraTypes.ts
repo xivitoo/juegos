@@ -16,7 +16,9 @@ export type ExtraOnlineGameId =
   | 'catan'
   | 'memory'
   | 'checkers'
-  | 'chess';
+  | 'chess'
+  | 'roulette'
+  | 'bingo';
 
 // 1. EL IMPOSTOR / EL ESPÍA (3-8P)
 export interface ImpostorPlayerDTO {
@@ -648,7 +650,72 @@ export type ExtraRoomSnapshot =
   | { gameId: 'catan'; state: CatanPublicState }
   | { gameId: 'memory'; state: MemoryPublicState }
   | { gameId: 'checkers'; state: CheckersPublicState }
-  | { gameId: 'chess'; state: ChessPublicState };
+  | { gameId: 'chess'; state: ChessPublicState }
+  | { gameId: 'roulette'; state: RouletteOnlinePublicState }
+  | { gameId: 'bingo'; state: BingoPublicState };
+
+// 18. RULETA ONLINE (2-4P)
+export interface RouletteOnlinePlayerDTO {
+  seat: number;
+  connected: boolean;
+  chips: number;
+  bets: Record<string, number>;
+  totalBet: number;
+  ready: boolean;
+  canUndo: boolean;
+  canRepeat: boolean;
+  lastReturned: number;
+  lastNet: number;
+}
+
+export interface RouletteOnlinePublicState {
+  phase: 'waiting' | 'betting' | 'spinning' | 'finished';
+  roundNumber: number;
+  spinId: number;
+  mySeat: number;
+  hostSeat: number;
+  winningNumber: number | null;
+  history: number[];
+  players: RouletteOnlinePlayerDTO[];
+  lastEventText: string;
+  winnerSeat: number | 'draw' | null;
+  rematchVotes: number;
+  myRematchVoted: boolean;
+}
+
+// 19. BINGO 90 BOLAS (2-10P)
+export interface BingoCardDTO {
+  // 3 rows x 9 columns; null = blank space
+  grid: (number | null)[][];
+  marked: boolean[][];
+}
+
+export interface BingoPlayerDTO {
+  seat: number;
+  connected: boolean;
+  markedCount: number;
+  hasLine: boolean;
+  hasBingo: boolean;
+}
+
+export interface BingoPublicState {
+  phase: 'waiting' | 'playing' | 'finished';
+  mySeat: number;
+  hostSeat: number;
+  myCard: BingoCardDTO;
+  drawnNumbers: number[];
+  lastBall: number | null;
+  remainingCount: number;
+  autoDraw: boolean;
+  lineWinnerSeat: number | null;
+  lineWinningRow: number | null;
+  bingoWinnerSeat: number | null;
+  winnerSeat: number | null;
+  players: BingoPlayerDTO[];
+  lastEventText: string;
+  rematchVotes: number;
+  myRematchVoted: boolean;
+}
 
 export type ExtraClientMessage =
   | { type: 'impostor:clue'; clue: string }
@@ -734,4 +801,17 @@ export type ExtraClientMessage =
       toC: number;
       promotion?: 'q' | 'r' | 'b' | 'n';
     }
-  | { type: 'chess:resign' };
+  | { type: 'chess:resign' }
+  | { type: 'roulette:place_bets'; entries: Record<string, number> }
+  | { type: 'roulette:undo' }
+  | { type: 'roulette:clear' }
+  | { type: 'roulette:double' }
+  | { type: 'roulette:repeat' }
+  | { type: 'roulette:reload' }
+  | { type: 'roulette:toggle_ready' }
+  | { type: 'roulette:spin' }
+  | { type: 'bingo:toggle_mark'; row: number; col: number }
+  | { type: 'bingo:draw_ball' }
+  | { type: 'bingo:toggle_auto' }
+  | { type: 'bingo:claim_line' }
+  | { type: 'bingo:claim_bingo' };
