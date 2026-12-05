@@ -161,7 +161,7 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
     }
   }, [local, mode, onMetaChange, onlineState]);
 
-  const recordWin = (won: boolean) => {
+  const recordWin = (won: boolean, xoinReward: number) => {
     if (statsRecordedRef.current) return;
     statsRecordedRef.current = true;
     const next = storageService.updateStats((prev) => ({
@@ -172,14 +172,20 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (xoinReward > 0) {
+      storageService.addXoin(xoinReward, 'Podio en El Presidente');
+    }
   };
 
   useEffect(() => {
     if (mode === 'ai-4p' && local.phase === 'finished') {
-      recordWin(local.finishOrder[0] === 0);
+      const rank = local.finishOrder.indexOf(0);
+      recordWin(rank === 0, rank === 0 ? 25 : rank === 1 ? 10 : 0);
     }
     if (mode === 'online' && onlineState?.phase === 'finished' && online.room) {
-      recordWin(onlineState.finishOrder[0] === online.room.mySeat);
+      const rank = onlineState.finishOrder.indexOf(online.room.mySeat);
+      const reward = rank === 0 ? 25 : rank === 1 && onlineState.players.length >= 3 ? 10 : 0;
+      recordWin(rank === 0, reward);
     }
   }, [local.phase, local.finishOrder, mode, onlineState, online.room]);
 

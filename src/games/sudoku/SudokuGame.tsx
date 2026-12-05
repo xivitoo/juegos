@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundService } from '../../services/soundService';
-import { storageService, SuiteStats } from '../../services/storageService';
+import { HINT_COST_XOIN, storageService, SuiteStats } from '../../services/storageService';
 import { generateSudoku, SudokuDifficulty } from './sudokuEngine';
 import { formatSeconds } from '../../components/SidebarContent';
 import { IconEraser, IconLightbulb, IconPencil, IconRefresh, IconUndo } from '../../components/Icons';
@@ -122,8 +122,8 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
   }, [stateKey, difficulty, puzzle, solution, board, notes, seconds, hintsLeft, completed]);
 
   useEffect(() => {
-    onMetaChange(`${formatSeconds(seconds)} · Pistas ${hintsLeft}`);
-  }, [seconds, hintsLeft, onMetaChange]);
+    onMetaChange(`${formatSeconds(seconds)} · Pista ${HINT_COST_XOIN} Xoin`);
+  }, [seconds, onMetaChange]);
 
   const conflicts = useMemo(() => {
     const bad = new Set<number>();
@@ -156,6 +156,8 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
       if (nextBoard.every((v, idx) => v !== 0 && v === solution[idx])) {
         setCompleted(true);
         soundService.win();
+        const reward = difficulty === 'easy' ? 15 : difficulty === 'medium' ? 20 : 30;
+        storageService.addXoin(reward, 'Sudoku completado');
         const updated = storageService.updateStats((prev) => {
           const s = { ...prev.sudoku };
           if (difficulty === 'easy') {
@@ -231,7 +233,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
   };
 
   const useHint = () => {
-    if (completed || hintsLeft <= 0) return;
+    if (completed) return;
     const candidates: number[] = [];
     if (selected !== null && board[selected] !== solution[selected]) {
       candidates.push(selected);
@@ -241,6 +243,10 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
       }
     }
     if (candidates.length === 0) return;
+    if (!storageService.spendXoin(HINT_COST_XOIN, 'Pista Sudoku')) {
+      soundService.error();
+      return;
+    }
     const targetIdx = candidates[Math.floor(Math.random() * candidates.length)];
     pushHistory();
     soundService.win();
@@ -250,7 +256,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
     setBoard(nextBoard);
     setNotes(nextNotes);
     setSelected(targetIdx);
-    setHintsLeft((h) => h - 1);
+    setHintsLeft((h) => Math.max(0, h - 1));
     checkCompletion(nextBoard);
   };
 
@@ -452,11 +458,11 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
               <button
                 type="button"
                 onClick={useHint}
-                disabled={hintsLeft <= 0}
-                className="h-[clamp(34px,5.2dvh,44px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] sm:text-xs font-semibold text-neutral-900 dark:text-neutral-100 flex items-center justify-center gap-1 disabled:opacity-35"
+                title={`Pista (${HINT_COST_XOIN} Xoin)`}
+                className="h-[clamp(34px,5.2dvh,44px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] sm:text-xs font-semibold text-neutral-900 dark:text-neutral-100 flex items-center justify-center gap-1"
               >
                 <IconLightbulb className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span className="font-mono-tabular">Pista ({hintsLeft})</span>
+                <span className="font-mono-tabular">Pista ({HINT_COST_XOIN})</span>
               </button>
             </div>
 

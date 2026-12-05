@@ -3,6 +3,7 @@ import type { OnlineGameId, RoomPublicPayload } from '../../server/types';
 import { buildRoomWhatsAppHref, getRoomInviteUrl } from '../services/shareService';
 import { soundService } from '../services/soundService';
 import { ConnectionState } from '../services/onlineClient';
+import { storageService } from '../services/storageService';
 import { IconCheck, IconClose, IconCopy, IconUsers, IconWhatsApp } from './Icons';
 
 interface OnlineRoomLobbyProps {
@@ -17,6 +18,9 @@ interface OnlineRoomLobbyProps {
   onLeaveRoom: () => void;
   onStartRoom?: () => void;
   lobbyExtra?: React.ReactNode;
+  requireName?: boolean;
+  playerName?: string;
+  onPlayerNameChange?: (name: string) => void;
 }
 
 const PARCHIS_SEAT_COLORS = [
@@ -38,9 +42,27 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
   onLeaveRoom,
   onStartRoom,
   lobbyExtra,
+  requireName = false,
+  playerName: playerNameProp,
+  onPlayerNameChange,
 }) => {
   const [joinInput, setJoinInput] = useState('');
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
+  const [localName, setLocalName] = useState<string>(() => storageService.getPlayerName());
+  const [nameError, setNameError] = useState<string | null>(null);
+
+  const currentName = playerNameProp !== undefined ? playerNameProp : localName;
+  const setNameValue = (val: string) => {
+    setNameError(null);
+    if (onPlayerNameChange) {
+      onPlayerNameChange(val);
+    } else {
+      const saved = storageService.setPlayerName(val);
+      setLocalName(saved || val);
+    }
+  };
+  const [lobbyNameDraft, setLobbyNameDraft] = useState<string>(() => currentName);
+  const cleanName = currentName.trim();
 
   const handleCopy = async (kind: 'code' | 'link') => {
     if (!room) return;
@@ -112,36 +134,68 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
                 const occupied = Boolean(room.connectedSeats?.[idx]);
                 const isMe = room.mySeat === idx;
                 const seatColor = isParchis ? PARCHIS_SEAT_COLORS[idx] : null;
+                const seatName = room.seatNames?.[idx];
                 return (
                   <div
                     key={idx}
-                    className={`px-3 py-2 rounded-xl border text-xs flex items-center justify-between ${
+                    className={`px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-1.5 ${
                       occupied
                         ? 'border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-neutral-950 dark:text-white font-semibold'
                         : 'border-dashed border-neutral-200 dark:border-neutral-800 text-neutral-400 dark:text-neutral-500'
                     }`}
                   >
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-2 min-w-0">
                       {seatColor ? (
-                        <span className={`w-2.5 h-2.5 rounded-full ${seatColor.dotClass}`} />
+                        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${seatColor.dotClass}`} />
                       ) : (
                         <span
-                          className={`w-2 h-2 rounded-full ${
+                          className={`w-2 h-2 rounded-full shrink-0 ${
                             occupied ? 'bg-emerald-500' : 'bg-neutral-300 dark:bg-neutral-700'
                           }`}
                         />
                       )}
-                      <span>
-                        {seatColor ? `J${idx + 1} · ${seatColor.label}` : `Jugador ${idx + 1}`}
+                      <span className="truncate">
+                        {seatColor
+                          ? `${seatName || `J${idx + 1}`} · ${seatColor.label}`
+                          : seatName || `Jugador ${idx + 1}`}
                       </span>
                     </span>
-                    <span className="text-[11px]">
+                    <span className="text-[11px] shrink-0">
                       {isMe ? 'Tú' : occupied ? 'Listo' : 'Libre'}
                     </span>
                   </div>
                 );
               })}
             </div>
+          )}
+
+          {requireName && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!lobbyNameDraft.trim()) return;
+                soundService.step();
+                setNameValue(lobbyNameDraft);
+              }}
+              className="flex items-center gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/60 p-2"
+            >
+              <input
+                type="text"
+                maxLength={18}
+                value={lobbyNameDraft}
+                onChange={(e) => setLobbyNameDraft(e.target.value)}
+                placeholder="Tu nombre en la partida..."
+                aria-label="Tu nombre en la partida"
+                className="flex-1 min-w-0 min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-[#111] border border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-950 dark:text-white"
+              />
+              <button
+                type="submit"
+                disabled={!lobbyNameDraft.trim()}
+                className="min-h-[38px] px-3 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40"
+              >
+                Guardar
+              </button>
+            </form>
           )}
 
           {lobbyExtra}
@@ -243,10 +297,42 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
           </div>
         </div>
 
+        <div className="space-y-1.5">
+          <label
+            htmlFor={`online-name-${gameId}`}
+            className="flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300"
+          >
+            <span>Tu nombre {requireName ? '(obligatorio)' : '(opcional)'}</span>
+            {requireName && (
+              <span className="text-[11px] font-normal text-neutral-500 dark:text-neutral-400">
+                Para Cupido y votaciones
+              </span>
+            )}
+          </label>
+          <input
+            id={`online-name-${gameId}`}
+            type="text"
+            maxLength={18}
+            value={currentName}
+            onChange={(e) => {
+              setNameValue(e.target.value);
+              setLobbyNameDraft(e.target.value);
+            }}
+            placeholder="Ej. Ana, Carlos..."
+            autoComplete="nickname"
+            className="w-full min-h-[44px] px-3.5 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-300 dark:border-neutral-700 text-sm font-semibold text-neutral-950 dark:text-white placeholder:font-normal placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white"
+          />
+        </div>
+
         <button
           type="button"
           disabled={connState === 'connecting'}
           onClick={() => {
+            if (requireName && !cleanName) {
+              soundService.error();
+              setNameError('Escribe tu nombre antes de crear o unirte a la sala.');
+              return;
+            }
             soundService.tap();
             onCreateRoom();
           }}
@@ -264,6 +350,11 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (requireName && !cleanName) {
+              soundService.error();
+              setNameError('Escribe tu nombre antes de crear o unirte a la sala.');
+              return;
+            }
             soundService.tap();
             onJoinRoom(joinInput);
           }}
@@ -288,9 +379,9 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
           </button>
         </form>
 
-        {errorMsg && (
+        {(nameError || errorMsg) && (
           <div className="rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800/80 px-3.5 py-2.5 text-xs font-medium text-neutral-900 dark:text-neutral-100">
-            {errorMsg}
+            {nameError || errorMsg}
           </div>
         )}
       </div>
@@ -334,7 +425,7 @@ export const OnlineRoomBar: React.FC<OnlineRoomBarProps> = ({
         </span>
         <span className="text-neutral-400" aria-hidden="true">·</span>
         <span className="font-medium text-neutral-700 dark:text-neutral-300 truncate">
-          Tú: J{room.mySeat + 1}
+          Tú: {room.seatNames?.[room.mySeat] || `J${room.mySeat + 1}`}
           {room.maxPlayers > 2 && ` (${activeCount}/${room.playerCount}J)`}
           {!room.opponentConnected && ' · Reconectando...'}
         </span>

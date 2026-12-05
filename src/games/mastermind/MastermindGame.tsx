@@ -182,8 +182,10 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
 
     if (won || lost) {
       setStatus(won ? 'won' : 'lost');
-      if (won) soundService.win();
-      else soundService.error();
+      if (won) {
+        soundService.win();
+        storageService.addXoin(20, 'Código Mastermind descifrado');
+      } else soundService.error();
 
       const updated = storageService.updateStats((prev) => ({
         ...prev,

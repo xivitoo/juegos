@@ -177,6 +177,9 @@ export const PongGame: React.FC<PongGameProps> = ({
       const matchKey = `${online.room.roomCode}-${onlineState.leftScore}-${onlineState.rightScore}`;
       if (onlineRecordedMatchRef.current !== matchKey) {
         onlineRecordedMatchRef.current = matchKey;
+        if (iWon) {
+          storageService.addXoin(20, 'Victoria Pong Online');
+        }
         const updated = storageService.updateStats((prev) => ({
           ...prev,
           pong: {
@@ -451,6 +454,9 @@ export const PongGame: React.FC<PongGameProps> = ({
           if (s.leftScore >= WIN_SCORE) {
             s.finished = true;
             setWinner('left');
+            if (mode !== 'local-2p') {
+              storageService.addXoin(20, 'Victoria en Pong');
+            }
             const updated = storageService.updateStats((prev) => ({
               ...prev,
               pong: {

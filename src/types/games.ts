@@ -34,7 +34,9 @@ export type GameId =
   | 'memory'
   | 'checkers'
   | 'chess'
-  | 'bingo';
+  | 'bingo'
+  | 'cluedo'
+  | 'billiards';
 
 export type SidebarTab = 'games' | 'daily' | 'records';
 
@@ -72,8 +74,8 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     rules: [
       'Escribe una palabra válida del diccionario que empiece por las últimas 2 letras de la palabra anterior.',
       'Si no existen palabras disponibles con 2 letras, se acepta empezar por la última letra.',
-      'No se pueden repetir palabras durante la misma sesión.',
-      'En modo Supervivencia o Online (2J) tienes un límite de tiempo por cada turno.'
+      'No se pueden repetir palabras durante la misma sesión. Usar Pista consume 10 Xoin.',
+      'En modo Supervivencia o Online (2J) tienes un límite de tiempo por cada turno. Ganar suma Xoin.'
     ],
     controls: 'Escribe la palabra y pulsa Enter o Enviar.'
   },
@@ -210,15 +212,15 @@ export const GAME_CATALOG: GameCatalogItem[] = [
   {
     id: 'pueblo',
     name: 'El Pueblo Duerme',
-    shortDesc: 'Lobos, Vidente, Médico, Bruja, Cazador y Alcalde configurables',
+    shortDesc: 'Lobos, Bufón, Cupido, Vidente, Médico, Bruja y más (4–12J)',
     category: 'Social',
     rules: [
-      'Personaliza la partida antes de empezar eligiendo qué roles participan (Lobos, Vidente, Médico, Bruja, Cazador, Alcalde y Aldeanos) y sus poderes específicos.',
-      'Durante la Noche cada rol especial actúa en secreto: los Lobos eligen víctima, el Médico protege, la Vidente investiga y la Bruja administra sus pociones.',
-      'De Día el pueblo debate y vota (el Alcalde puede tener voto doble y el Cazador puede disparar su última bala al morir).',
-      'Disponible en sala Online (4–10J) con configuración del anfitrión y en modo Presencial configurable (4–10J).'
+      'Personaliza la partida antes de empezar eligiendo qué roles participan (Lobos, Vidente, Médico, Bruja, Cazador, Alcalde, Bufón, Cupido y Aldeanos) y sus poderes.',
+      'En Noche 1 Cupido enlaza por nombre a 2 Enamorados (si uno cae, el otro muere de pena; ganan juntos si quedan los 2 últimos). El Bufón va por libre y gana al instante si es linchado de día.',
+      'Durante la Noche los roles especiales actúan en secreto; de Día el pueblo debate y vota (en sala Online se juega con tu nombre).',
+      'Disponible en sala Online (4–12J) con configuración del anfitrión y en modo Presencial configurable (4–12J).'
     ],
-    controls: 'Configura roles y poderes al crear la partida; en tu turno secreto elige objetivo y de día debate y vota.'
+    controls: 'Introduce tu nombre en sala online, configura roles y poderes, actúa en secreto de noche y debate de día.'
   },
   {
     id: 'uno',
@@ -293,7 +295,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     rules: [
       'Cada jugador recibe 2 cartas privadas y comparte 5 comunitarias (Flop, Turn y River) para formar la mejor mano de 5 cartas.',
       'Rondas de apuestas con Ciegas (SB/BB), Retirarse (Fold), Pasar/Igualar (Check/Call) y Subir (Raise) o All-in.',
-      'En modo individual usa tus fichas compartidas del casino; en Online cada jugador empieza con 1.000 fichas en mesa.',
+      'El buy-in (100, 250 o 500 Xoin) sale de tu cartera única de Xoin y al cerrar la mesa o ganar cobras tus Xoin acumulados.',
       'Jerarquía clásica desde Carta Alta hasta Escalera Real.'
     ],
     controls: 'Usa Retirarse, Pasar/Igualar o ajusta la cantidad para Subir.'
@@ -384,7 +386,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
       'Selecciona tu apuesta y el formato de cuadrícula 3×3 o 5×5.',
       'Gana premios alineando símbolos iguales en cualquier fila horizontal o diagonal principal.',
       'En 5×5 también puntúan combinaciones consecutivas de 3, 4 o 5 símbolos en una línea.',
-      'Las fichas son compartidas con Blackjack y se recargan gratis si caen bajo el mínimo.'
+      'Las tiradas apuestan Xoin de tu cartera única compartida entre todos los juegos (+50 Xoin diarios, +1.000 Xoin a los 10 días).'
     ],
     controls: 'Ajusta la apuesta y pulsa Girar (o barra espaciadora).'
   },
@@ -395,24 +397,24 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     category: 'Azar',
     rules: [
       'Ruleta europea clásica de 37 casillas: 0 verde y números del 1 al 36 en rojo y negro (blanco en modo oscuro).',
-      'Apuesta a Plenos (35:1), Caballos entre 2 números adyacentes (17:1), Docenas/Columnas (2:1) o Rojo/Negro/Par/Impar (1:1).',
+      'Apuesta Xoin a Plenos (35:1), Caballos entre 2 números adyacentes (17:1), Docenas/Columnas (2:1) o Rojo/Negro/Par/Impar (1:1).',
       'Consulta y apuesta directamente por Sectores de la rueda: Voisins du Zéro, Tiers du Cylindre, Orphelins, Jeu Zéro o Vecinos (±2).',
-      'Juega en Individual o comparte mesa en sala Online (2–4 jugadores) girando todos con la misma bola sincronizada.'
+      'Juega en Individual o en sala Online (2–4 jugadores) apostando con tu cartera única de Xoin.'
     ],
     controls: 'Toca el tapete, usa Caballo (2) o la pestaña Sectores y pulsa Girar (o Listo en Online).'
   },
   {
     id: 'bingo',
     name: 'Bingo 90 Bolas',
-    shortDesc: 'Cartones de 3×9 en Solitario, Local y Online (2–10J)',
+    shortDesc: 'Apuesta Xoin, cambia tus cartones y canta Bingo (2–10J)',
     category: 'Azar',
     rules: [
-      'Bingo español clásico de 90 bolas con cartones de 3 filas × 9 columnas (15 números por cartón, 5 por fila).',
+      'Antes de empezar elige la apuesta por cartón (10, 25, 50 o 100 Xoin) y cambia individualmente cualquier cartón que no te convenza.',
+      'El bote real se reparte entre Línea (30% del bote) y Bingo (70% del bote). En Solitario compites contra 3 cartones rivales de sala.',
       'Marca los números que vayan saliendo del bombo (manualmente o activando Auto-marcar).',
-      'Completa una fila de 5 números para cantar ¡Línea! y marca los 15 números para ganar cantando ¡Bingo!.',
       'Disponible en Solitario (1–4 cartones), Local (2–4 jugadores) y sala Online sincronizada de 2 a 10 jugadores.'
     ],
-    controls: 'Toca los números cantados en tu cartón y pulsa ¡Línea! o ¡Bingo! al completarlos.'
+    controls: 'Cambia tus cartones si lo deseas, confirma la apuesta y toca los números cantados para cantar ¡Línea! o ¡Bingo!.'
   },
   {
     id: 'solitaire',
@@ -423,9 +425,9 @@ export const GAME_CATALOG: GameCatalogItem[] = [
       'Ordena las 4 pilas de fundación desde el As hasta el Rey siguiendo cada palo.',
       'En el tablero principal apila cartas en orden descendente alternando color (negro y rojo).',
       'Los huecos vacíos del tablero solo pueden ocuparse con un Rey o una escalera encabezada por un Rey.',
-      'Toca dos veces una carta (o sobre una ya seleccionada) para enviarla automáticamente si tiene destino válido.'
+      'Toca dos veces una carta para enviarla automáticamente si tiene destino válido. Usar Pista cuesta 10 Xoin.'
     ],
-    controls: 'Toca una carta o columna para seleccionarla y toca su destino; usa Deshacer, Pista o Completar.'
+    controls: 'Toca una carta o columna para seleccionarla y toca su destino; usa Deshacer, Pista (10 Xoin) o Completar.'
   },
   {
     id: 'brisca',
@@ -448,7 +450,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     rules: [
       'Completa la cuadrícula 9×9 de modo que cada fila, columna y bloque 3×3 contenga los números del 1 al 9 sin repetir.',
       'Activa el modo Notas para apuntar candidatos provisionales en las casillas.',
-      'Puedes usar Deshacer, Borrar y hasta 3 pistas por partida.'
+      'Puedes usar Deshacer, Borrar o Pista (cada pista consume 10 Xoin).'
     ],
     controls: 'Toca una casilla y pulsa un número (1–9) o usa el teclado físico.'
   },
@@ -514,5 +516,31 @@ export const GAME_CATALOG: GameCatalogItem[] = [
       'Disponible contra IA (Normal o Difícil), 2 Jugadores en local (con giro automático opcional) y sala Online (2J).'
     ],
     controls: 'Toca una pieza para ver sus casillas legales y toca el destino para moverla.'
+  },
+  {
+    id: 'cluedo',
+    name: 'Cluedo',
+    shortDesc: 'Deducción y misterio en la mansión (Solo Online 2–6J)',
+    category: 'Estrategia',
+    rules: [
+      'Modalidad exclusivamente Online de 2 a 6 jugadores. El servidor guarda en secreto el sospechoso, el arma y la estancia del crimen.',
+      'En tu turno tira 2 dados, recorre los pasillos o usa los pasadizos secretos de las esquinas (Cocina ↔ Estudio, Invernadero ↔ Salón).',
+      'Al entrar en una estancia puedes hacer una Sospecha; el primer jugador en sentido horario que posea alguna de esas 3 cartas te mostrará 1 en secreto.',
+      'Anota tus deducciones en la Libreta privada. Si estás seguro, lanza la Acusación final (fallar te elimina de actuar, pero sigues refutando).'
+    ],
+    controls: 'Tira dados, toca pasillos o estancias iluminadas, sospecha desde tu sala y apunta pistas en la Libreta.'
+  },
+  {
+    id: 'billiards',
+    name: 'Billar 2D',
+    shortDesc: 'Bola 8 clásico con física 2D realista (Vs IA y Online 2J)',
+    category: 'Arcade',
+    rules: [
+      'Reglas oficiales de Bola 8: tras el tiro de apertura, la primera bola legal embocada asigna tu grupo (Lisas 1–7 o Rayadas 9–15).',
+      'Si cometes falta (meter la blanca, no tocar bola o golpear primero bola rival), el oponente obtiene Bola en mano para colocar la blanca.',
+      'Limpia todo tu grupo de bolas y emboca limpiamente la Bola 8 negra para ganar (embocarla antes de tiempo o con falta pierde la partida).',
+      'Disponible contra la IA (Fácil o Difícil) y en sala Online sincronizada (2J).'
+    ],
+    controls: 'Toca o arrastra sobre la mesa para apuntar el taco, ajusta la potencia y pulsa Golpear.'
   }
 ];

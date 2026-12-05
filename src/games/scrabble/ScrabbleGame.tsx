@@ -317,6 +317,12 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
             setSoloPhase('finished');
             const w = nextScores[0] > nextScores[1] ? 0 : nextScores[1] > nextScores[0] ? 1 : 'draw';
             setSoloWinner(w);
+            if (w === 0) {
+              soundService.win();
+              storageService.addXoin(25, 'Victoria en Scrabble');
+            } else if (w === 'draw') {
+              storageService.addXoin(5, 'Empate en Scrabble');
+            }
             onStatsChange(
               storageService.updateStats((st) => ({
                 ...st,
@@ -369,6 +375,12 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
           setSoloPhase('finished');
           const w = finalScores[0] > finalScores[1] ? 0 : finalScores[1] > finalScores[0] ? 1 : 'draw';
           setSoloWinner(w);
+          if (w === 0) {
+            soundService.win();
+            storageService.addXoin(25, 'Victoria en Scrabble');
+          } else if (w === 'draw') {
+            storageService.addXoin(5, 'Empate en Scrabble');
+          }
           onStatsChange(
             storageService.updateStats((st) => ({
               ...st,
@@ -395,8 +407,15 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
     recordedOnlineRef.current = key;
     const myIdx = online.room.mySeat === 0 ? 0 : 1;
     const won = onlineState.winnerSeat === online.room.mySeat;
-    if (won) soundService.win();
-    else soundService.step();
+    if (won) {
+      soundService.win();
+      storageService.addXoin(25, 'Victoria Scrabble Online');
+    } else {
+      soundService.step();
+      if (onlineState.winnerSeat === 'draw') {
+        storageService.addXoin(5, 'Empate Scrabble Online');
+      }
+    }
     onStatsChange(
       storageService.updateStats((st) => ({
         ...st,
@@ -534,7 +553,12 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
       setSoloPhase('finished');
       const w = nextScores[0] > nextScores[1] ? 0 : nextScores[1] > nextScores[0] ? 1 : 'draw';
       setSoloWinner(w);
-      if (w === 0) soundService.win();
+      if (w === 0) {
+        soundService.win();
+        storageService.addXoin(25, 'Victoria en Scrabble');
+      } else if (w === 'draw') {
+        storageService.addXoin(5, 'Empate en Scrabble');
+      }
       onStatsChange(
         storageService.updateStats((st) => ({
           ...st,
@@ -602,6 +626,12 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
       setSoloPhase('finished');
       const w = finalScores[0] > finalScores[1] ? 0 : finalScores[1] > finalScores[0] ? 1 : 'draw';
       setSoloWinner(w);
+      if (w === 0) {
+        soundService.win();
+        storageService.addXoin(25, 'Victoria en Scrabble');
+      } else if (w === 'draw') {
+        storageService.addXoin(5, 'Empate en Scrabble');
+      }
       onStatsChange(
         storageService.updateStats((st) => ({
           ...st,

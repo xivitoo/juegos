@@ -323,14 +323,16 @@ export interface RoomPublicPayload {
   maxPlayers: number;
   canStart: boolean;
   connectedSeats: boolean[];
+  seatNames?: (string | null)[];
   opponentConnected: boolean;
   notice: string | null;
   snapshot: RoomGameSnapshot;
 }
 
 export type ClientToServerMessage =
-  | { type: 'room:create'; gameId: OnlineGameId; clientId: string }
-  | { type: 'room:join'; gameId: OnlineGameId; roomCode: string; clientId: string }
+  | { type: 'room:create'; gameId: OnlineGameId; clientId: string; playerName?: string }
+  | { type: 'room:join'; gameId: OnlineGameId; roomCode: string; clientId: string; playerName?: string }
+  | { type: 'room:set_name'; playerName: string }
   | { type: 'room:start' }
   | { type: 'room:leave' }
   | { type: 'room:rematch' }

@@ -371,6 +371,23 @@ export const GameIcon: React.FC<{ id: GameId; className?: string }> = ({ id, cla
           <circle cx="18" cy="14.5" r="1.1" fill="currentColor" stroke="none" />
         </svg>
       );
+    case 'cluedo':
+      return (
+        <svg {...baseSvg} className={className}>
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <line x1="15.5" y1="15.5" x2="21" y2="21" />
+          <circle cx="10.5" cy="10.5" r="2.2" />
+        </svg>
+      );
+    case 'billiards':
+      return (
+        <svg {...baseSvg} className={className}>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="12" cy="10.5" r="0.8" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="13.5" r="0.8" fill="currentColor" stroke="none" />
+        </svg>
+      );
   }
 };
 

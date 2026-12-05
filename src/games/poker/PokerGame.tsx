@@ -12,8 +12,17 @@ import { SuiteStats, storageService } from '../../services/storageService';
 
 export type PokerMode = 'ai' | 'online';
 
+const POKER_BUYINS = [50, 100, 250, 500] as const;
+
+function getBlinds(buyIn: number): { sb: number; bb: number } {
+  const sb = Math.max(5, Math.round(buyIn * 0.05));
+  return { sb, bb: sb * 2 };
+}
+
 interface PokerGameProps {
   mode: PokerMode;
+  chips: number;
+  onChipsChange: (next: number) => void;
   restartNonce: number;
   stats: SuiteStats;
   onStatsChange: (next: SuiteStats) => void;
@@ -87,6 +96,9 @@ interface LocalPokerSeat {
 
 interface LocalPokerState {
   phase: 'preflop' | 'flop' | 'turn' | 'river' | 'showdown' | 'finished';
+  buyIn: number;
+  sb: number;
+  bb: number;
   handNumber: number;
   seats: LocalPokerSeat[];
   deck: PokerCardDTO[];
@@ -101,7 +113,11 @@ interface LocalPokerState {
   lastEventText: string;
 }
 
-function nextActiveSeatIdx(seats: LocalPokerSeat[], from: number, pred: (s: LocalPokerSeat) => boolean): number | null {
+function nextActiveSeatIdx(
+  seats: LocalPokerSeat[],
+  from: number,
+  pred: (s: LocalPokerSeat) => boolean
+): number | null {
   for (let i = 1; i <= 4; i++) {
     const idx = (from + i) % 4;
     if (pred(seats[idx])) return idx;
@@ -109,7 +125,10 @@ function nextActiveSeatIdx(seats: LocalPokerSeat[], from: number, pred: (s: Loca
   return null;
 }
 
-function dealNewLocalHand(prev: LocalPokerState | null): LocalPokerState {
+function dealNewLocalHand(prev: LocalPokerState | null, buyIn = 100): LocalPokerState {
+  const effectiveBuyIn = prev?.buyIn ?? buyIn;
+  const { sb: sbAmt, bb: bbAmt } = getBlinds(effectiveBuyIn);
+
   const baseSeats: LocalPokerSeat[] = prev
     ? prev.seats.map((s) => ({
         chips: s.chips,
@@ -124,7 +143,7 @@ function dealNewLocalHand(prev: LocalPokerState | null): LocalPokerState {
         handName: null,
       }))
     : Array.from({ length: 4 }, () => ({
-        chips: 1000,
+        chips: effectiveBuyIn,
         cards: [],
         betThisStreet: 0,
         totalBetHand: 0,
@@ -140,18 +159,22 @@ function dealNewLocalHand(prev: LocalPokerState | null): LocalPokerState {
   if (alive.length <= 1) {
     return {
       phase: 'finished',
+      buyIn: effectiveBuyIn,
+      sb: sbAmt,
+      bb: bbAmt,
       handNumber: prev?.handNumber ?? 1,
       seats: baseSeats,
       deck: [],
       community: [],
       pot: 0,
       currentBet: 0,
-      minRaise: 20,
+      minRaise: bbAmt,
       dealerSeat: 0,
       turnSeat: null,
       winnerSeats: alive,
       winnerSeat: alive[0] ?? 0,
-      lastEventText: alive[0] === 0 ? '¡Ganaste la mesa de Póker!' : `Bot ${alive[0]} ganó la mesa.`,
+      lastEventText:
+        alive[0] === 0 ? '¡Ganaste la mesa de Póker!' : `Bot ${alive[0]} ganó la mesa.`,
     };
   }
 
@@ -161,10 +184,10 @@ function dealNewLocalHand(prev: LocalPokerState | null): LocalPokerState {
   }
   const handNumber = (prev?.handNumber ?? 0) + 1;
   const dealerSeat = prev
-    ? (nextActiveSeatIdx(baseSeats, prev.dealerSeat, (s) => !s.busted) ?? alive[0])
+    ? nextActiveSeatIdx(baseSeats, prev.dealerSeat, (s) => !s.busted) ?? alive[0]
     : 0;
-  const sb = nextActiveSeatIdx(baseSeats, dealerSeat, (s) => !s.busted) ?? alive[0];
-  const bb = nextActiveSeatIdx(baseSeats, sb, (s) => !s.busted) ?? alive[0];
+  const sbSeat = nextActiveSeatIdx(baseSeats, dealerSeat, (s) => !s.busted) ?? alive[0];
+  const bbSeat = nextActiveSeatIdx(baseSeats, sbSeat, (s) => !s.busted) ?? alive[0];
 
   const post = (idx: number, amt: number, lbl: string) => {
     const p = Math.min(baseSeats[idx].chips, amt);
@@ -175,28 +198,37 @@ function dealNewLocalHand(prev: LocalPokerState | null): LocalPokerState {
     baseSeats[idx].lastAction = `${lbl} ${p}`;
     return p;
   };
-  const pot = post(sb, 10, 'SB') + post(bb, 20, 'BB');
-  const turnSeat = nextActiveSeatIdx(baseSeats, bb, (s) => !s.folded && !s.allIn && !s.busted);
+  const pot = post(sbSeat, sbAmt, 'SB') + post(bbSeat, bbAmt, 'BB');
+  const turnSeat = nextActiveSeatIdx(
+    baseSeats,
+    bbSeat,
+    (s) => !s.folded && !s.allIn && !s.busted
+  );
 
   return {
     phase: 'preflop',
+    buyIn: effectiveBuyIn,
+    sb: sbAmt,
+    bb: bbAmt,
     handNumber,
     seats: baseSeats,
     deck,
     community: [],
     pot,
-    currentBet: Math.max(baseSeats[sb].betThisStreet, baseSeats[bb].betThisStreet),
-    minRaise: 20,
+    currentBet: Math.max(baseSeats[sbSeat].betThisStreet, baseSeats[bbSeat].betThisStreet),
+    minRaise: bbAmt,
     dealerSeat,
     turnSeat,
     winnerSeats: [],
     winnerSeat: null,
-    lastEventText: `Mano #${handNumber} · Ciegas 10/20`,
+    lastEventText: `Mano #${handNumber} · Ciegas ${sbAmt}/${bbAmt} Xoin`,
   };
 }
 
 export const PokerGame: React.FC<PokerGameProps> = ({
   mode,
+  chips,
+  onChipsChange,
   restartNonce,
   onStatsChange,
   onMetaChange,
@@ -209,8 +241,14 @@ export const PokerGame: React.FC<PokerGameProps> = ({
     onInitialRoomConsumed,
   });
 
-  const [local, setLocal] = useState<LocalPokerState>(() => dealNewLocalHand(null));
+  const [aiBuyIn, setAiBuyIn] = useState<number>(100);
+  const [aiStage, setAiStage] = useState<'setup' | 'playing'>('setup');
+  const [local, setLocal] = useState<LocalPokerState>(() => dealNewLocalHand(null, 100));
+
   const statsRecordedRef = useRef(false);
+  const cashedOutLocalRef = useRef(false);
+  const debitedOnlineMatchRef = useRef<string>('');
+  const settledOnlineMatchRef = useRef<string>('');
 
   const onlineState: PokerPublicState | null =
     mode === 'online' && online.room?.snapshot.gameId === 'poker'
@@ -219,17 +257,36 @@ export const PokerGame: React.FC<PokerGameProps> = ({
 
   useEffect(() => {
     statsRecordedRef.current = false;
-    if (mode === 'ai') setLocal(dealNewLocalHand(null));
+    cashedOutLocalRef.current = false;
+    if (mode === 'ai') {
+      setAiStage('setup');
+      setLocal(dealNewLocalHand(null, aiBuyIn));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, restartNonce]);
 
   useEffect(() => {
-    if (mode === 'online') {
-      if (!onlineState) onMetaChange('Sala online (2–6 jugadores)');
-      else onMetaChange(`Mano #${onlineState.handNumber} · Bote: ${onlineState.pot}`);
-    } else {
-      onMetaChange(`Mano #${local.handNumber} · Bote: ${local.pot} · Tus fichas: ${local.seats[0].chips}`);
+    if (mode !== 'online' || !online.room || !onlineState) {
+      debitedOnlineMatchRef.current = '';
+      settledOnlineMatchRef.current = '';
     }
-  }, [local, mode, onMetaChange, onlineState]);
+  }, [mode, online.room, onlineState]);
+
+  useEffect(() => {
+    if (mode === 'online') {
+      if (!onlineState || onlineState.phase === 'waiting') {
+        onMetaChange('Sala online (2–6J)');
+      } else {
+        onMetaChange(`Mano #${onlineState.handNumber} · Bote: ${onlineState.pot} Xoin`);
+      }
+    } else if (aiStage === 'setup') {
+      onMetaChange(`Entrada ${aiBuyIn} Xoin · Vs IA`);
+    } else {
+      onMetaChange(
+        `Mano #${local.handNumber} · Bote: ${local.pot} · Mesa: ${local.seats[0].chips} Xoin`
+      );
+    }
+  }, [local, mode, aiStage, aiBuyIn, onMetaChange, onlineState]);
 
   const recordWin = (won: boolean, score: number) => {
     if (statsRecordedRef.current) return;
@@ -245,19 +302,109 @@ export const PokerGame: React.FC<PokerGameProps> = ({
     onStatsChange(next);
   };
 
+  // AI finished settlement
   useEffect(() => {
-    if (mode === 'ai' && local.phase === 'finished') {
-      recordWin(local.winnerSeat === 0, local.seats[0]?.chips ?? 0);
+    if (mode !== 'ai' || aiStage !== 'playing') return;
+    if (local.phase === 'finished') {
+      const myStack = local.seats[0]?.chips ?? 0;
+      if (!cashedOutLocalRef.current) {
+        cashedOutLocalRef.current = true;
+        if (myStack > 0) {
+          const next = storageService.addXoin(myStack, 'Mesa Póker ganada');
+          onChipsChange(next);
+        }
+      }
+      recordWin(local.winnerSeat === 0, myStack);
     }
-    if (mode === 'online' && onlineState?.phase === 'finished' && online.room) {
-      const me = onlineState.players.find((p) => p.seat === online.room!.mySeat);
-      recordWin(onlineState.winnerSeat === online.room.mySeat, me?.chips ?? 0);
-    }
-  }, [local.phase, local.winnerSeat, local.seats, mode, onlineState, online.room]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [local.phase, local.winnerSeat, local.seats, mode, aiStage]);
 
-  const actLocal = (seat: number, action: 'fold' | 'check_call' | 'raise' | 'allin', raiseTo?: number) => {
+  // Online debit + finished payout
+  useEffect(() => {
+    if (mode !== 'online' || !onlineState || !online.room) return;
+    if (onlineState.matchId <= 0) return;
+
+    const matchKey = `${online.room.roomCode}:${onlineState.matchId}`;
+    const me = onlineState.players.find((p) => p.seat === online.room!.mySeat);
+    if (!me) return;
+
+    if (
+      onlineState.phase !== 'waiting' &&
+      debitedOnlineMatchRef.current !== matchKey
+    ) {
+      debitedOnlineMatchRef.current = matchKey;
+      const available = storageService.getChips();
+      const paid = Math.min(available, onlineState.buyIn);
+      if (paid > 0) {
+        storageService.spendXoin(paid, 'Mesa Póker Online');
+        onChipsChange(storageService.getChips());
+      }
+      statsRecordedRef.current = false;
+    }
+
+    if (onlineState.phase === 'finished') {
+      if (settledOnlineMatchRef.current !== matchKey) {
+        settledOnlineMatchRef.current = matchKey;
+        if (me.chips > 0) {
+          const next = storageService.addXoin(me.chips, 'Premio mesa Póker Online');
+          onChipsChange(next);
+        }
+      }
+      recordWin(onlineState.winnerSeat === online.room.mySeat, me.chips);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, onlineState, online.room]);
+
+  const enterAiTable = () => {
+    if (!storageService.spendXoin(aiBuyIn, 'Entrada mesa Póker')) {
+      soundService.error();
+      return;
+    }
+    onChipsChange(storageService.getChips());
+    soundService.step();
+    statsRecordedRef.current = false;
+    cashedOutLocalRef.current = false;
+    setLocal(dealNewLocalHand(null, aiBuyIn));
+    setAiStage('playing');
+  };
+
+  const cashOutAiAndExit = () => {
+    const myStack = local.seats[0]?.chips ?? 0;
+    if (!cashedOutLocalRef.current && myStack > 0) {
+      cashedOutLocalRef.current = true;
+      const next = storageService.addXoin(myStack, 'Cobro mesa Póker');
+      onChipsChange(next);
+    }
+    recordWin(myStack >= local.buyIn, myStack);
+    soundService.win();
+    setAiStage('setup');
+  };
+
+  const cashOutOnlineAndLeave = () => {
+    if (!onlineState || !online.room) return;
+    const matchKey = `${online.room.roomCode}:${onlineState.matchId}`;
+    const me = onlineState.players.find((p) => p.seat === online.room!.mySeat);
+    const myStack = me?.chips ?? 0;
+    if (settledOnlineMatchRef.current !== matchKey) {
+      settledOnlineMatchRef.current = matchKey;
+      if (myStack > 0) {
+        const next = storageService.addXoin(myStack, 'Cobro mesa Póker Online');
+        onChipsChange(next);
+      }
+    }
+    recordWin(myStack >= onlineState.buyIn, myStack);
+    soundService.win();
+    online.leaveRoom();
+  };
+
+  const actLocal = (
+    seat: number,
+    action: 'fold' | 'check_call' | 'raise' | 'allin',
+    raiseTo?: number
+  ) => {
     setLocal((prev) => {
-      if (prev.phase === 'showdown' || prev.phase === 'finished' || prev.turnSeat !== seat) return prev;
+      if (prev.phase === 'showdown' || prev.phase === 'finished' || prev.turnSeat !== seat)
+        return prev;
       const seats = prev.seats.map((s) => ({ ...s, cards: [...s.cards] }));
       const deck = [...prev.deck];
       const community = [...prev.community];
@@ -303,7 +450,9 @@ export const PokerGame: React.FC<PokerGameProps> = ({
         st.lastAction = st.allIn ? `All-In ${st.betThisStreet}` : `Subió a ${st.betThisStreet}`;
       }
 
-      const contenders = seats.map((s, i) => (!s.folded && !s.busted ? i : -1)).filter((i) => i >= 0);
+      const contenders = seats
+        .map((s, i) => (!s.folded && !s.busted ? i : -1))
+        .filter((i) => i >= 0);
       if (contenders.length === 1) {
         seats[contenders[0]].chips += pot;
         const aliveAfter = seats.filter((s) => s.chips > 0).length;
@@ -315,7 +464,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
           turnSeat: null,
           winnerSeats: [contenders[0]],
           winnerSeat: aliveAfter <= 1 ? contenders[0] : null,
-          lastEventText: `${contenders[0] === 0 ? '¡Ganas' : `Bot ${contenders[0]} gana`} el bote (${pot}).`,
+          lastEventText: `${contenders[0] === 0 ? '¡Ganas' : `Bot ${contenders[0]} gana`} el bote (${pot} Xoin).`,
         };
       }
 
@@ -380,7 +529,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
           s.acted = false;
         });
         currentBet = 0;
-        minRaise = 20;
+        minRaise = prev.bb;
         const canAct = seats.filter((s) => !s.folded && !s.allIn && !s.busted).length;
         if (canAct <= 1) return settleShowdown();
         const nextTurn = nextActiveSeatIdx(
@@ -398,7 +547,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
           currentBet,
           minRaise,
           turnSeat: nextTurn,
-          lastEventText: `${phase.toUpperCase()} · Bote: ${pot}`,
+          lastEventText: `${phase.toUpperCase()} · Bote: ${pot} Xoin`,
         };
       }
 
@@ -421,7 +570,8 @@ export const PokerGame: React.FC<PokerGameProps> = ({
 
   // Bot decision
   useEffect(() => {
-    if (mode !== 'ai' || local.turnSeat === null || local.turnSeat === 0) return;
+    if (mode !== 'ai' || aiStage !== 'playing' || local.turnSeat === null || local.turnSeat === 0)
+      return;
     if (local.phase === 'showdown' || local.phase === 'finished') return;
     const seat = local.turnSeat;
     const timer = window.setTimeout(() => {
@@ -433,13 +583,17 @@ export const PokerGame: React.FC<PokerGameProps> = ({
       if (toCall > st.chips * 0.45 && !pairOrBetter && highCard < 12) {
         actLocal(seat, 'fold');
       } else if (toCall === 0 && (pairOrBetter || Math.random() < 0.2)) {
-        actLocal(seat, 'raise', local.currentBet + 40);
+        actLocal(seat, 'raise', local.currentBet + local.bb * 2);
       } else {
         actLocal(seat, 'check_call');
       }
     }, 650);
     return () => window.clearTimeout(timer);
-  }, [local, mode]);
+  }, [local, mode, aiStage]);
+
+  // ============================================================
+  // ONLINE MODE
+  // ============================================================
 
   if (mode === 'online') {
     if (
@@ -448,25 +602,104 @@ export const PokerGame: React.FC<PokerGameProps> = ({
       onlineState.phase === 'waiting' ||
       online.room.playerCount < online.room.minPlayers
     ) {
+      const currentBuyIn = onlineState?.buyIn ?? 100;
+      const blinds = getBlinds(currentBuyIn);
+      const firstOccupied = online.room?.connectedSeats?.findIndex(Boolean) ?? -1;
+      const isLobbyHost = Boolean(
+        online.room && (online.room.canStart || online.room.mySeat === (firstOccupied >= 0 ? firstOccupied : 0))
+      );
+      const canAffordOnline = chips >= currentBuyIn;
+
+      const pokerLobbyExtra =
+        online.room && onlineState ? (
+          <div className="space-y-2.5 pt-1 border-t border-neutral-200 dark:border-neutral-800">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-neutral-500 dark:text-neutral-400">
+                Tu cartera:{' '}
+                <strong className="font-mono-tabular text-neutral-950 dark:text-white">
+                  {chips.toLocaleString('es-ES')} Xoin
+                </strong>
+              </span>
+              {chips < 10 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.win();
+                    onChipsChange(storageService.addXoin(50, 'Rescate Póker'));
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-bold"
+                >
+                  +50 Xoin
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                <span>Entrada de la mesa (ciegas {blinds.sb}/{blinds.bb})</span>
+                {!isLobbyHost && <span>Solo anfitrión</span>}
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {POKER_BUYINS.map((val) => {
+                  const active = currentBuyIn === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      disabled={!isLobbyHost}
+                      onClick={() => {
+                        soundService.tap();
+                        online.sendAction({ type: 'poker:set_buyin', buyIn: val });
+                      }}
+                      className={`min-h-[36px] rounded-xl font-mono-tabular text-xs font-bold border transition-colors ${
+                        active
+                          ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
+                          : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200'
+                      } disabled:opacity-65`}
+                    >
+                      {val} Xoin
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {!canAffordOnline && (
+              <div className="rounded-xl border border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                Necesitas {currentBuyIn} Xoin en tu cartera para entrar a esta mesa.
+              </div>
+            )}
+          </div>
+        ) : null;
+
       return (
         <OnlineRoomLobby
           gameId="poker"
           gameName="Póker Texas Hold'em"
-          subtitle="Sala temporal para 2–6 jugadores · 1.000 fichas iniciales por jugador"
+          subtitle="Sala temporal para 2–6 jugadores · Entrada compartida en Xoin"
           connState={online.connState}
           room={online.room}
-          errorMsg={online.errorMsg}
+          errorMsg={online.errorMsg || online.actionError}
           onCreateRoom={online.createRoom}
           onJoinRoom={online.joinRoom}
           onLeaveRoom={online.leaveRoom}
-          onStartRoom={online.startRoom}
+          onStartRoom={() => {
+            if (!canAffordOnline) {
+              soundService.error();
+              storageService.spendXoin(currentBuyIn, 'Entrada mesa Póker Online');
+              return;
+            }
+            online.startRoom();
+          }}
+          lobbyExtra={pokerLobbyExtra}
         />
       );
     }
 
     const mySeat = online.room.mySeat;
     const me = onlineState.players.find((p) => p.seat === mySeat);
-    const isMyTurn = onlineState.turnSeat === mySeat && !['showdown', 'finished'].includes(onlineState.phase);
+    const isMyTurn =
+      onlineState.turnSeat === mySeat && !['showdown', 'finished'].includes(onlineState.phase);
     const toCall = me ? Math.max(0, onlineState.currentBet - me.betThisStreet) : 0;
 
     return (
@@ -477,17 +710,20 @@ export const PokerGame: React.FC<PokerGameProps> = ({
           room={online.room}
           onLeaveRoom={online.leaveRoom}
         />
+
         {onlineState.phase === 'finished' && (
-          <div className="flex justify-center">
+          <div className="flex flex-wrap justify-center gap-2">
             <button
               type="button"
-              disabled={onlineState.myRematchVoted}
+              disabled={onlineState.myRematchVoted || chips < onlineState.buyIn}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
               className="min-h-[42px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
-                : `Revancha (${onlineState.rematchVotes}/${onlineState.players.length})`}
+                : chips < onlineState.buyIn
+                ? `Faltan Xoin (${onlineState.buyIn})`
+                : `Revancha (${onlineState.buyIn} Xoin)`}
             </button>
           </div>
         )}
@@ -500,17 +736,19 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                 onlineState.turnSeat === p.seat
                   ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
                   : onlineState.winnerSeats.includes(p.seat)
-                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
-                    : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                  ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
               } ${p.folded || p.busted ? 'opacity-55' : ''}`}
             >
               <div className="font-bold">
                 J{p.seat + 1} {onlineState.dealerSeat === p.seat ? 'Ⓓ' : ''}
               </div>
-              <div className="text-[11px] font-semibold text-neutral-700 dark:text-neutral-300">
-                {p.chips}💰
+              <div className="font-mono-tabular text-[11px] font-semibold text-neutral-700 dark:text-neutral-300">
+                {p.chips} Xoin
               </div>
-              <div className="text-[10px] text-neutral-500 truncate">{p.lastAction ?? (p.busted ? 'Eliminado' : '—')}</div>
+              <div className="text-[10px] text-neutral-500 truncate">
+                {p.lastAction ?? (p.busted ? 'Eliminado' : '—')}
+              </div>
               {p.revealedCards && (
                 <div className="flex justify-center gap-0.5 mt-1">
                   {p.revealedCards.map((c) => (
@@ -524,7 +762,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
 
         <div className="rounded-2xl border border-emerald-800/30 dark:border-emerald-500/30 bg-emerald-950/90 text-white p-4 flex flex-col items-center gap-3">
           <div className="text-xs font-semibold text-emerald-200 text-center">
-            Bote: {onlineState.pot} · {onlineState.lastEventText}
+            Bote: {onlineState.pot} Xoin · {onlineState.lastEventText}
           </div>
           <div className="flex gap-1.5 justify-center flex-wrap">
             {Array.from({ length: 5 }, (_, i) => (
@@ -543,13 +781,20 @@ export const PokerGame: React.FC<PokerGameProps> = ({
         </div>
 
         {onlineState.phase === 'showdown' && (
-          <div className="flex justify-center">
+          <div className="flex flex-wrap justify-center gap-2">
             <button
               type="button"
               onClick={() => online.sendAction({ type: 'poker:next_hand' })}
               className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
             >
               Siguiente mano
+            </button>
+            <button
+              type="button"
+              onClick={cashOutOnlineAndLeave}
+              className="min-h-[44px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white cursor-pointer"
+            >
+              Cobrar ({me?.chips ?? 0} Xoin) y salir
             </button>
           </div>
         )}
@@ -607,11 +852,114 @@ export const PokerGame: React.FC<PokerGameProps> = ({
     );
   }
 
-  // VS IA
+  // ============================================================
+  // VS IA — BUY-IN SETUP
+  // ============================================================
+
+  if (aiStage === 'setup') {
+    const blinds = getBlinds(aiBuyIn);
+    const canAfford = chips >= aiBuyIn;
+
+    return (
+      <div className="w-full max-w-lg mx-auto py-4 px-2">
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 space-y-4 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-neutral-950 dark:text-white">
+                Mesa de Póker Texas Hold&apos;em
+              </h2>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                Entra con tus Xoin contra 3 bots. Puedes retirarte y cobrar al acabar cualquier mano.
+              </p>
+            </div>
+            <span className="rounded-xl bg-neutral-100 dark:bg-neutral-900 px-3 py-1.5 font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white shrink-0">
+              {chips.toLocaleString('es-ES')} Xoin
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              Elige entrada de mesa (Buy-in)
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              {POKER_BUYINS.map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => {
+                    soundService.tap();
+                    setAiBuyIn(val);
+                  }}
+                  className={`min-h-[42px] rounded-xl font-mono-tabular text-xs font-bold border transition-colors ${
+                    aiBuyIn === val
+                      ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
+                      : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                  }`}
+                >
+                  {val} Xoin
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-neutral-100 dark:bg-neutral-900 px-3 py-2.5 flex items-center justify-between text-xs">
+            <span className="text-neutral-600 dark:text-neutral-300">
+              Ciegas iniciales: <strong className="font-mono-tabular">{blinds.sb}/{blinds.bb}</strong>
+            </span>
+            <span className="text-neutral-600 dark:text-neutral-300">
+              3 bots con <strong className="font-mono-tabular">{aiBuyIn} Xoin</strong>
+            </span>
+          </div>
+
+          {!canAfford && (
+            <div className="rounded-xl border border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 flex items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-300">
+              <span>
+                {chips < 10
+                  ? 'Te quedaste sin saldo suficiente.'
+                  : `Necesitas ${aiBuyIn} Xoin para esta mesa (juega Bingo desde 10 Xoin o juegos clásicos).`}
+              </span>
+              {chips < 10 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.win();
+                    onChipsChange(storageService.addXoin(50, 'Rescate Póker'));
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-bold shrink-0"
+                >
+                  +50 Xoin
+                </button>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={enterAiTable}
+            className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-transform active:scale-[0.98] ${
+              canAfford
+                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                : 'bg-neutral-300 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-400'
+            }`}
+          >
+            Entrar a la mesa (-{aiBuyIn} Xoin)
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================
+  // VS IA — ACTIVE TABLE
+  // ============================================================
+
   const me = local.seats[0];
   const isMyTurn = local.turnSeat === 0 && !['showdown', 'finished'].includes(local.phase);
   const toCall = Math.max(0, local.currentBet - me.betThisStreet);
-  const showRevealed = (local.phase === 'showdown' || local.phase === 'finished') && local.seats.filter((s) => !s.folded && !s.busted).length > 1;
+  const raiseStep = local.bb * 2;
+  const showRevealed =
+    (local.phase === 'showdown' || local.phase === 'finished') &&
+    local.seats.filter((s) => !s.folded && !s.busted).length > 1;
 
   return (
     <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
@@ -623,14 +971,14 @@ export const PokerGame: React.FC<PokerGameProps> = ({
               local.turnSeat === s
                 ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
                 : local.winnerSeats.includes(s)
-                  ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
+                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
             } ${p.folded || p.busted ? 'opacity-55' : ''}`}
           >
             <div className="font-bold">
               {s === 0 ? 'Tú' : `Bot ${s}`} {local.dealerSeat === s ? 'Ⓓ' : ''}
             </div>
-            <div className="text-[11px] font-semibold">{p.chips}💰</div>
+            <div className="font-mono-tabular text-[11px] font-semibold">{p.chips} Xoin</div>
             <div className="text-[10px] text-neutral-500 truncate">{p.lastAction ?? '—'}</div>
             {showRevealed && s !== 0 && !p.folded && !p.busted && (
               <div className="flex justify-center gap-0.5 mt-1">
@@ -645,7 +993,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
 
       <div className="rounded-2xl border border-emerald-800/30 bg-emerald-950/90 text-white p-4 flex flex-col items-center gap-3">
         <div className="text-xs font-semibold text-emerald-200 text-center">
-          Bote: {local.pot} · {local.lastEventText}
+          Bote: {local.pot} Xoin · {local.lastEventText}
         </div>
         <div className="flex gap-1.5 justify-center flex-wrap">
           {Array.from({ length: 5 }, (_, i) => (
@@ -660,7 +1008,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
       </div>
 
       {local.phase === 'showdown' && (
-        <div className="flex justify-center">
+        <div className="flex flex-wrap justify-center gap-2">
           <button
             type="button"
             onClick={() => setLocal((prev) => dealNewLocalHand(prev))}
@@ -668,13 +1016,24 @@ export const PokerGame: React.FC<PokerGameProps> = ({
           >
             Siguiente mano
           </button>
+          <button
+            type="button"
+            onClick={cashOutAiAndExit}
+            className="min-h-[44px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white cursor-pointer"
+          >
+            Cobrar ({me.chips} Xoin) y salir
+          </button>
         </div>
       )}
       {local.phase === 'finished' && (
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={() => setLocal(dealNewLocalHand(null))}
+            onClick={() => {
+              cashedOutLocalRef.current = false;
+              statsRecordedRef.current = false;
+              setAiStage('setup');
+            }}
             className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
           >
             Nueva mesa
@@ -709,11 +1068,11 @@ export const PokerGame: React.FC<PokerGameProps> = ({
             disabled={me.chips <= toCall}
             onClick={() => {
               soundService.tap();
-              actLocal(0, 'raise', local.currentBet + 40);
+              actLocal(0, 'raise', local.currentBet + raiseStep);
             }}
             className="min-h-[44px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
           >
-            Subir +40
+            Subir +{raiseStep}
           </button>
           <button
             type="button"

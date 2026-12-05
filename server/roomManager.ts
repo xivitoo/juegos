@@ -45,6 +45,7 @@ import type {
 
 interface SeatRecord {
   clientId: string;
+  name: string;
   ws: WebSocket | null;
   disconnectTimer: ReturnType<typeof setTimeout> | null;
 }
@@ -461,9 +462,30 @@ export class RoomManager {
     return 0;
   }
 
+  private sanitizePlayerName(
+    raw: unknown,
+    seatIdx: number,
+    existingNames: (string | null | undefined)[]
+  ): string {
+    const cleaned =
+      typeof raw === 'string'
+        ? raw.replace(/[\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 18)
+        : '';
+    const base = cleaned || `Jugador ${seatIdx + 1}`;
+    const used = new Set(
+      existingNames.filter((n): n is string => Boolean(n)).map((n) => n.toLowerCase())
+    );
+    if (!used.has(base.toLowerCase())) return base;
+    for (let suffix = 2; suffix <= 20; suffix++) {
+      const candidate = `${base.slice(0, 14)} (${suffix})`;
+      if (!used.has(candidate.toLowerCase())) return candidate;
+    }
+    return `${base.slice(0, 14)} #${seatIdx + 1}`;
+  }
+
   private getExtraCtx(room: RoomRecord): ExtraRoomCtx {
     return {
-      seats: room.seats.map((s) => (s ? { connected: Boolean(s.ws) } : null)),
+      seats: room.seats.map((s) => (s ? { connected: Boolean(s.ws), name: s.name } : null)),
       broadcast: () => this.broadcastRoom(room),
       sendError: (seatIdx, message) => {
         const ws = room.seats[seatIdx]?.ws;
@@ -625,6 +647,7 @@ export class RoomManager {
     const limits = getRoomLimits(room.gameId);
     const seatIndices: SeatIndex[] = Array.from({ length: limits.max }, (_, i) => i);
     const connectedSeats = seatIndices.map((i) => Boolean(room.seats[i]?.ws));
+    const seatNames = seatIndices.map((i) => room.seats[i]?.name ?? null);
     const playerCount = this.countConnectedAndClaimed(room);
     const hostSeat = this.getFirstOccupiedSeat(room);
 
@@ -649,6 +672,7 @@ export class RoomManager {
         maxPlayers: limits.max,
         canStart,
         connectedSeats,
+        seatNames,
         opponentConnected,
         notice: room.notice,
         snapshot: this.buildSnapshotForSeat(room, idx),
@@ -673,10 +697,10 @@ export class RoomManager {
 
     switch (msg.type) {
       case 'room:create':
-        this.createRoom(ws, msg.gameId, msg.clientId);
+        this.createRoom(ws, msg.gameId, msg.clientId, msg.playerName);
         return;
       case 'room:join':
-        this.joinRoom(ws, msg.gameId, msg.roomCode, msg.clientId);
+        this.joinRoom(ws, msg.gameId, msg.roomCode, msg.clientId, msg.playerName);
         return;
       case 'room:leave':
         this.leaveRoom(ws);
@@ -710,6 +734,9 @@ export class RoomManager {
     const seat = link.seat;
 
     switch (msg.type) {
+      case 'room:set_name':
+        this.handleSetName(room, seat, msg.playerName);
+        break;
       case 'room:start':
         this.handleRoomStart(room, seat);
         break;
@@ -802,15 +829,16 @@ export class RoomManager {
       return;
     }
 
+    const seatLabel = seatRec.name || `Jugador ${link.seat + 1}`;
     if (room.game.kind === 'parchis') {
       const pl = room.game.players[link.seat];
       if (pl) pl.connected = false;
-      room.notice = `Jugador ${link.seat + 1} (${pl ? PARCHIS_COLOR_LABELS[pl.color] : ''}) perdió la conexión. Esperando reconexión...`;
+      room.notice = `${seatLabel} (${pl ? PARCHIS_COLOR_LABELS[pl.color] : ''}) perdió la conexión. Esperando reconexión...`;
     } else if (room.game.kind === 'virus') {
       room.game.connected[link.seat] = false;
-      room.notice = `Jugador ${link.seat + 1} perdió la conexión. Esperando reconexión...`;
+      room.notice = `${seatLabel} perdió la conexión. Esperando reconexión...`;
     } else if (isExtraOnlineGameId(room.gameId)) {
-      room.notice = `Jugador ${link.seat + 1} perdió la conexión. Esperando reconexión...`;
+      room.notice = `${seatLabel} perdió la conexión. Esperando reconexión...`;
     } else {
       room.notice = 'Tu rival perdió la conexión. Esperando reconexión...';
     }
@@ -830,14 +858,19 @@ export class RoomManager {
           currentRoom.game.kind === 'parchis' ||
             currentRoom.game.kind === 'virus' ||
             isExtraOnlineGameId(currentRoom.gameId)
-            ? `Jugador ${link.seat + 1} se desconectó de la sala.`
+            ? `${seatLabel} se desconectó de la sala.`
             : 'Tu rival se desconectó de la sala.'
         );
       }
     }, DISCONNECT_GRACE_MS);
   }
 
-  private createRoom(ws: WebSocket, gameId: OnlineGameId, clientId: string): void {
+  private createRoom(
+    ws: WebSocket,
+    gameId: OnlineGameId,
+    clientId: string,
+    playerName?: string
+  ): void {
     if (!ALL_ONLINE_GAME_IDS.has(gameId)) {
       this.send(ws, { type: 'room:error', message: 'Juego no compatible online.', code: 'INVALID' });
       return;
@@ -847,8 +880,9 @@ export class RoomManager {
 
     const code = this.generateCode();
     const limits = getRoomLimits(gameId);
+    const hostName = this.sanitizePlayerName(playerName, 0, []);
     const initialSeats: (SeatRecord | null)[] = Array.from({ length: limits.max }, (_, idx) =>
-      idx === 0 ? { clientId: cleanClientId, ws, disconnectTimer: null } : null
+      idx === 0 ? { clientId: cleanClientId, name: hostName, ws, disconnectTimer: null } : null
     );
     const room: RoomRecord = {
       code,
@@ -866,7 +900,27 @@ export class RoomManager {
     this.broadcastRoom(room);
   }
 
-  private joinRoom(ws: WebSocket, gameId: OnlineGameId, rawCode: string, clientId: string): void {
+  private handleSetName(room: RoomRecord, seat: SeatIndex, rawName: string): void {
+    const rec = room.seats[seat];
+    if (!rec) return;
+    if (room.game.phase !== 'waiting' && room.game.phase !== 'waiting_players') {
+      return;
+    }
+    const otherNames = room.seats.map((s, i) => (i !== seat && s ? s.name : null));
+    const nextName = this.sanitizePlayerName(rawName, seat, otherNames);
+    if (rec.name !== nextName) {
+      rec.name = nextName;
+      this.broadcastRoom(room);
+    }
+  }
+
+  private joinRoom(
+    ws: WebSocket,
+    gameId: OnlineGameId,
+    rawCode: string,
+    clientId: string,
+    playerName?: string
+  ): void {
     const code = (rawCode || '').trim().toUpperCase();
     const room = this.rooms.get(code);
     if (!room) {
@@ -900,6 +954,14 @@ export class RoomManager {
           existing.disconnectTimer = null;
         }
         existing.ws = ws;
+        if (
+          typeof playerName === 'string' &&
+          playerName.trim() &&
+          (room.game.phase === 'waiting' || room.game.phase === 'waiting_players')
+        ) {
+          const otherNames = room.seats.map((s, i) => (i !== idx && s ? s.name : null));
+          existing.name = this.sanitizePlayerName(playerName, idx, otherNames);
+        }
         if (room.game.kind === 'parchis' && room.game.players[idx]) {
           room.game.players[idx].connected = true;
         } else if (room.game.kind === 'virus') {
@@ -946,8 +1008,10 @@ export class RoomManager {
     }
 
     this.detachSocketSilently(ws);
+    const otherNames = room.seats.map((s) => s?.name ?? null);
     room.seats[emptySeat] = {
       clientId: cleanClientId || `${code}-${emptySeat}-${Date.now()}`,
+      name: this.sanitizePlayerName(playerName, emptySeat, otherNames),
       ws,
       disconnectTimer: null,
     };
@@ -1001,6 +1065,7 @@ export class RoomManager {
     }
     this.wsToRoom.delete(ws);
     const room = this.rooms.get(link.roomCode);
+    const leavingName = room?.seats[link.seat]?.name || `Jugador ${link.seat + 1}`;
     this.send(ws, { type: 'room:left' });
     if (!room) return;
     this.vacateSeat(
@@ -1009,7 +1074,7 @@ export class RoomManager {
       room.game.kind === 'parchis' ||
         room.game.kind === 'virus' ||
         isExtraOnlineGameId(room.gameId)
-        ? `Jugador ${link.seat + 1} salió de la sala.`
+        ? `${leavingName} salió de la sala.`
         : 'Tu rival salió de la sala. Comparte el código para esperar a otro jugador.'
     );
   }
@@ -1212,7 +1277,7 @@ export class RoomManager {
     if (g.seats[0].betReady && g.seats[1].betReady) {
       this.dealBlackjackRound(room);
     } else {
-      g.statusText = `Jugador ${seat + 1} listo (${bet} fichas). Esperando al compañero...`;
+      g.statusText = `Jugador ${seat + 1} listo (${bet} Xoin). Esperando al compañero...`;
     }
     this.broadcastRoom(room);
   }

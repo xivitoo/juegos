@@ -162,6 +162,33 @@ export interface SuiteStats {
   checkers: TicTacToeStats;
   chess: TicTacToeStats;
   bingo: ScoreGameStats;
+  cluedo: SimpleGameStats;
+  billiards: TicTacToeStats;
+}
+
+export const HINT_COST_XOIN = 10;
+export const DAILY_XOIN_REWARD = 50;
+export const STREAK_10_XOIN_REWARD = 1000;
+
+export interface DailyLoyaltyState {
+  lastClaimDate: string | null;
+  streak: number;
+  totalClaimed: number;
+}
+
+export interface DailyClaimResult {
+  streak: number;
+  dayInCycle: number;
+  reward: number;
+  isMilestone10: boolean;
+  totalXoin: number;
+}
+
+export interface XoinEventDetail {
+  delta: number;
+  reason?: string;
+  insufficient?: boolean;
+  required?: number;
 }
 
 const KEYS = {
@@ -170,9 +197,23 @@ const KEYS = {
   PRESERVE_ENIE: 'xiviot_preserve_enie',
   ACTIVE_GAME: 'xiviot_active_game',
   CHIPS: 'xiviot_chips',
+  PLAYER_NAME: 'xiviot_player_name',
+  LOYALTY: 'xiviot_loyalty_v1',
   STATS: 'xiviot_stats_v1',
   STATE_PREFIX: 'xiviot_state_',
 } as const;
+
+function getLocalDateKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getYesterdayDateKey(date: Date = new Date()): string {
+  const prev = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+  return getLocalDateKey(prev);
+}
 
 function defaultWordleStats(): Record<number, WordleLengthStats> {
   const rec: Record<number, WordleLengthStats> = {};
@@ -240,6 +281,8 @@ export function getDefaultStats(): SuiteStats {
     checkers: { won: 0, drawn: 0, lost: 0 },
     chess: { won: 0, drawn: 0, lost: 0 },
     bingo: { played: 0, won: 0, bestScore: 0 },
+    cluedo: { played: 0, won: 0 },
+    billiards: { won: 0, drawn: 0, lost: 0 },
   };
 }
 
@@ -338,6 +381,8 @@ class StorageService {
         'checkers',
         'chess',
         'bingo',
+        'cluedo',
+        'billiards',
       ];
       if (valid.includes(hash)) return hash;
       const saved = localStorage.getItem(KEYS.ACTIVE_GAME) as GameId;
@@ -357,6 +402,27 @@ class StorageService {
     } catch {
       // Ignore
     }
+  }
+
+  public getPlayerName(): string {
+    try {
+      const raw = localStorage.getItem(KEYS.PLAYER_NAME);
+      if (raw) return raw.trim().slice(0, 18);
+    } catch {
+      // Ignore
+    }
+    return '';
+  }
+
+  public setPlayerName(name: string): string {
+    const clean = name.replace(/[\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 18);
+    try {
+      if (clean) localStorage.setItem(KEYS.PLAYER_NAME, clean);
+      else localStorage.removeItem(KEYS.PLAYER_NAME);
+    } catch {
+      // Ignore
+    }
+    return clean;
   }
 
   public getChips(): number {
@@ -381,6 +447,93 @@ class StorageService {
       // Ignore
     }
     return clean;
+  }
+
+  private dispatchXoinEvent(detail: XoinEventDetail): void {
+    try {
+      window.dispatchEvent(new CustomEvent('xiviot-xoin-event', { detail }));
+    } catch {
+      // Ignore
+    }
+  }
+
+  public addXoin(amount: number, reason?: string): number {
+    const clean = Math.floor(amount);
+    if (clean <= 0) return this.getChips();
+    const next = this.setChips(this.getChips() + clean);
+    this.dispatchXoinEvent({ delta: clean, reason });
+    return next;
+  }
+
+  public spendXoin(amount: number, reason?: string): boolean {
+    const cost = Math.floor(amount);
+    if (cost <= 0) return true;
+    const current = this.getChips();
+    if (current < cost) {
+      this.dispatchXoinEvent({ delta: 0, insufficient: true, required: cost, reason });
+      return false;
+    }
+    this.setChips(current - cost);
+    this.dispatchXoinEvent({ delta: -cost, reason });
+    return true;
+  }
+
+  public getLoyaltyState(): DailyLoyaltyState {
+    try {
+      const raw = localStorage.getItem(KEYS.LOYALTY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<DailyLoyaltyState>;
+        return {
+          lastClaimDate: typeof parsed.lastClaimDate === 'string' ? parsed.lastClaimDate : null,
+          streak: typeof parsed.streak === 'number' && parsed.streak >= 0 ? Math.floor(parsed.streak) : 0,
+          totalClaimed:
+            typeof parsed.totalClaimed === 'number' && parsed.totalClaimed >= 0
+              ? Math.floor(parsed.totalClaimed)
+              : 0,
+        };
+      }
+    } catch {
+      // Ignore
+    }
+    return { lastClaimDate: null, streak: 0, totalClaimed: 0 };
+  }
+
+  public claimDailyXoinBonus(now: Date = new Date()): DailyClaimResult | null {
+    const current = this.getLoyaltyState();
+    const today = getLocalDateKey(now);
+    if (current.lastClaimDate === today) {
+      return null;
+    }
+    const yesterday = getYesterdayDateKey(now);
+    const nextStreak = current.lastClaimDate === yesterday ? current.streak + 1 : 1;
+    const isMilestone10 = nextStreak > 0 && nextStreak % 10 === 0;
+    const reward = isMilestone10 ? STREAK_10_XOIN_REWARD : DAILY_XOIN_REWARD;
+    const nextLoyalty: DailyLoyaltyState = {
+      lastClaimDate: today,
+      streak: nextStreak,
+      totalClaimed: current.totalClaimed + reward,
+    };
+
+    try {
+      localStorage.setItem(KEYS.LOYALTY, JSON.stringify(nextLoyalty));
+      window.dispatchEvent(new CustomEvent('xiviot-loyalty-updated', { detail: nextLoyalty }));
+    } catch {
+      // Ignore
+    }
+
+    const totalXoin = this.setChips(this.getChips() + reward);
+    this.dispatchXoinEvent({
+      delta: reward,
+      reason: isMilestone10 ? '¡10 días seguidos!' : 'Regalo diario',
+    });
+
+    return {
+      streak: nextStreak,
+      dayInCycle: ((nextStreak - 1) % 10) + 1,
+      reward,
+      isMilestone10,
+      totalXoin,
+    };
   }
 
   public getStats(): SuiteStats {
@@ -426,6 +579,8 @@ class StorageService {
         checkers: { ...defaults.checkers, ...(parsed.checkers || {}) },
         chess: { ...defaults.chess, ...(parsed.chess || {}) },
         bingo: { ...defaults.bingo, ...(parsed.bingo || {}) },
+        cluedo: { ...defaults.cluedo, ...(parsed.cluedo || {}) },
+        billiards: { ...defaults.billiards, ...(parsed.billiards || {}) },
       };
     } catch {
       return defaults;

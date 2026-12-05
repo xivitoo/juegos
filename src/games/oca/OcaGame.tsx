@@ -161,6 +161,9 @@ export const OcaGame: React.FC<OcaGameProps> = ({
       statsRecordedRef.current = true;
       const isAI = mode === 'ai-2p' || mode === 'ai-4p';
       const userWon = isAI ? winPlayer.id === 0 : true;
+      if (isAI && userWon) {
+        storageService.addXoin(20, 'Victoria en La Oca');
+      }
       const next = storageService.updateStats((prev) => ({
         ...prev,
         oca: {

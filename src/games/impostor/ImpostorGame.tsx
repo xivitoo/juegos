@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { IMPOSTOR_WORDS } from '../../../server/partyGamesLogic';
 import type { ImpostorPublicState } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
@@ -75,6 +75,8 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
   const [guessInput, setGuessInput] = useState('');
   const [hideMyCard, setHideMyCard] = useState(false);
 
+  const onlineRecordedKeyRef = useRef('');
+
   const onlineState: ImpostorPublicState | null =
     mode === 'online' && online.room?.snapshot.gameId === 'impostor'
       ? online.room.snapshot.state
@@ -95,7 +97,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
     }
   }, [local.category, local.playerCount, mode, onMetaChange, onlineState]);
 
-  const recordStats = (won: boolean) => {
+  const recordStats = (won: boolean, awardXoin = false) => {
     const next = storageService.updateStats((prev) => ({
       ...prev,
       impostor: {
@@ -104,7 +106,29 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (awardXoin && won) {
+      storageService.addXoin(25, 'Victoria en El Impostor');
+    }
   };
+
+  useEffect(() => {
+    if (mode !== 'online' || !onlineState || !online.room) {
+      onlineRecordedKeyRef.current = '';
+      return;
+    }
+    if (onlineState.phase === 'finished') {
+      const key = `${online.room.roomCode}-${onlineState.round}-${onlineState.secretWord}-${onlineState.winnerSide}`;
+      if (onlineRecordedKeyRef.current !== key) {
+        onlineRecordedKeyRef.current = key;
+        const won =
+          (onlineState.winnerSide === 'impostor' && onlineState.myRole === 'impostor') ||
+          (onlineState.winnerSide === 'citizens' && onlineState.myRole !== 'impostor');
+        recordStats(won, true);
+      }
+    } else {
+      onlineRecordedKeyRef.current = '';
+    }
+  }, [mode, onlineState, online.room]);
 
   if (mode === 'online') {
     if (
@@ -333,6 +357,12 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                   ? '¡Victoria de los Ciudadanos!'
                   : '¡Victoria del Impostor!'}{' '}
                 ({onlineState.secretWord})
+                {((onlineState.winnerSide === 'impostor' && isImp) ||
+                  (onlineState.winnerSide === 'citizens' && !isImp)) && (
+                  <span className="ml-2 text-emerald-600 dark:text-emerald-400 font-mono-tabular">
+                    +25 Xoin
+                  </span>
+                )}
               </div>
               <button
                 type="button"

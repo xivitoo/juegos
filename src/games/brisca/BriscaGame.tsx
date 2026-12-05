@@ -287,9 +287,15 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
     const key = `${online.room?.roomCode}-${onlineState.phase}-${onlineState.myPoints}-${onlineState.opponentPoints}`;
     if (onlineState.phase === 'finished' && onlineRecordedPhaseRef.current !== key) {
       onlineRecordedPhaseRef.current = key;
-      if (onlineState.winner === 'me') soundService.win();
-      else if (onlineState.winner === 'opponent') soundService.error();
-      else soundService.step();
+      if (onlineState.winner === 'me') {
+        soundService.win();
+        storageService.addXoin(20, 'Victoria Brisca Online');
+      } else if (onlineState.winner === 'opponent') {
+        soundService.error();
+      } else {
+        soundService.step();
+        storageService.addXoin(5, 'Empate Brisca Online');
+      }
 
       const updated = storageService.updateStats((prev) => ({
         ...prev,
@@ -495,12 +501,14 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
             setTurn('finished');
             if (newPScore > newAScore) {
               soundService.win();
+              storageService.addXoin(20, 'Victoria en Brisca');
               setStatusMsg(`¡Victoria! ${newPScore} a ${newAScore}`);
             } else if (newPScore < newAScore) {
               soundService.error();
               setStatusMsg(`Derrota · ${newPScore} a ${newAScore}`);
             } else {
               soundService.step();
+              storageService.addXoin(5, 'Empate en Brisca');
               setStatusMsg('Empate a 60 puntos');
             }
 

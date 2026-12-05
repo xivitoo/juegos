@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom';
 import { DictionaryData, dictionaryService } from '../../services/dictionaryService';
 import { soundService } from '../../services/soundService';
-import { storageService, SuiteStats } from '../../services/storageService';
+import { HINT_COST_XOIN, storageService, SuiteStats } from '../../services/storageService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
 import { IconLightbulb, IconRefresh } from '../../components/Icons';
@@ -178,8 +178,10 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
       if (onlineRecordedMatchRef.current !== key) {
         onlineRecordedMatchRef.current = key;
         const iWon = onlineState.winnerSeat === online.room.mySeat;
-        if (iWon) soundService.win();
-        else soundService.error();
+        if (iWon) {
+          soundService.win();
+          storageService.addXoin(20, 'Victoria Palabras Online');
+        } else soundService.error();
 
         const myWords = onlineState.chain.filter((c) => c.bySeat === online.room?.mySeat).length;
         const updated = storageService.updateStats((prev) => ({
@@ -255,6 +257,9 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
           window.clearInterval(id);
           setGameOver('timeout');
           soundService.error();
+          if (playerCount >= 10) {
+            storageService.addXoin(15, 'Supervivencia Palabras');
+          }
           recordScore(playerCount);
           return 0;
         }
@@ -340,6 +345,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
       setChain((prev) => [...prev, playerEntry]);
       setGameOver('ai_stuck');
       soundService.win();
+      storageService.addXoin(20, 'Victoria en Palabras IA');
       recordScore(playerCount + 1);
       return;
     }
@@ -360,6 +366,11 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
     if (avail.length === 0) {
       setGameOver('no_words');
       recordScore(playerCount);
+      return;
+    }
+    if (!storageService.spendXoin(HINT_COST_XOIN, 'Pista Palabras')) {
+      soundService.error();
+      focusInput();
       return;
     }
     soundService.tap();
@@ -708,10 +719,12 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
                 type="button"
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={showHint}
-                aria-label="Mostrar pista"
-                className="min-h-[48px] w-12 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#111111] text-neutral-800 dark:text-neutral-200 flex items-center justify-center shrink-0 hover:bg-neutral-100 dark:hover:bg-neutral-800 active:scale-[0.97]"
+                aria-label={`Mostrar pista (${HINT_COST_XOIN} Xoin)`}
+                title={`Pista (${HINT_COST_XOIN} Xoin)`}
+                className="min-h-[48px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#111111] text-neutral-800 dark:text-neutral-200 flex items-center justify-center gap-1 shrink-0 hover:bg-neutral-100 dark:hover:bg-neutral-800 active:scale-[0.97]"
               >
                 <IconLightbulb className="w-4 h-4" />
+                <span className="font-mono-tabular text-[11px] font-bold">{HINT_COST_XOIN}</span>
               </button>
               <button
                 type="submit"

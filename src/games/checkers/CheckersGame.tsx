@@ -125,6 +125,8 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
         },
       }));
       onStatsChange(updated);
+      if (won) storageService.addXoin(20, 'Victoria en Damas');
+      else if (draw) storageService.addXoin(5, 'Empate en Damas');
     } else if (onlineState.phase === 'playing') {
       onlineRecordedKeyRef.current = '';
     }
@@ -149,6 +151,8 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
         },
       }));
       onStatsChange(updated);
+      if (local.winner === 'w') storageService.addXoin(20, 'Victoria en Damas');
+      else if (local.winner === 'draw') storageService.addXoin(5, 'Empate en Damas');
     }
   }, [mode, local.winner, onStatsChange]);
 

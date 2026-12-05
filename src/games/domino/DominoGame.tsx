@@ -200,6 +200,9 @@ export const DominoGame: React.FC<DominoGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (won) {
+      storageService.addXoin(20, 'Victoria en Dominó');
+    }
   };
 
   useEffect(() => {

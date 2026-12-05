@@ -423,8 +423,10 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
       if (recordedOnlineRef.current === key) return;
       recordedOnlineRef.current = key;
       const won = onlineState.winnerSeat === online.room.mySeat;
-      if (won) soundService.win();
-      else soundService.error();
+      if (won) {
+        soundService.win();
+        storageService.addXoin(25, 'Victoria Parchís Online');
+      } else soundService.error();
       onStatsChange(
         storageService.updateStats((st) => ({
           ...st,
@@ -569,8 +571,10 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
           setSoloBonusSteps(0);
           setSoloEventText(`¡${colorName} ha metido las 4 fichas y gana!`);
           const won = seat === 0;
-          if (won) soundService.win();
-          else soundService.error();
+          if (won) {
+            soundService.win();
+            storageService.addXoin(25, 'Victoria en Parchís');
+          } else soundService.error();
           onStatsChange(
             storageService.updateStats((st) => ({
               ...st,

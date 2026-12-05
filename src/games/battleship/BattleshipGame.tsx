@@ -261,8 +261,10 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
     recordedOnlineRef.current = key;
 
     const won = onlineState.winnerSeat === online.room.mySeat;
-    if (won) soundService.win();
-    else soundService.error();
+    if (won) {
+      soundService.win();
+      storageService.addXoin(25, 'Victoria Flota Online');
+    } else soundService.error();
     onStatsChange(
       storageService.updateStats((st) => ({
         ...st,
@@ -500,6 +502,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
 
     if (nextAiShips.every((s) => s.sunk)) {
       soundService.win();
+      storageService.addXoin(25, 'Victoria Hunde la Flota');
       setSoloWinner('player');
       setSoloPhase('finished');
       setSoloStatus('¡Victoria! Hundiste toda la flota rival');

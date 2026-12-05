@@ -124,6 +124,9 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (won) {
+      storageService.addXoin(20, 'Victoria en El Mentiroso');
+    }
   };
 
   useEffect(() => {

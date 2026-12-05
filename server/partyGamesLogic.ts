@@ -13,7 +13,7 @@ import type {
 } from './types.ts';
 
 export interface ExtraRoomCtx {
-  seats: ({ connected: boolean } | null)[];
+  seats: ({ connected: boolean; name?: string } | null)[];
   broadcast: () => void;
   sendError: (seat: number, message: string) => void;
   setNotice: (text: string | null) => void;
@@ -602,6 +602,8 @@ const PUEBLO_ROLE_LABELS: Record<PuebloRole, string> = {
   witch: 'Bruja',
   hunter: 'Cazador',
   mayor: 'Alcalde',
+  jester: 'Bufón',
+  cupid: 'Cupido',
   villager: 'Aldeano',
 };
 
@@ -613,6 +615,9 @@ export function getDefaultPuebloConfig(playerCount = 5): PuebloConfig {
     witchCount: 0,
     hunterCount: 0,
     mayorCount: 0,
+    jesterCount: 0,
+    cupidCount: 0,
+    cupidCanSelfLink: true,
     seerMode: 'exact_role',
     doctorCanSelfHeal: true,
     doctorRepeatTarget: true,
@@ -630,22 +635,40 @@ export function normalizePuebloConfig(
   raw: Partial<PuebloConfig> | undefined,
   playerCount: number
 ): PuebloConfig {
-  const cap = Math.max(4, Math.min(10, Math.round(playerCount || 5)));
-  const maxWolves = Math.max(1, Math.min(3, Math.floor((cap - 1) / 2)));
+  const cap = Math.max(4, Math.min(12, Math.round(playerCount || 5)));
+  const maxWolves = Math.max(1, Math.min(4, Math.floor((cap - 1) / 2)));
   const wolfCount = Math.max(1, Math.min(maxWolves, Math.round(raw?.wolfCount ?? (cap >= 6 ? 2 : 1))));
   let seerCount = raw?.seerCount === 0 ? 0 : 1;
   let doctorCount = raw?.doctorCount === 0 ? 0 : 1;
   let witchCount = raw?.witchCount ? 1 : 0;
   let hunterCount = raw?.hunterCount ? 1 : 0;
   let mayorCount = raw?.mayorCount ? 1 : 0;
+  let jesterCount = raw?.jesterCount ? 1 : 0;
+  let cupidCount = raw?.cupidCount ? 1 : 0;
 
-  let used = wolfCount + seerCount + doctorCount + witchCount + hunterCount + mayorCount;
+  let used =
+    wolfCount +
+    seerCount +
+    doctorCount +
+    witchCount +
+    hunterCount +
+    mayorCount +
+    jesterCount +
+    cupidCount;
   if (used > cap && mayorCount > 0) {
     mayorCount = 0;
     used--;
   }
   if (used > cap && hunterCount > 0) {
     hunterCount = 0;
+    used--;
+  }
+  if (used > cap && jesterCount > 0) {
+    jesterCount = 0;
+    used--;
+  }
+  if (used > cap && cupidCount > 0) {
+    cupidCount = 0;
     used--;
   }
   if (used > cap && witchCount > 0) {
@@ -668,6 +691,9 @@ export function normalizePuebloConfig(
     witchCount,
     hunterCount,
     mayorCount,
+    jesterCount,
+    cupidCount,
+    cupidCanSelfLink: raw?.cupidCanSelfLink !== false,
     seerMode: raw?.seerMode === 'team_only' ? 'team_only' : 'exact_role',
     doctorCanSelfHeal: raw?.doctorCanSelfHeal !== false,
     doctorRepeatTarget: raw?.doctorRepeatTarget !== false,
@@ -686,8 +712,11 @@ export interface PuebloInternal {
   phase: 'waiting' | 'night' | 'day' | 'hunter_revenge' | 'finished';
   dayNumber: number;
   activeSeats: number[];
+  seatNames: string[];
   roles: PuebloRole[];
   alive: boolean[];
+  lovers: [number, number] | null;
+  nightCupidDone: boolean;
   config: PuebloConfig;
   hasCustomConfig: boolean;
   nightWolfVotes: Record<number, number>;
@@ -707,7 +736,7 @@ export interface PuebloInternal {
   chat: PuebloChatDTO[];
   timeLeft: number;
   lastDawnText: string;
-  winnerSide: 'town' | 'wolves' | null;
+  winnerSide: 'town' | 'wolves' | 'jester' | 'lovers' | null;
   rematchVotes: boolean[];
 }
 
@@ -717,8 +746,11 @@ export function createInitialPueblo(): PuebloInternal {
     phase: 'waiting',
     dayNumber: 1,
     activeSeats: [],
+    seatNames: [],
     roles: [],
     alive: [],
+    lovers: null,
+    nightCupidDone: false,
     config: getDefaultPuebloConfig(5),
     hasCustomConfig: false,
     nightWolfVotes: {},
@@ -743,29 +775,75 @@ export function createInitialPueblo(): PuebloInternal {
   };
 }
 
-function formatPuebloVictim(g: PuebloInternal, seat: number): string {
-  if (g.config.revealRoleOnDeath) {
-    return `Jugador ${seat + 1} (${PUEBLO_ROLE_LABELS[g.roles[seat]]})`;
-  }
-  return `Jugador ${seat + 1} (rol oculto)`;
+function getPuebloSeatName(g: PuebloInternal, seat: number, ctx?: ExtraRoomCtx): string {
+  return ctx?.seats?.[seat]?.name || g.seatNames[seat] || `Jugador ${seat + 1}`;
 }
 
-function checkPuebloWin(g: PuebloInternal): 'town' | 'wolves' | null {
-  const aliveWolves = g.activeSeats.filter((s) => g.alive[s] && g.roles[s] === 'wolf').length;
-  const aliveOthers = g.activeSeats.filter((s) => g.alive[s] && g.roles[s] !== 'wolf').length;
+function formatPuebloVictim(g: PuebloInternal, seat: number, ctx?: ExtraRoomCtx): string {
+  const name = getPuebloSeatName(g, seat, ctx);
+  if (g.config.revealRoleOnDeath) {
+    return `${name} (${PUEBLO_ROLE_LABELS[g.roles[seat]]})`;
+  }
+  return `${name} (rol oculto)`;
+}
+
+function applyPuebloKill(
+  g: PuebloInternal,
+  targetSeat: number,
+  deaths: number[],
+  heartbreakNotes: string[],
+  ctx?: ExtraRoomCtx
+): void {
+  if (!g.alive[targetSeat]) return;
+  g.alive[targetSeat] = false;
+  if (!deaths.includes(targetSeat)) deaths.push(targetSeat);
+
+  if (g.lovers && (g.lovers[0] === targetSeat || g.lovers[1] === targetSeat)) {
+    const partner = g.lovers[0] === targetSeat ? g.lovers[1] : g.lovers[0];
+    if (g.alive[partner]) {
+      g.alive[partner] = false;
+      if (!deaths.includes(partner)) deaths.push(partner);
+      heartbreakNotes.push(
+        `💔 ${formatPuebloVictim(g, partner, ctx)} murió de pena por ${getPuebloSeatName(g, targetSeat, ctx)}`
+      );
+    }
+  }
+}
+
+function checkPuebloWin(g: PuebloInternal): 'town' | 'wolves' | 'lovers' | null {
+  const aliveSeats = g.activeSeats.filter((s) => g.alive[s]);
+  if (
+    g.lovers &&
+    g.alive[g.lovers[0]] &&
+    g.alive[g.lovers[1]] &&
+    aliveSeats.length === 2
+  ) {
+    return 'lovers';
+  }
+  const aliveWolves = aliveSeats.filter((s) => g.roles[s] === 'wolf').length;
+  const aliveOthers = aliveSeats.filter((s) => g.roles[s] !== 'wolf').length;
   if (aliveWolves === 0) return 'town';
   if (aliveWolves >= aliveOthers) return 'wolves';
   return null;
 }
 
-function finishPuebloMatch(g: PuebloInternal, win: 'town' | 'wolves', prefixMsg: string): void {
+function finishPuebloMatch(
+  g: PuebloInternal,
+  win: 'town' | 'wolves' | 'jester' | 'lovers',
+  prefixMsg: string
+): void {
   g.phase = 'finished';
   g.winnerSide = win;
   g.pendingHunterSeat = null;
-  g.lastDawnText =
-    win === 'town'
-      ? `${prefixMsg} · ¡El Pueblo elimina a los Lobos y gana!`
-      : `${prefixMsg} · ¡Los Lobos dominan el pueblo!`;
+  if (win === 'jester') {
+    g.lastDawnText = `${prefixMsg} · ¡El Bufón engañó a la aldea y gana en solitario!`;
+  } else if (win === 'lovers') {
+    g.lastDawnText = `${prefixMsg} · ¡Los Enamorados sobreviven juntos y ganan la partida!`;
+  } else if (win === 'town') {
+    g.lastDawnText = `${prefixMsg} · ¡El Pueblo elimina a los Lobos y gana!`;
+  } else {
+    g.lastDawnText = `${prefixMsg} · ¡Los Lobos dominan el pueblo!`;
+  }
 }
 
 function enterNightPhase(g: PuebloInternal, ctx: ExtraRoomCtx): void {
@@ -777,6 +855,7 @@ function enterNightPhase(g: PuebloInternal, ctx: ExtraRoomCtx): void {
   g.nightWitchDone = false;
   g.nightWitchHeal = false;
   g.nightWitchPoisonTarget = null;
+  g.nightCupidDone = g.dayNumber > 1;
   g.pendingHunterSeat = null;
   g.hunterResumeTo = null;
   g.hunterReason = null;
@@ -844,15 +923,21 @@ function resolveHunterShot(
   ctx.clearLoops();
   const hunterSeat = g.pendingHunterSeat;
   const resumeTo = g.hunterResumeTo || 'day';
-  let msg = `Jugador ${(hunterSeat ?? 0) + 1} (Cazador) cayó sin disparar.`;
+  const hunterName = getPuebloSeatName(g, hunterSeat ?? 0, ctx);
+  let msg = `${hunterName} (Cazador) cayó sin disparar.`;
 
   if (
     targetSeat !== 'skip' &&
     g.activeSeats.includes(targetSeat) &&
     g.alive[targetSeat]
   ) {
-    g.alive[targetSeat] = false;
-    msg = `¡Último disparo del Cazador! ${formatPuebloVictim(g, targetSeat)} ha caído.`;
+    const shotDeaths: number[] = [];
+    const heartbreakNotes: string[] = [];
+    applyPuebloKill(g, targetSeat, shotDeaths, heartbreakNotes, ctx);
+    msg = `¡Último disparo del Cazador! ${formatPuebloVictim(g, targetSeat, ctx)} ha caído.`;
+    if (heartbreakNotes.length > 0) {
+      msg = `${msg} ${heartbreakNotes.join(' ')}`;
+    }
   }
 
   g.pendingHunterSeat = null;
@@ -906,9 +991,9 @@ function resolveNightPhase(g: PuebloInternal, ctx: ExtraRoomCtx): void {
   }
 
   const deaths: number[] = [];
+  const heartbreakNotes: string[] = [];
   if (wolfTarget !== null && !doctorSaved && !witchSaved && g.alive[wolfTarget]) {
-    g.alive[wolfTarget] = false;
-    deaths.push(wolfTarget);
+    applyPuebloKill(g, wolfTarget, deaths, heartbreakNotes, ctx);
   }
 
   if (
@@ -917,10 +1002,7 @@ function resolveNightPhase(g: PuebloInternal, ctx: ExtraRoomCtx): void {
     g.alive[g.nightWitchPoisonTarget]
   ) {
     g.witchPoisonRemaining = false;
-    g.alive[g.nightWitchPoisonTarget] = false;
-    if (!deaths.includes(g.nightWitchPoisonTarget)) {
-      deaths.push(g.nightWitchPoisonTarget);
-    }
+    applyPuebloKill(g, g.nightWitchPoisonTarget, deaths, heartbreakNotes, ctx);
   }
 
   g.lastDoctorTarget = g.nightDoctorTarget;
@@ -928,8 +1010,8 @@ function resolveNightPhase(g: PuebloInternal, ctx: ExtraRoomCtx): void {
   let dawnMsg = 'Amanece tranquilo: nadie murió esta noche.';
   if (deaths.length > 0) {
     dawnMsg = `Amanece en el pueblo: ${deaths
-      .map((s) => formatPuebloVictim(g, s))
-      .join(' y ')} ha muerto esta noche.`;
+      .map((s) => formatPuebloVictim(g, s, ctx))
+      .join(' y ')} ${deaths.length === 1 ? 'ha muerto' : 'han muerto'} esta noche.`;
   } else if (doctorSaved) {
     dawnMsg = '¡Milagro al amanecer! El Médico protegió al objetivo de los Lobos.';
   } else if (witchSaved) {
@@ -988,10 +1070,37 @@ function resolveDayVotes(g: PuebloInternal, ctx: ExtraRoomCtx): void {
   let msg = 'El pueblo no llegó a un acuerdo · Nadie fue linchado.';
   let killedHunter: number | null = null;
   if (!tie && bestKey !== 'skip' && g.alive[bestKey]) {
-    g.alive[bestKey] = false;
-    msg = `El pueblo expulsó a ${formatPuebloVictim(g, bestKey)}.`;
-    if (g.roles[bestKey] === 'hunter' && g.config.hunterRevenge) {
-      killedHunter = bestKey;
+    if (g.roles[bestKey] === 'jester') {
+      g.alive[bestKey] = false;
+      const jesterDeaths: number[] = [bestKey];
+      const hbNotes: string[] = [];
+      if (g.lovers && (g.lovers[0] === bestKey || g.lovers[1] === bestKey)) {
+        const partner = g.lovers[0] === bestKey ? g.lovers[1] : g.lovers[0];
+        if (g.alive[partner]) {
+          g.alive[partner] = false;
+          jesterDeaths.push(partner);
+          hbNotes.push(`💔 ${getPuebloSeatName(g, partner, ctx)} murió de pena.`);
+        }
+      }
+      msg = `El pueblo linchó a ${getPuebloSeatName(g, bestKey, ctx)} (Bufón).${
+        hbNotes.length ? ` ${hbNotes.join(' ')}` : ''
+      }`;
+      g.chat.push({ id: `dusk-${g.dayNumber}`, seat: null, text: msg, system: true });
+      if (g.chat.length > 40) g.chat.shift();
+      finishPuebloMatch(g, 'jester', msg);
+      return;
+    }
+
+    const dayDeaths: number[] = [];
+    const heartbreakNotes: string[] = [];
+    applyPuebloKill(g, bestKey, dayDeaths, heartbreakNotes, ctx);
+    msg = `El pueblo expulsó a ${formatPuebloVictim(g, bestKey, ctx)}.`;
+    if (heartbreakNotes.length > 0) {
+      msg = `${msg} ${heartbreakNotes.join(' ')}`;
+    }
+    if (g.config.hunterRevenge) {
+      const deadHunter = dayDeaths.find((s) => g.roles[s] === 'hunter');
+      if (deadHunter !== undefined) killedHunter = deadHunter;
     }
   }
 
@@ -1025,7 +1134,7 @@ export function startPuebloMatch(g: PuebloInternal, ctx: ExtraRoomCtx): void {
   ctx.seats.forEach((s, idx) => {
     if (s) activeSeats.push(idx);
   });
-  const totalSeats = Math.max(10, ctx.seats.length);
+  const totalSeats = Math.max(12, ctx.seats.length);
 
   const effectiveCfg = normalizePuebloConfig(
     g.hasCustomConfig
@@ -1042,15 +1151,23 @@ export function startPuebloMatch(g: PuebloInternal, ctx: ExtraRoomCtx): void {
   for (let i = 0; i < effectiveCfg.witchCount; i++) pool.push('witch');
   for (let i = 0; i < effectiveCfg.hunterCount; i++) pool.push('hunter');
   for (let i = 0; i < effectiveCfg.mayorCount; i++) pool.push('mayor');
+  for (let i = 0; i < effectiveCfg.jesterCount; i++) pool.push('jester');
+  for (let i = 0; i < effectiveCfg.cupidCount; i++) pool.push('cupid');
   while (pool.length < activeSeats.length) pool.push('villager');
   const shuffledRoles = shuffle(pool);
 
   g.activeSeats = activeSeats;
+  g.seatNames = Array.from(
+    { length: totalSeats },
+    (_, i) => ctx.seats[i]?.name || `Jugador ${i + 1}`
+  );
   g.roles = Array(totalSeats).fill('villager');
   activeSeats.forEach((s, idx) => {
     g.roles[s] = shuffledRoles[idx];
   });
   g.alive = Array.from({ length: totalSeats }, (_, i) => activeSeats.includes(i));
+  g.lovers = null;
+  g.nightCupidDone = false;
   g.dayNumber = 1;
   g.seerFindings = [];
   g.lastDoctorTarget = null;
@@ -1082,7 +1199,15 @@ export function buildPuebloSnapshot(
     else if (myRole === 'doctor') myNightSubmitted = g.nightDoctorTarget !== null;
     else if (myRole === 'seer') myNightSubmitted = Boolean(g.nightSeerDone[seat]);
     else if (myRole === 'witch') myNightSubmitted = g.nightWitchDone;
+    else if (myRole === 'cupid') myNightSubmitted = g.dayNumber > 1 || g.nightCupidDone;
   }
+
+  const isLover = Boolean(g.lovers && (g.lovers[0] === seat || g.lovers[1] === seat));
+  const myLoverSeat =
+    isLover && g.lovers ? (g.lovers[0] === seat ? g.lovers[1] : g.lovers[0]) : null;
+  const myLoverName = myLoverSeat !== null ? getPuebloSeatName(g, myLoverSeat, ctx) : null;
+  const canSeeLovers =
+    g.lovers !== null && (g.phase === 'finished' || myRole === 'cupid' || isLover);
 
   const state: PuebloPublicState = {
     phase: g.phase,
@@ -1090,6 +1215,9 @@ export function buildPuebloSnapshot(
     mySeat: seat,
     hostSeat,
     myRole,
+    myLoverSeat,
+    myLoverName,
+    loversSeats: canSeeLovers ? g.lovers : null,
     config: g.config,
     seerFindings: myRole === 'seer' ? g.seerFindings : [],
     myNightSubmitted,
@@ -1101,6 +1229,7 @@ export function buildPuebloSnapshot(
     timeLeft: g.timeLeft,
     players: g.activeSeats.map((s) => ({
       seat: s,
+      name: getPuebloSeatName(g, s, ctx),
       connected: Boolean(ctx.seats[s]?.connected),
       alive: Boolean(g.alive[s]),
       revealedRole:
@@ -1134,7 +1263,7 @@ export function handlePuebloMessage(
     const connectedCount = ctx.seats.filter(Boolean).length;
     g.config = normalizePuebloConfig(
       { ...g.config, ...msg.config },
-      Math.max(10, connectedCount)
+      Math.max(12, connectedCount)
     );
     g.hasCustomConfig = true;
     ctx.broadcast();
@@ -1183,6 +1312,8 @@ export function handlePuebloMessage(
           g.config.seerMode === 'team_only'
             ? isWolf
               ? 'Lobo'
+              : targetRole === 'jester'
+              ? 'Independiente'
               : 'Pueblo'
             : PUEBLO_ROLE_LABELS[targetRole];
         g.seerFindings.push({ seat: target, resultLabel, isWolf });
@@ -1200,6 +1331,25 @@ export function handlePuebloMessage(
       g.nightWitchHeal = wantHeal;
       g.nightWitchPoisonTarget = poisonTarget;
       g.nightWitchDone = true;
+    } else if (role === 'cupid' && g.dayNumber === 1 && !g.nightCupidDone) {
+      const pair = msg.cupidTargets;
+      if (!Array.isArray(pair) || pair.length !== 2) return false;
+      const [a, b] = pair;
+      if (
+        a === b ||
+        !g.activeSeats.includes(a) ||
+        !g.activeSeats.includes(b) ||
+        !g.alive[a] ||
+        !g.alive[b]
+      ) {
+        return false;
+      }
+      if (!g.config.cupidCanSelfLink && (a === seat || b === seat)) {
+        ctx.sendError(seat, 'En esta configuración Cupido no puede autoenlazarse.');
+        return false;
+      }
+      g.lovers = [a, b];
+      g.nightCupidDone = true;
     } else {
       return false;
     }
@@ -1212,8 +1362,12 @@ export function handlePuebloMessage(
     const seerReady = aliveSeers.every((s) => Boolean(g.nightSeerDone[s]));
     const witchReady =
       !g.activeSeats.some((s) => g.alive[s] && g.roles[s] === 'witch') || g.nightWitchDone;
+    const cupidReady =
+      g.dayNumber > 1 ||
+      !g.activeSeats.some((s) => g.alive[s] && g.roles[s] === 'cupid') ||
+      g.nightCupidDone;
 
-    if (wolvesReady && docReady && seerReady && witchReady) {
+    if (wolvesReady && docReady && seerReady && witchReady && cupidReady) {
       resolveNightPhase(g, ctx);
     }
     ctx.broadcast();
@@ -1255,7 +1409,9 @@ export function handlePuebloPlayerDrop(
   ctx: ExtraRoomCtx
 ): void {
   if (g.phase === 'finished' || g.phase === 'waiting') return;
-  g.alive[droppedSeat] = false;
+  const dropDeaths: number[] = [];
+  const hbNotes: string[] = [];
+  applyPuebloKill(g, droppedSeat, dropDeaths, hbNotes, ctx);
   if (g.phase === 'hunter_revenge' && g.pendingHunterSeat === droppedSeat) {
     resolveHunterShot(g, 'skip', ctx);
     return;
@@ -1263,6 +1419,11 @@ export function handlePuebloPlayerDrop(
   const win = checkPuebloWin(g);
   if (win) {
     ctx.clearLoops();
-    finishPuebloMatch(g, win, `Jugador ${droppedSeat + 1} abandonó la partida.`);
+    const dropName = getPuebloSeatName(g, droppedSeat, ctx);
+    finishPuebloMatch(
+      g,
+      win,
+      `${dropName} abandonó la partida.${hbNotes.length ? ` ${hbNotes.join(' ')}` : ''}`
+    );
   }
 }

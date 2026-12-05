@@ -5,6 +5,7 @@ import type {
   RoomPublicPayload,
   ServerToClientMessage,
 } from '../../server/types';
+import { storageService } from './storageService';
 
 const CLIENT_ID_KEY = 'xiviot_online_client_id';
 
@@ -52,6 +53,7 @@ export function useOnlineRoom({
   const [room, setRoom] = useState<RoomPublicPayload | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [playerName, setPlayerNameState] = useState<string>(() => storageService.getPlayerName());
 
   const wsRef = useRef<WebSocket | null>(null);
   const pendingQueueRef = useRef<ClientToServerMessage[]>([]);
@@ -60,6 +62,8 @@ export function useOnlineRoom({
   const onConsumedRef = useRef(onInitialRoomConsumed);
   const autoJoinedCodeRef = useRef<string | null>(null);
   const clientIdRef = useRef<string>(getSessionClientId());
+  const playerNameRef = useRef<string>(playerName);
+  playerNameRef.current = playerName;
 
   useEffect(() => {
     wordChainErrRef.current = onWordChainError;
@@ -167,6 +171,7 @@ export function useOnlineRoom({
       type: 'room:create',
       gameId,
       clientId: clientIdRef.current,
+      playerName: playerNameRef.current || storageService.getPlayerName(),
     });
   }, [ensureSocketAndSend, gameId]);
 
@@ -182,10 +187,21 @@ export function useOnlineRoom({
         gameId,
         roomCode: clean,
         clientId: clientIdRef.current,
+        playerName: playerNameRef.current || storageService.getPlayerName(),
       });
     },
     [ensureSocketAndSend, gameId]
   );
+
+  const updatePlayerName = useCallback((rawName: string) => {
+    const clean = storageService.setPlayerName(rawName);
+    setPlayerNameState(clean);
+    playerNameRef.current = clean;
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN && clean) {
+      ws.send(JSON.stringify({ type: 'room:set_name', playerName: clean } satisfies ClientToServerMessage));
+    }
+  }, []);
 
   const leaveRoom = useCallback(() => {
     closeSocket(true);
@@ -238,6 +254,8 @@ export function useOnlineRoom({
       room,
       errorMsg,
       actionError,
+      playerName,
+      updatePlayerName,
       clearError,
       clearActionError,
       createRoom,
@@ -251,6 +269,8 @@ export function useOnlineRoom({
       room,
       errorMsg,
       actionError,
+      playerName,
+      updatePlayerName,
       clearError,
       clearActionError,
       createRoom,

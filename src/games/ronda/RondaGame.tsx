@@ -158,7 +158,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
     }
   }, [local, mode, onMetaChange, online.room?.mySeat, onlineState]);
 
-  const recordWin = (won: boolean, score: number) => {
+  const recordWin = (won: boolean, draw: boolean, score: number) => {
     if (statsRecordedRef.current) return;
     statsRecordedRef.current = true;
     const next = storageService.updateStats((prev) => ({
@@ -170,15 +170,21 @@ export const RondaGame: React.FC<RondaGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (won) storageService.addXoin(20, 'Victoria en La Ronda');
+    else if (draw) storageService.addXoin(5, 'Empate en La Ronda');
   };
 
   useEffect(() => {
     if (mode !== 'online' && local.phase === 'finished') {
-      recordWin(local.winnerSeat === 0, local.captured[0] ?? 0);
+      recordWin(local.winnerSeat === 0, local.winnerSeat === 'draw', local.captured[0] ?? 0);
     }
     if (mode === 'online' && onlineState?.phase === 'finished' && online.room) {
       const me = onlineState.players.find((p) => p.seat === online.room!.mySeat);
-      recordWin(onlineState.winnerSeat === online.room.mySeat, me?.capturedCount ?? 0);
+      recordWin(
+        onlineState.winnerSeat === online.room.mySeat,
+        onlineState.winnerSeat === 'draw',
+        me?.capturedCount ?? 0
+      );
     }
   }, [local.phase, local.winnerSeat, local.captured, mode, onlineState, online.room]);
 

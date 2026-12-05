@@ -782,6 +782,8 @@ interface PokerSeatState {
 export interface PokerInternal {
   kind: 'poker';
   phase: 'waiting' | 'preflop' | 'flop' | 'turn' | 'river' | 'showdown' | 'finished';
+  matchId: number;
+  buyIn: number;
   handNumber: number;
   activeSeats: number[];
   seatMap: Map<number, PokerSeatState>;
@@ -798,13 +800,19 @@ export interface PokerInternal {
   rematchVotes: Set<number>;
 }
 
-const SMALL_BLIND = 10;
-const BIG_BLIND = 20;
+const POKER_ALLOWED_BUYINS = new Set([50, 100, 250, 500]);
+
+function getPokerBlinds(buyIn: number): { sb: number; bb: number } {
+  const sb = Math.max(5, Math.round(buyIn * 0.05));
+  return { sb, bb: sb * 2 };
+}
 
 export function createInitialPoker(): PokerInternal {
   return {
     kind: 'poker',
     phase: 'waiting',
+    matchId: 0,
+    buyIn: 100,
     handNumber: 0,
     activeSeats: [],
     seatMap: new Map(),
@@ -812,7 +820,7 @@ export function createInitialPoker(): PokerInternal {
     community: [],
     pot: 0,
     currentBet: 0,
-    minRaise: BIG_BLIND,
+    minRaise: 10,
     dealerSeat: 0,
     turnSeat: null,
     winnerSeats: [],
@@ -889,15 +897,16 @@ function startPokerHand(game: PokerInternal): void {
       : (nextPokerSeatMatching(game, nextDealer, (st) => !st.busted) ?? alive[0]);
   const bbSeat = nextPokerSeatMatching(game, sbSeat, (st) => !st.busted) ?? alive[0];
 
-  postPokerForcedBet(game, game.seatMap.get(sbSeat)!, SMALL_BLIND, 'SB');
-  postPokerForcedBet(game, game.seatMap.get(bbSeat)!, BIG_BLIND, 'BB');
+  const { sb, bb } = getPokerBlinds(game.buyIn);
+  postPokerForcedBet(game, game.seatMap.get(sbSeat)!, sb, 'SB');
+  postPokerForcedBet(game, game.seatMap.get(bbSeat)!, bb, 'BB');
 
   game.phase = 'preflop';
   game.currentBet = Math.max(
     game.seatMap.get(sbSeat)!.betThisStreet,
     game.seatMap.get(bbSeat)!.betThisStreet
   );
-  game.minRaise = BIG_BLIND;
+  game.minRaise = bb;
   game.turnSeat = nextPokerSeatMatching(
     game,
     bbSeat,
@@ -908,7 +917,7 @@ function startPokerHand(game: PokerInternal): void {
   if (game.turnSeat === null || countCanActPoker(game) <= 1 && everyoneMatchedPoker(game)) {
     advancePokerStreetOrShowdown(game);
   } else {
-    game.lastEventText = `Mano #${game.handNumber}. Ciegas ${SMALL_BLIND}/${BIG_BLIND}. Turno de J${game.turnSeat + 1}.`;
+    game.lastEventText = `Mano #${game.handNumber}. Ciegas ${sb}/${bb}. Turno de J${game.turnSeat + 1}.`;
   }
 }
 
@@ -1052,7 +1061,7 @@ function advancePokerStreetOrShowdown(game: PokerInternal): void {
     st.actedThisStreet = false;
   }
   game.currentBet = 0;
-  game.minRaise = BIG_BLIND;
+  game.minRaise = getPokerBlinds(game.buyIn).bb;
 
   if (countCanActPoker(game) <= 1) {
     advancePokerStreetOrShowdown(game);
@@ -1068,6 +1077,7 @@ function advancePokerStreetOrShowdown(game: PokerInternal): void {
 }
 
 export function startPokerMatch(game: PokerInternal, activeSeats: number[]): void {
+  game.matchId += 1;
   game.activeSeats = [...activeSeats];
   game.seatMap = new Map();
   game.handNumber = 0;
@@ -1076,7 +1086,7 @@ export function startPokerMatch(game: PokerInternal, activeSeats: number[]): voi
   for (const s of activeSeats) {
     game.seatMap.set(s, {
       seat: s,
-      chips: 1000,
+      chips: game.buyIn,
       cards: [],
       betThisStreet: 0,
       totalBetHand: 0,
@@ -1117,6 +1127,8 @@ export function buildPokerSnapshot(
 
   const state: PokerPublicState = {
     phase: game.phase,
+    matchId: game.matchId,
+    buyIn: game.buyIn,
     handNumber: game.handNumber,
     myCards: game.seatMap.get(seat)?.cards ?? [],
     community: game.community,
@@ -1141,6 +1153,25 @@ export function handlePokerMessage(
   msg: ClientToServerMessage,
   ctx: ExtraRoomCtx
 ): boolean {
+  if (msg.type === 'poker:set_buyin') {
+    if (game.phase !== 'waiting') return false;
+    const firstSeat = ctx.seats.findIndex(Boolean);
+    const hostSeat = game.activeSeats[0] ?? (firstSeat >= 0 ? firstSeat : 0);
+    if (seat !== hostSeat) {
+      ctx.sendError(seat, 'Solo el anfitrión puede cambiar la entrada de la mesa.');
+      return false;
+    }
+    const nextBuyIn = Math.round(Number(msg.buyIn));
+    if (!POKER_ALLOWED_BUYINS.has(nextBuyIn)) {
+      ctx.sendError(seat, 'Entrada no válida (50, 100, 250 o 500 Xoin).');
+      return false;
+    }
+    game.buyIn = nextBuyIn;
+    game.lastEventText = `Entrada de la mesa fijada en ${nextBuyIn} Xoin.`;
+    ctx.broadcast();
+    return true;
+  }
+
   if (msg.type === 'poker:next_hand') {
     if (game.phase !== 'showdown') return true;
     startPokerHand(game);

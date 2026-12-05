@@ -320,7 +320,7 @@ export function handleRouletteMessage(
         }
         const amt = Math.floor(Number(rawAmt));
         if (!Number.isFinite(amt) || amt <= 0) {
-          ctx.sendError(seat, 'Importe de ficha inválido.');
+          ctx.sendError(seat, 'Importe de Xoin inválido.');
           return false;
         }
         addedCost += amt;
@@ -328,7 +328,7 @@ export function handleRouletteMessage(
       }
 
       if (addedCost <= 0 || addedCost > st.chips) {
-        ctx.sendError(seat, 'No tienes suficientes fichas.');
+        ctx.sendError(seat, 'No tienes suficientes Xoin.');
         return false;
       }
 
@@ -338,6 +338,16 @@ export function handleRouletteMessage(
       }
       st.betHistory.push(sanitized);
       ctx.broadcast();
+      return true;
+    }
+
+    case 'roulette:sync_wallet': {
+      if (sumBets(st.bets) > 0) return false;
+      const nextChips = Math.max(0, Math.min(100_000_000, Math.floor(Number(msg.chips) || 0)));
+      if (st.chips !== nextChips) {
+        st.chips = nextChips;
+        ctx.broadcast();
+      }
       return true;
     }
 
@@ -378,7 +388,7 @@ export function handleRouletteMessage(
       const total = sumBets(st.bets);
       if (total === 0) return false;
       if (st.chips < total) {
-        ctx.sendError(seat, 'No tienes suficientes fichas para doblar.');
+        ctx.sendError(seat, 'No tienes suficientes Xoin para doblar.');
         return false;
       }
       const added: Record<string, number> = {};
@@ -397,7 +407,7 @@ export function handleRouletteMessage(
       if (sumBets(st.bets) > 0 || !st.lastRoundBets) return false;
       const cost = sumBets(st.lastRoundBets);
       if (cost <= 0 || cost > st.chips) {
-        ctx.sendError(seat, 'No tienes suficientes fichas para repetir la apuesta.');
+        ctx.sendError(seat, 'No tienes suficientes Xoin para repetir la apuesta.');
         return false;
       }
       st.chips -= cost;
@@ -408,12 +418,12 @@ export function handleRouletteMessage(
     }
 
     case 'roulette:reload': {
-      if (st.chips >= 5 || sumBets(st.bets) > 0) {
-        ctx.sendError(seat, 'Solo puedes recargar fichas gratis cuando tengas menos de 5.');
+      if (st.chips >= 10 || sumBets(st.bets) > 0) {
+        ctx.sendError(seat, 'Solo puedes solicitar rescate cuando tengas menos de 10 Xoin.');
         return false;
       }
-      st.chips += 500;
-      game.lastEventText = `J${seat + 1} recargó +500 fichas gratis.`;
+      st.chips += 50;
+      game.lastEventText = `J${seat + 1} recibió +50 Xoin de rescate.`;
       ctx.broadcast();
       return true;
     }
@@ -429,7 +439,7 @@ export function handleRouletteMessage(
         }
       }
       if (st.ready && !anyBet) {
-        game.lastEventText = 'Coloquen al menos una ficha en la mesa antes de girar.';
+        game.lastEventText = 'Coloquen al menos una apuesta de Xoin en la mesa antes de girar.';
       } else {
         const readyCount = game.activeSeats.filter((s) => game.seatMap.get(s)?.ready).length;
         game.lastEventText = `Ronda ${game.roundNumber} · ${readyCount}/${game.activeSeats.length} jugadores listos.`;
@@ -550,9 +560,14 @@ interface BingoSeatInternal {
   hasBingo: boolean;
 }
 
+const BINGO_ALLOWED_STAKES = new Set([10, 25, 50, 100]);
+
 export interface BingoInternal {
   kind: 'bingo';
   phase: 'waiting' | 'playing' | 'finished';
+  matchId: number;
+  stake: number;
+  pot: number;
   activeSeats: number[];
   drum: number[];
   drawnNumbers: number[];
@@ -564,6 +579,7 @@ export interface BingoInternal {
   bingoWinnerSeat: number | null;
   winnerSeat: number | null;
   seatMap: Map<number, BingoSeatInternal>;
+  pendingCards: Map<number, BingoCardDTO>;
   lastEventText: string;
   rematchVotes: Set<number>;
 }
@@ -572,6 +588,9 @@ export function createInitialBingo(): BingoInternal {
   return {
     kind: 'bingo',
     phase: 'waiting',
+    matchId: 0,
+    stake: 25,
+    pot: 0,
     activeSeats: [],
     drum: [],
     drawnNumbers: [],
@@ -583,7 +602,8 @@ export function createInitialBingo(): BingoInternal {
     bingoWinnerSeat: null,
     winnerSeat: null,
     seatMap: new Map(),
-    lastEventText: 'Esperando jugadores (2–10)...',
+    pendingCards: new Map(),
+    lastEventText: 'Esperando jugadores (2–10)... Puedes cambiar tu cartón antes de empezar.',
     rematchVotes: new Set(),
   };
 }
@@ -621,7 +641,9 @@ export function startBingoMatch(
   ctx: ExtraRoomCtx
 ): void {
   game.phase = 'playing';
+  game.matchId += 1;
   game.activeSeats = [...activeSeats];
+  game.pot = activeSeats.length * game.stake;
   const all90 = Array.from({ length: 90 }, (_, i) => i + 1);
   game.drum = shuffleNums(all90);
   game.drawnNumbers = [];
@@ -636,12 +658,20 @@ export function startBingoMatch(
   game.seatMap.clear();
 
   for (const s of activeSeats) {
+    const preCard = game.pendingCards.get(s);
+    const card: BingoCardDTO = preCard
+      ? {
+          grid: preCard.grid.map((row) => [...row]),
+          marked: [Array(9).fill(false), Array(9).fill(false), Array(9).fill(false)],
+        }
+      : generateBingo90Card();
     game.seatMap.set(s, {
-      card: generateBingo90Card(),
+      card,
       hasLine: false,
       hasBingo: false,
     });
   }
+  game.pendingCards.clear();
 
   drawNextBingoBall(game);
   startBingoAutoLoop(game, ctx);
@@ -662,11 +692,27 @@ export function buildBingoSnapshot(
   seat: number,
   ctx: ExtraRoomCtx
 ): RoomGameSnapshot {
-  const mySeatData = game.seatMap.get(seat);
+  const firstSeat = ctx.seats.findIndex(Boolean);
+  const hostSeat = game.activeSeats[0] ?? (firstSeat >= 0 ? firstSeat : 0);
+
+  if (game.phase === 'waiting' && !game.pendingCards.has(seat)) {
+    game.pendingCards.set(seat, generateBingo90Card());
+  }
+
+  const activeCard =
+    game.phase === 'waiting'
+      ? game.pendingCards.get(seat)
+      : game.seatMap.get(seat)?.card;
+
   const emptyCard: BingoCardDTO = {
     grid: [Array(9).fill(null), Array(9).fill(null), Array(9).fill(null)],
     marked: [Array(9).fill(false), Array(9).fill(false), Array(9).fill(false)],
   };
+
+  const lobbyCount = Math.max(1, ctx.seats.filter(Boolean).length);
+  const effectivePot = game.phase === 'waiting' ? lobbyCount * game.stake : game.pot;
+  const linePrize = Math.floor(effectivePot * 0.3);
+  const bingoPrize = effectivePot - linePrize;
 
   const players: BingoPlayerDTO[] = game.activeSeats.map((s) => {
     const st = game.seatMap.get(s);
@@ -681,12 +727,17 @@ export function buildBingoSnapshot(
 
   const state: BingoPublicState = {
     phase: game.phase,
+    matchId: game.matchId,
+    stake: game.stake,
+    pot: effectivePot,
+    linePrize,
+    bingoPrize,
     mySeat: seat,
-    hostSeat: game.activeSeats[0] ?? 0,
-    myCard: mySeatData
+    hostSeat,
+    myCard: activeCard
       ? {
-          grid: mySeatData.card.grid.map((row) => [...row]),
-          marked: mySeatData.card.marked.map((row) => [...row]),
+          grid: activeCard.grid.map((row) => [...row]),
+          marked: activeCard.marked.map((row) => [...row]),
         }
       : emptyCard,
     drawnNumbers: [...game.drawnNumbers],
@@ -711,10 +762,43 @@ export function handleBingoMessage(
   msg: ClientToServerMessage,
   ctx: ExtraRoomCtx
 ): boolean {
+  const firstSeat = ctx.seats.findIndex(Boolean);
+  const hostSeat = game.activeSeats[0] ?? (firstSeat >= 0 ? firstSeat : 0);
+
+  if (msg.type === 'bingo:reroll_card') {
+    if (game.phase !== 'waiting') {
+      ctx.sendError(seat, 'Solo puedes cambiar de cartón antes de empezar la partida.');
+      return false;
+    }
+    game.pendingCards.set(seat, generateBingo90Card());
+    game.lastEventText = `J${seat + 1} cambió de cartón antes de empezar.`;
+    ctx.broadcast();
+    return true;
+  }
+
+  if (msg.type === 'bingo:set_stake') {
+    if (game.phase !== 'waiting') {
+      ctx.sendError(seat, 'Solo puedes ajustar la apuesta antes de empezar la partida.');
+      return false;
+    }
+    if (seat !== hostSeat) {
+      ctx.sendError(seat, 'Solo el anfitrión puede cambiar la apuesta de entrada.');
+      return false;
+    }
+    const nextStake = Math.round(Number(msg.stake));
+    if (!BINGO_ALLOWED_STAKES.has(nextStake)) {
+      ctx.sendError(seat, 'Apuesta no válida (elige 10, 25, 50 o 100 Xoin).');
+      return false;
+    }
+    game.stake = nextStake;
+    game.lastEventText = `Apuesta fijada en ${nextStake} Xoin por cartón.`;
+    ctx.broadcast();
+    return true;
+  }
+
   if (game.phase !== 'playing') return false;
   const st = game.seatMap.get(seat);
   if (!st) return false;
-  const hostSeat = game.activeSeats[0] ?? 0;
 
   switch (msg.type) {
     case 'bingo:toggle_mark': {

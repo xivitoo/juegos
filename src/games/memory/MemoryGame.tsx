@@ -257,6 +257,8 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
         },
       }));
       onStatsChange(updated);
+      if (won) storageService.addXoin(20, 'Victoria en Parejas');
+      else if (onlineState.winnerSeat === 'draw') storageService.addXoin(5, 'Empate en Parejas');
     } else if (onlineState.phase === 'playing') {
       onlineRecordedKeyRef.current = '';
     }
@@ -286,6 +288,12 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
       },
     }));
     onStatsChange(updated);
+    if (mode === 'solo') {
+      storageService.addXoin(15, 'Parejas completado');
+    } else if (mode === 'ai') {
+      if (local.winner === 0) storageService.addXoin(20, 'Victoria en Parejas vs IA');
+      else if (local.winner === 'draw') storageService.addXoin(5, 'Empate en Parejas vs IA');
+    }
   }, [mode, local, onStatsChange]);
 
   const flipLocalCard = useCallback(

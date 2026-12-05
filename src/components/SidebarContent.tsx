@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { GAME_CATALOG, GameId, SidebarTab } from '../types/games';
-import { SuiteStats } from '../services/storageService';
+import { DailyLoyaltyState, SuiteStats } from '../services/storageService';
 import { buildRecordsShareText, buildWhatsAppHref, getPublicAppUrl } from '../services/shareService';
 import { GameIcon, IconCheck, IconChevronRight, IconWhatsApp } from './Icons';
 
@@ -9,6 +9,7 @@ interface SidebarContentProps {
   activeGame: GameId;
   stats: SuiteStats;
   chips: number;
+  loyalty: DailyLoyaltyState;
   wordCount: number;
   preserveEnie: boolean;
   onToggleEnie: () => void;
@@ -37,6 +38,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   activeGame,
   stats,
   chips,
+  loyalty,
   wordCount,
   preserveEnie,
   onToggleEnie,
@@ -74,9 +76,9 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
       case 'mastermind':
         return `${stats.mastermind.won}/${stats.mastermind.played} resueltos`;
       case 'blackjack':
-        return `${chips.toLocaleString('es-ES')} fichas`;
+        return `${chips.toLocaleString('es-ES')} Xoin`;
       case 'slots':
-        return `${stats.slots.spins} giros · Máx ${stats.slots.biggestWin}`;
+        return `${stats.slots.spins} giros · Máx ${stats.slots.biggestWin} Xoin`;
       case 'roulette':
         return `${stats.roulette.spins} giros · Online 2–4J`;
       case 'solitaire':
@@ -110,7 +112,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
       case 'yahtzee':
         return `Récord ${stats.yahtzee.bestScore} pts · Online 2–4J`;
       case 'pueblo':
-        return `${stats.pueblo.won}/${stats.pueblo.played} ganadas · Online 4–10J`;
+        return `${stats.pueblo.won}/${stats.pueblo.played} ganadas · Online 4–12J`;
       case 'domino':
         return `${stats.domino.won}/${stats.domino.played} ganadas · Online 2–4J`;
       case 'presidente':
@@ -139,6 +141,10 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         return `${stats.chess.won}V · ${stats.chess.drawn}E · ${stats.chess.lost}D`;
       case 'bingo':
         return `${stats.bingo.won}/${stats.bingo.played} ganadas · Online 2–10J`;
+      case 'cluedo':
+        return `${stats.cluedo.won}/${stats.cluedo.played} ganadas · Solo Online 2–6J`;
+      case 'billiards':
+        return `${stats.billiards.won}V · ${stats.billiards.lost}D · Vs IA y Online 2J`;
     }
   };
 
@@ -324,15 +330,33 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
             <IconWhatsApp className="w-4 h-4" />
             Compartir Wordle del día por WhatsApp
           </a>
-          <div>
-            <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
-              Banco de fichas compartido
-            </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-              Saldo disponible para Blackjack, Tragaperras y Ruleta:
-              <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white ml-1.5">
-                {chips.toLocaleString('es-ES')} fichas
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-neutral-950 dark:text-white">
+                Cartera única · {chips.toLocaleString('es-ES')} Xoin
+              </div>
+              <span className="font-mono-tabular text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                Racha {loyalty.streak} {loyalty.streak === 1 ? 'día' : 'días'}
               </span>
+            </div>
+            <div className="grid grid-cols-10 gap-1">
+              {Array.from({ length: 10 }, (_, i) => {
+                const cycleDay = loyalty.streak > 0 ? ((loyalty.streak - 1) % 10) + 1 : 0;
+                const filled = i < cycleDay;
+                return (
+                  <div
+                    key={i}
+                    className={`h-1.5 rounded-full ${
+                      filled
+                        ? 'bg-neutral-900 dark:bg-white'
+                        : 'bg-neutral-200 dark:bg-neutral-800'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              +50 Xoin diarios por entrar · +1.000 Xoin al completar 10 días seguidos. Pistas: 10 Xoin.
             </p>
           </div>
         </div>
@@ -343,11 +367,16 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   return (
     <div>
       <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800">
-        <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
-          Récords y estadísticas
-        </h2>
-        <span className="font-mono-tabular text-xs font-semibold text-neutral-950 dark:text-white">
-          {chips.toLocaleString('es-ES')} fichas
+        <div>
+          <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
+            Récords y cartera Xoin
+          </h2>
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+            Saldo único en todos los juegos · Racha diaria: {loyalty.streak} {loyalty.streak === 1 ? 'día' : 'días'}
+          </p>
+        </div>
+        <span className="font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white shrink-0">
+          {chips.toLocaleString('es-ES')} Xoin
         </span>
       </div>
 
@@ -623,6 +652,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
             { name: 'Damas', sub: 'Vs IA y Online 2J', val: `${stats.checkers.won}V · ${stats.checkers.drawn}E · ${stats.checkers.lost}D` },
             { name: 'Ajedrez', sub: 'Vs IA y Online 2J', val: `${stats.chess.won}V · ${stats.chess.drawn}E · ${stats.chess.lost}D` },
             { name: 'Bingo 90', sub: '1–4 cartones · Online 2–10J', val: `${stats.bingo.won} / ${stats.bingo.played}` },
+            { name: 'Cluedo', sub: 'Solo Online 2–6J', val: `${stats.cluedo.won} / ${stats.cluedo.played}` },
+            { name: 'Billar 2D', sub: 'Vs IA y Online 2J', val: `${stats.billiards.won}V · ${stats.billiards.lost}D` },
           ] as const
         ).map((row) => (
           <div key={row.name} className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">

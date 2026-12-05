@@ -134,7 +134,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
     }
   }, [local, mode, onMetaChange, online.room?.mySeat, onlineState]);
 
-  const recordWin = (won: boolean) => {
+  const recordWin = (won: boolean, allowXoin: boolean) => {
     if (statsRecordedRef.current) return;
     statsRecordedRef.current = true;
     const next = storageService.updateStats((prev) => ({
@@ -145,14 +145,17 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (won && allowXoin) {
+      storageService.addXoin(30, 'Victoria en Monopoly');
+    }
   };
 
   useEffect(() => {
     if (mode !== 'online' && local.phase === 'finished') {
-      recordWin(local.winnerSeat === 0);
+      recordWin(local.winnerSeat === 0, mode !== 'local-2p');
     }
     if (mode === 'online' && onlineState?.phase === 'finished' && online.room) {
-      recordWin(onlineState.winnerSeat === online.room.mySeat);
+      recordWin(onlineState.winnerSeat === online.room.mySeat, true);
     }
   }, [local.phase, local.winnerSeat, mode, onlineState, online.room]);
 

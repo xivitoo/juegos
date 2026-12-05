@@ -100,6 +100,12 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
     if (onlineState?.phase === 'finished' && online.room && !recordedRef.current) {
       recordedRef.current = true;
       const myScore = onlineState.players.find((p) => p.seat === online.room?.mySeat)?.score ?? 0;
+      const iWon = onlineState.winnerSeat === online.room?.mySeat;
+      if (iWon) {
+        storageService.addXoin(25, 'Victoria Pinturillo Online');
+      } else if (myScore > 0) {
+        storageService.addXoin(10, 'Partida Pinturillo Online');
+      }
       const next = storageService.updateStats((prev) => ({
         ...prev,
         pinturillo: {

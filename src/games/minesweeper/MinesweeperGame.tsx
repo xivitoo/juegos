@@ -133,6 +133,8 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
         setGrid(finalGrid);
         setStatus('won');
         soundService.win();
+        const reward = difficulty === 'beginner' ? 15 : difficulty === 'intermediate' ? 20 : 30;
+        storageService.addXoin(reward, 'Buscaminas resuelto');
         const updated = storageService.updateStats((prev) => {
           const m = { ...prev.minesweeper };
           if (difficulty === 'beginner') {

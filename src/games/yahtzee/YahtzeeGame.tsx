@@ -187,7 +187,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
     }
   }, [local, mode, diceCount, onMetaChange, onlineState]);
 
-  const recordResult = (score: number, won: boolean) => {
+  const recordResult = (score: number, won: boolean, xoinReward: number) => {
     if (statsRecordedRef.current) return;
     statsRecordedRef.current = true;
     const next = storageService.updateStats((prev) => ({
@@ -199,6 +199,9 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (xoinReward > 0) {
+      storageService.addXoin(xoinReward, 'Partida de Yahtzee');
+    }
   };
 
   useEffect(() => {
@@ -208,15 +211,26 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
         local.yahtzeeBonus[0],
         local.diceCount
       ).totalScore;
-      const won = local.vsAi
-        ? myTot >=
-          computeYahtzeeTotals(local.scores[1], local.yahtzeeBonus[1], local.diceCount).totalScore
-        : myTot >= (local.diceCount === 6 ? 220 : 150);
-      recordResult(myTot, won);
+      const botTot = local.vsAi
+        ? computeYahtzeeTotals(local.scores[1], local.yahtzeeBonus[1], local.diceCount).totalScore
+        : 0;
+      const won = local.vsAi ? myTot >= botTot : myTot >= (local.diceCount === 6 ? 220 : 150);
+      const reward = local.vsAi
+        ? myTot > botTot
+          ? 20
+          : myTot === botTot
+          ? 5
+          : 0
+        : won
+        ? 15
+        : 5;
+      recordResult(myTot, won, reward);
     }
     if (mode === 'online' && onlineState?.phase === 'finished' && online.room) {
       const me = onlineState.players.find((p) => p.seat === online.room!.mySeat);
-      recordResult(me?.totalScore ?? 0, onlineState.winnerSeat === online.room.mySeat);
+      const won = onlineState.winnerSeat === online.room.mySeat;
+      const reward = won ? 20 : 0;
+      recordResult(me?.totalScore ?? 0, won, reward);
     }
   }, [local, mode, onlineState, online.room]);
 

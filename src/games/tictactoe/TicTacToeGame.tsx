@@ -141,6 +141,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
           );
         } else {
           soundService.step();
+          storageService.addXoin(5, 'Empate 3 en Raya');
           setScores(([x, d, o]) => [x, d + 1, o]);
           onStatsChange(
             storageService.updateStats((st) => ({
@@ -188,6 +189,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
     const mySeat = online.room.mySeat;
     if (onlineState.winnerSeat === 'draw') {
       soundService.step();
+      storageService.addXoin(5, 'Empate 3 en Raya Online');
       onStatsChange(
         storageService.updateStats((st) => ({
           ...st,
@@ -196,6 +198,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
       );
     } else if (onlineState.winnerSeat === mySeat) {
       soundService.win();
+      storageService.addXoin(15, 'Victoria 3 en Raya Online');
       onStatsChange(
         storageService.updateStats((st) => ({
           ...st,
@@ -260,6 +263,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
         soundService.step();
         setScores(([x, d, o]) => [x, d + 1, o]);
         if (mode === 'ai') {
+          storageService.addXoin(5, 'Empate 3 en Raya');
           onStatsChange(
             storageService.updateStats((st) => ({
               ...st,
@@ -271,6 +275,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
         soundService.win();
         setScores(([x, d, o]) => (res.winner === 0 ? [x + 1, d, o] : [x, d, o + 1]));
         if (mode === 'ai') {
+          storageService.addXoin(15, 'Victoria 3 en Raya');
           onStatsChange(
             storageService.updateStats((st) => ({
               ...st,

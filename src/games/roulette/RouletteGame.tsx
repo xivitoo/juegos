@@ -272,6 +272,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
   isDarkRef.current = isDark;
   const lastOnlineSpinIdRef = useRef<number>(0);
   const lastOnlineRoundRef = useRef<number>(1);
+  const syncedRouletteRoomRef = useRef<string | null>(null);
 
   const myOnlinePlayer = useMemo(() => {
     if (!onlineState) return null;
@@ -335,14 +336,14 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     if (isOnline) {
       if (onlineState && onlineState.phase !== 'waiting') {
         onMetaChange(
-          `Ronda ${onlineState.roundNumber} · ${(myOnlinePlayer?.chips ?? 0).toLocaleString('es-ES')} fichas`
+          `Ronda ${onlineState.roundNumber} · ${(myOnlinePlayer?.chips ?? 0).toLocaleString('es-ES')} Xoin`
         );
       } else {
         onMetaChange('Online (2–4J)');
       }
       return;
     }
-    onMetaChange(`${chips.toLocaleString('es-ES')} fichas`);
+    onMetaChange(`${chips.toLocaleString('es-ES')} Xoin`);
   }, [isOnline, onlineState, myOnlinePlayer?.chips, chips, onMetaChange]);
 
   // Reset online animation trackers if room closes or restarts
@@ -350,6 +351,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     if (!isOnline || !onlineState || onlineState.phase === 'waiting') {
       lastOnlineSpinIdRef.current = 0;
       lastOnlineRoundRef.current = 1;
+      syncedRouletteRoomRef.current = null;
       setOnlineLastResult(null);
       setLocalOnlineSpinning(false);
       if (spinRef.current?.isOnline) {
@@ -357,6 +359,14 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       }
     }
   }, [isOnline, onlineState]);
+
+  // Sync shared Xoin wallet into online Roulette seat upon entering betting phase
+  useEffect(() => {
+    if (!isOnline || !room || !onlineState || onlineState.phase !== 'betting') return;
+    if (syncedRouletteRoomRef.current === room.roomCode) return;
+    syncedRouletteRoomRef.current = room.roomCode;
+    send({ type: 'roulette:sync_wallet', chips: storageService.getChips() });
+  }, [isOnline, room, onlineState, send]);
 
   // Reset pending bets on restartNonce if not spinning (solo mode)
   useEffect(() => {
@@ -798,13 +808,14 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     }
   }, [isOnline, onlineState, drawWheel]);
 
-  // Announce online round result when server settles roundNumber
+  // Announce online round result & sync wallet when server settles roundNumber
   useEffect(() => {
     if (!isOnline || !onlineState) return;
     if (onlineState.roundNumber > lastOnlineRoundRef.current) {
       lastOnlineRoundRef.current = onlineState.roundNumber;
       const winNum = onlineState.winningNumber;
       if (winNum !== null && myOnlinePlayer) {
+        onChipsChange(myOnlinePlayer.chips);
         const staked = Math.max(0, myOnlinePlayer.lastReturned - myOnlinePlayer.lastNet);
         setOnlineLastResult({
           number: winNum,
@@ -817,9 +828,20 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
         } else if (staked > 0) {
           soundService.error();
         }
+        if (staked > 0) {
+          const updated = storageService.updateStats((prev) => ({
+            ...prev,
+            roulette: {
+              spins: prev.roulette.spins + 1,
+              wins: prev.roulette.wins + (myOnlinePlayer.lastReturned > 0 ? 1 : 0),
+              biggestWin: Math.max(prev.roulette.biggestWin, myOnlinePlayer.lastReturned),
+            },
+          }));
+          onStatsChange(updated);
+        }
       }
     }
-  }, [isOnline, onlineState, myOnlinePlayer]);
+  }, [isOnline, onlineState, myOnlinePlayer, onChipsChange, onStatsChange]);
 
   const placeBet = useCallback(
     (key: BetKey) => {
@@ -1309,7 +1331,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       <OnlineRoomLobby
         gameId="roulette"
         gameName="Ruleta Europea"
-        subtitle="Mesa compartida de 2 a 4 jugadores · 1.000 fichas iniciales"
+        subtitle="Mesa compartida de 2 a 4 jugadores · Con tu cartera Xoin"
         connState={connState}
         room={room}
         errorMsg={errorMsg}
@@ -1424,7 +1446,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
         <div className="flex items-center gap-3">
           <div>
             <div className="text-[10px] sm:text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">
-              {isOnline ? 'Tus fichas' : 'Fichas'}
+              {isOnline ? 'Tus Xoin' : 'Cartera Xoin'}
             </div>
             <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
               {availableChips.toLocaleString('es-ES')}
@@ -1442,20 +1464,19 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           )}
         </div>
 
-        {reloadCheckChips < 5 && totalBet === 0 && !spinning ? (
+        {reloadCheckChips < 10 && totalBet === 0 && !spinning ? (
           <button
             type="button"
             onClick={() => {
               soundService.win();
+              storageService.addXoin(50, 'Rescate Ruleta');
               if (isOnline) {
                 send({ type: 'roulette:reload' });
-              } else {
-                onChipsChange(chips + 500);
               }
             }}
             className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
           >
-            Recargar +500
+            Rescate +50 Xoin
           </button>
         ) : (
           <div className="flex items-center gap-1 overflow-x-auto native-scroll max-w-[56%] py-0.5">
@@ -1562,7 +1583,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   </span>
                   <span className="font-mono-tabular">
                     {lastResult.payout > 0
-                      ? `¡+${lastResult.payout.toLocaleString('es-ES')} fichas!`
+                      ? `¡+${lastResult.payout.toLocaleString('es-ES')} Xoin!`
                       : 'Sin premio'}
                   </span>
                 </div>
@@ -1579,7 +1600,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
               </>
             ) : (
               <span className="text-xs text-neutral-400">
-                Coloca tus fichas y pulsa Girar
+                Coloca tus Xoin y pulsa Girar
               </span>
             )}
           </div>

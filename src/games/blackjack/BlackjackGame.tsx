@@ -216,12 +216,12 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
             ? mySeatData.bet
             : 0;
         const visibleBank = Math.max(0, chips - inPlayWager);
-        onMetaChange(`${visibleBank.toLocaleString('es-ES')} fichas · Sala ${online.room?.roomCode}`);
+        onMetaChange(`${visibleBank.toLocaleString('es-ES')} Xoin · Sala ${online.room?.roomCode}`);
       } else {
-        onMetaChange(`${chips.toLocaleString('es-ES')} fichas · Online (2J)`);
+        onMetaChange(`${chips.toLocaleString('es-ES')} Xoin · Online (2J)`);
       }
     } else {
-      onMetaChange(`${chips.toLocaleString('es-ES')} fichas · Apuesta ${bet}`);
+      onMetaChange(`${chips.toLocaleString('es-ES')} Xoin · Apuesta ${bet}`);
     }
   }, [mode, onlineState, online.room?.mySeat, online.room?.roomCode, chips, bet, onMetaChange]);
 
@@ -236,7 +236,8 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
 
     const mySeatIdx: 0 | 1 = online.room.mySeat === 1 ? 1 : 0;
     const me = onlineState.seats[mySeatIdx];
-    const finalBank = Math.max(0, chips + me.netDelta);
+    const currentBank = storageService.getChips();
+    const finalBank = Math.max(0, currentBank + me.netDelta);
     onChipsChange(finalBank);
 
     if (me.netDelta > 0) soundService.win();
@@ -609,7 +610,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
         <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
           <div>
             <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">
-              Tus fichas
+              Tus Xoin
             </div>
             <div className="font-mono-tabular text-base sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
               {displayedBank.toLocaleString('es-ES')}
@@ -630,11 +631,11 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               type="button"
               onClick={() => {
                 soundService.win();
-                onChipsChange(chips + 500);
+                storageService.addXoin(50, 'Rescate Blackjack');
               }}
               className="min-h-[36px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold shrink-0"
             >
-              +500
+              Rescate +50
             </button>
           )}
         </div>
@@ -698,7 +699,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                       {isMe ? `Tú (J${seatData.seat + 1})` : `Compañero (J${seatData.seat + 1})`}
                     </span>
                     <span className="font-mono-tabular text-neutral-500 dark:text-neutral-400 shrink-0">
-                      {seatData.bet} f.
+                      {seatData.bet} X
                     </span>
                   </div>
 
@@ -742,7 +743,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
             mySeatData.betReady ? (
               <div className="flex items-center gap-2">
                 <div className="flex-1 min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80 flex items-center justify-center text-xs font-semibold text-neutral-700 dark:text-neutral-200 px-3">
-                  Listo ({mySeatData.bet} f.) · Esperando al compañero...
+                  Listo ({mySeatData.bet} Xoin) · Esperando al compañero...
                 </div>
                 <button
                   type="button"
@@ -785,7 +786,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                   }}
                   className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 active:scale-[0.98]"
                 >
-                  Apostar y Listo ({bet} fichas)
+                  Apostar y Listo ({bet} Xoin)
                 </button>
               </div>
             )
@@ -876,7 +877,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       {/* Bank header + Shoe indicator */}
       <div className="shrink-0 flex items-center justify-between gap-2 py-1.5 border-b border-neutral-200 dark:border-neutral-800">
         <div>
-          <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Banco de fichas</div>
+          <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Cartera Xoin</div>
           <div className="font-mono-tabular text-lg sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
             {chips.toLocaleString('es-ES')}
           </div>
@@ -912,11 +913,11 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               type="button"
               onClick={() => {
                 soundService.win();
-                onChipsChange(chips + 500);
+                storageService.addXoin(50, 'Rescate Blackjack');
               }}
               className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
             >
-              Recargar +500
+              Rescate +50 Xoin
             </button>
           )}
         </div>
@@ -991,7 +992,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                           {ev.isSoft && ev.total !== 21 ? ' suave' : ''}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono-tabular">{hand.bet} fichas</span>
+                        <span className="font-mono-tabular">{hand.bet} Xoin</span>
                       </div>
                       {hand.outcome && (
                         <div className="text-xs font-bold text-neutral-950 dark:text-white">
@@ -1073,7 +1074,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               onClick={deal}
               className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 active:scale-[0.98] transition-transform"
             >
-              {phase === 'settled' ? `Nueva mano (${bet} fichas)` : `Repartir (${bet} fichas)`}
+              {phase === 'settled' ? `Nueva mano (${bet} Xoin)` : `Repartir (${bet} Xoin)`}
             </button>
           </div>
         )}

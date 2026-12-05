@@ -137,6 +137,9 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (won) {
+      storageService.addXoin(25, 'Victoria en El Chinchón');
+    }
   };
 
   useEffect(() => {

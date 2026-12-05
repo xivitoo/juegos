@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundService } from '../../services/soundService';
-import { storageService, SuiteStats } from '../../services/storageService';
+import { HINT_COST_XOIN, storageService, SuiteStats } from '../../services/storageService';
 import { useContainerSize } from '../../hooks/useContainerSize';
 import { IconRefresh, IconUndo } from '../../components/Icons';
 
@@ -275,6 +275,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
     setWonRecorded(true);
     setAutoCompleting(false);
     soundService.win();
+    storageService.addXoin(25, 'Solitario completado');
     const updated = storageService.updateStats((prev) => ({
       ...prev,
       solitaire: {
@@ -557,38 +558,36 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
   const handleHint = () => {
     if (isShuffling || isDealing || autoCompleting || isWon) return;
 
+    let foundHint: HintMove | null = null;
+
     // 1. Tableau top -> Foundation
-    for (let c = 0; c < 7; c++) {
+    for (let c = 0; c < 7 && !foundHint; c++) {
       const col = game.tableau[c];
       if (col.length === 0) continue;
       const top = col[col.length - 1];
       if (canMoveToFoundation(top, game.foundations[top.suit], top.suit)) {
-        soundService.tap();
-        setHint({
+        foundHint = {
           fromLabel: `${RANK_LABELS[top.rank]} → Fundación`,
           source: { source: 'tableau', col: c, cardIndex: col.length - 1 },
           dest: { target: 'foundation', suit: top.suit },
-        });
-        return;
+        };
       }
     }
 
     // 2. Waste -> Foundation
-    if (game.waste.length > 0) {
+    if (!foundHint && game.waste.length > 0) {
       const wTop = game.waste[game.waste.length - 1];
       if (canMoveToFoundation(wTop, game.foundations[wTop.suit], wTop.suit)) {
-        soundService.tap();
-        setHint({
+        foundHint = {
           fromLabel: `${RANK_LABELS[wTop.rank]} → Fundación`,
           source: { source: 'waste' },
           dest: { target: 'foundation', suit: wTop.suit },
-        });
-        return;
+        };
       }
     }
 
-    // 3. Meaningful Tableau -> Tableau (moves top face-up head that uncovers face-down or empties col for King)
-    for (let c = 0; c < 7; c++) {
+    // 3. Meaningful Tableau -> Tableau
+    for (let c = 0; c < 7 && !foundHint; c++) {
       const col = game.tableau[c];
       const firstFaceUpIdx = col.findIndex((card) => card.faceUp);
       if (firstFaceUpIdx < 0) continue;
@@ -597,44 +596,51 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
         if (destCol === c) continue;
         if (firstFaceUpIdx === 0 && lead.rank === 13 && game.tableau[destCol].length === 0) continue;
         if (canMoveToTableau(lead, game.tableau[destCol])) {
-          soundService.tap();
-          setHint({
+          foundHint = {
             fromLabel: `${RANK_LABELS[lead.rank]} → Col. ${destCol + 1}`,
             source: { source: 'tableau', col: c, cardIndex: firstFaceUpIdx },
             dest: { target: 'tableau', col: destCol },
-          });
-          return;
+          };
+          break;
         }
       }
     }
 
     // 4. Waste -> Tableau
-    if (game.waste.length > 0) {
+    if (!foundHint && game.waste.length > 0) {
       const wTop = game.waste[game.waste.length - 1];
       for (let destCol = 0; destCol < 7; destCol++) {
         if (canMoveToTableau(wTop, game.tableau[destCol])) {
-          soundService.tap();
-          setHint({
+          foundHint = {
             fromLabel: `${RANK_LABELS[wTop.rank]} → Col. ${destCol + 1}`,
             source: { source: 'waste' },
             dest: { target: 'tableau', col: destCol },
-          });
-          return;
+          };
+          break;
         }
       }
     }
 
     // 5. Stock draw/recycle
-    if (game.stock.length > 0 || game.waste.length > 0) {
-      soundService.tap();
-      setHint({
+    if (!foundHint && (game.stock.length > 0 || game.waste.length > 0)) {
+      foundHint = {
         fromLabel: game.stock.length > 0 ? 'Roba del mazo' : 'Recicla el mazo',
         source: { source: 'stock' },
-      });
+      };
+    }
+
+    if (!foundHint) {
+      soundService.error();
       return;
     }
 
-    soundService.error();
+    if (!storageService.spendXoin(HINT_COST_XOIN, 'Pista Solitario')) {
+      soundService.error();
+      return;
+    }
+
+    soundService.tap();
+    setHint(foundHint);
   };
 
   // Auto-complete cascade loop
@@ -836,9 +842,10 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
             type="button"
             disabled={isShuffling || isDealing || autoCompleting || isWon}
             onClick={handleHint}
-            className="min-h-[34px] sm:min-h-[38px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] sm:text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-35"
+            title={`Pista (${HINT_COST_XOIN} Xoin)`}
+            className="min-h-[34px] sm:min-h-[38px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] sm:text-xs font-semibold text-neutral-800 dark:text-neutral-200 font-mono-tabular disabled:opacity-35"
           >
-            Pista
+            Pista ({HINT_COST_XOIN})
           </button>
           <button
             type="button"

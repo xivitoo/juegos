@@ -258,6 +258,8 @@ export const ChessGame: React.FC<ChessGameProps> = ({
         },
       }));
       onStatsChange(updated);
+      if (won) storageService.addXoin(30, 'Victoria en Ajedrez');
+      else if (draw) storageService.addXoin(10, 'Tablas en Ajedrez');
     } else if (onlineState.phase === 'playing') {
       onlineRecordedKeyRef.current = '';
     }
@@ -282,6 +284,8 @@ export const ChessGame: React.FC<ChessGameProps> = ({
         },
       }));
       onStatsChange(updated);
+      if (local.winner === 'w') storageService.addXoin(30, 'Victoria en Ajedrez');
+      else if (local.winner === 'draw') storageService.addXoin(10, 'Tablas en Ajedrez');
     }
   }, [mode, local.winner, onStatsChange]);
 

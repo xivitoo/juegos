@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { PuebloConfig, PuebloPublicState, PuebloRole } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
 import { useOnlineRoom } from '../../services/onlineClient';
@@ -24,6 +24,8 @@ const ROLE_LABELS: Record<PuebloRole, string> = {
   witch: 'Bruja',
   hunter: 'Cazador',
   mayor: 'Alcalde',
+  jester: 'Bufón',
+  cupid: 'Cupido',
   villager: 'Aldeano',
 };
 
@@ -35,6 +37,9 @@ function getDefaultPuebloConfig(playerCount = 5): PuebloConfig {
     witchCount: 0,
     hunterCount: 0,
     mayorCount: 0,
+    jesterCount: 0,
+    cupidCount: 0,
+    cupidCanSelfLink: true,
     seerMode: 'exact_role',
     doctorCanSelfHeal: true,
     doctorRepeatTarget: true,
@@ -52,8 +57,8 @@ function normalizePuebloConfig(
   raw: Partial<PuebloConfig> | undefined,
   playerCount: number
 ): PuebloConfig {
-  const cap = Math.max(4, Math.min(10, Math.round(playerCount || 5)));
-  const maxWolves = Math.max(1, Math.min(3, Math.floor((cap - 1) / 2)));
+  const cap = Math.max(4, Math.min(12, Math.round(playerCount || 5)));
+  const maxWolves = Math.max(1, Math.min(4, Math.floor((cap - 1) / 2)));
   const wolfCount = Math.max(
     1,
     Math.min(maxWolves, Math.round(raw?.wolfCount ?? (cap >= 6 ? 2 : 1)))
@@ -63,14 +68,32 @@ function normalizePuebloConfig(
   let witchCount = raw?.witchCount ? 1 : 0;
   let hunterCount = raw?.hunterCount ? 1 : 0;
   let mayorCount = raw?.mayorCount ? 1 : 0;
+  let jesterCount = raw?.jesterCount ? 1 : 0;
+  let cupidCount = raw?.cupidCount ? 1 : 0;
 
-  let used = wolfCount + seerCount + doctorCount + witchCount + hunterCount + mayorCount;
+  let used =
+    wolfCount +
+    seerCount +
+    doctorCount +
+    witchCount +
+    hunterCount +
+    mayorCount +
+    jesterCount +
+    cupidCount;
   if (used > cap && mayorCount > 0) {
     mayorCount = 0;
     used--;
   }
   if (used > cap && hunterCount > 0) {
     hunterCount = 0;
+    used--;
+  }
+  if (used > cap && jesterCount > 0) {
+    jesterCount = 0;
+    used--;
+  }
+  if (used > cap && cupidCount > 0) {
+    cupidCount = 0;
     used--;
   }
   if (used > cap && witchCount > 0) {
@@ -93,6 +116,9 @@ function normalizePuebloConfig(
     witchCount,
     hunterCount,
     mayorCount,
+    jesterCount,
+    cupidCount,
+    cupidCanSelfLink: raw?.cupidCanSelfLink !== false,
     seerMode: raw?.seerMode === 'team_only' ? 'team_only' : 'exact_role',
     doctorCanSelfHeal: raw?.doctorCanSelfHeal !== false,
     doctorRepeatTarget: raw?.doctorRepeatTarget !== false,
@@ -114,7 +140,9 @@ function summarizeConfig(cfg: PuebloConfig, count: number): string {
     norm.doctorCount +
     norm.witchCount +
     norm.hunterCount +
-    norm.mayorCount;
+    norm.mayorCount +
+    norm.jesterCount +
+    norm.cupidCount;
   const villagers = Math.max(0, count - specials);
   const parts: string[] = [`${norm.wolfCount} ${norm.wolfCount === 1 ? 'Lobo' : 'Lobos'}`];
   if (norm.seerCount) parts.push('Vidente');
@@ -122,6 +150,8 @@ function summarizeConfig(cfg: PuebloConfig, count: number): string {
   if (norm.witchCount) parts.push('Bruja');
   if (norm.hunterCount) parts.push('Cazador');
   if (norm.mayorCount) parts.push('Alcalde');
+  if (norm.jesterCount) parts.push('Bufón');
+  if (norm.cupidCount) parts.push('Cupido');
   if (villagers > 0) parts.push(`${villagers} ${villagers === 1 ? 'Aldeano' : 'Aldeanos'}`);
   return parts.join(' · ');
 }
@@ -132,7 +162,7 @@ function buildRoleDescription(role: PuebloRole, cfg: PuebloConfig): string {
       return 'Elige una víctima en secreto cada noche sin ser descubierto durante el día.';
     case 'seer':
       return cfg.seerMode === 'team_only'
-        ? 'Cada noche investiga a un jugador para saber si pertenece al Pueblo o es Lobo.'
+        ? 'Cada noche investiga a un jugador para saber si es del Pueblo, Lobo o Independiente.'
         : 'Cada noche investiga a un jugador para descubrir su rol exacto.';
     case 'doctor': {
       const limits: string[] = [];
@@ -158,6 +188,10 @@ function buildRoleDescription(role: PuebloRole, cfg: PuebloConfig): string {
       return cfg.mayorDoubleVote
         ? 'Tu voto cuenta doble (×2) en las votaciones de día.'
         : 'Líder del pueblo (voto simple en esta configuración).';
+    case 'jester':
+      return 'Equipo independiente (ni Aldea ni Lobos): si logras que el pueblo te linche de día, ganas tú solo.';
+    case 'cupid':
+      return 'En Noche 1 enlaza a 2 jugadores como Enamorados: si uno cae, el otro muere de pena; si quedan los 2 últimos, ganan juntos.';
     case 'villager':
       return 'Debate con atención durante el día y vota para expulsar a los Lobos.';
   }
@@ -183,18 +217,27 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
   onPreset,
 }) => {
   const effectiveNorm = normalizePuebloConfig(config, capacity);
-  const maxWolves = Math.max(1, Math.min(3, Math.floor((capacity - 1) / 2)));
+  const maxWolves = Math.max(1, Math.min(4, Math.floor((capacity - 1) / 2)));
   const specialsUsed =
     effectiveNorm.wolfCount +
     effectiveNorm.seerCount +
     effectiveNorm.doctorCount +
     effectiveNorm.witchCount +
     effectiveNorm.hunterCount +
-    effectiveNorm.mayorCount;
+    effectiveNorm.mayorCount +
+    effectiveNorm.jesterCount +
+    effectiveNorm.cupidCount;
   const villagersCount = Math.max(0, capacity - specialsUsed);
 
   const toggleRole = (
-    key: 'seerCount' | 'doctorCount' | 'witchCount' | 'hunterCount' | 'mayorCount'
+    key:
+      | 'seerCount'
+      | 'doctorCount'
+      | 'witchCount'
+      | 'hunterCount'
+      | 'mayorCount'
+      | 'jesterCount'
+      | 'cupidCount'
   ) => {
     if (readOnly) return;
     soundService.tap();
@@ -356,6 +399,8 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
               { key: 'witchCount', label: 'Bruja', active: effectiveNorm.witchCount > 0 },
               { key: 'hunterCount', label: 'Cazador', active: effectiveNorm.hunterCount > 0 },
               { key: 'mayorCount', label: 'Alcalde', active: effectiveNorm.mayorCount > 0 },
+              { key: 'jesterCount', label: 'Bufón (Libre)', active: effectiveNorm.jesterCount > 0 },
+              { key: 'cupidCount', label: 'Cupido', active: effectiveNorm.cupidCount > 0 },
             ] as const
           ).map((item) => (
             <button
@@ -484,6 +529,14 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
         />
 
         <ToggleRow
+          label="Cupido: puede autoenlazarse"
+          hint="Permite que Cupido se elija a sí mismo dentro de la pareja en Noche 1"
+          checked={effectiveNorm.cupidCanSelfLink}
+          disabled={effectiveNorm.cupidCount === 0}
+          onToggle={() => onChange({ cupidCanSelfLink: !effectiveNorm.cupidCanSelfLink })}
+        />
+
+        <ToggleRow
           label="Revelar rol al morir"
           hint="Muestra el rol exacto de quien cae por la noche o linchado"
           checked={effectiveNorm.revealRoleOnDeath}
@@ -556,6 +609,8 @@ interface LocalPuebloState {
   config: PuebloConfig;
   roles: PuebloRole[];
   alive: boolean[];
+  lovers: [number, number] | null;
+  cupidDone: boolean;
   turnCursor: number;
   peekVisible: boolean;
   wolfTarget: number | null;
@@ -569,7 +624,7 @@ interface LocalPuebloState {
   hunterResumeTo: 'day_vote' | 'night_pass' | null;
   seerResult: string | null;
   dawnMsg: string;
-  winnerSide: 'town' | 'wolves' | null;
+  winnerSide: 'town' | 'wolves' | 'jester' | 'lovers' | null;
 }
 
 function createLocalSetupState(count: number, config: PuebloConfig): LocalPuebloState {
@@ -581,6 +636,8 @@ function createLocalSetupState(count: number, config: PuebloConfig): LocalPueblo
     config: norm,
     roles: Array(count).fill('villager'),
     alive: Array(count).fill(true),
+    lovers: null,
+    cupidDone: false,
     turnCursor: 0,
     peekVisible: false,
     wolfTarget: null,
@@ -607,6 +664,8 @@ function startLocalPueblo(count: number, config: PuebloConfig): LocalPuebloState
   for (let i = 0; i < norm.witchCount; i++) pool.push('witch');
   for (let i = 0; i < norm.hunterCount; i++) pool.push('hunter');
   for (let i = 0; i < norm.mayorCount; i++) pool.push('mayor');
+  for (let i = 0; i < norm.jesterCount; i++) pool.push('jester');
+  for (let i = 0; i < norm.cupidCount; i++) pool.push('cupid');
   while (pool.length < count) pool.push('villager');
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -619,6 +678,8 @@ function startLocalPueblo(count: number, config: PuebloConfig): LocalPuebloState
     config: norm,
     roles: pool,
     alive: Array(count).fill(true),
+    lovers: null,
+    cupidDone: false,
     turnCursor: 0,
     peekVisible: false,
     wolfTarget: null,
@@ -640,6 +701,56 @@ function formatLocalVictim(idx: number, roles: PuebloRole[], cfg: PuebloConfig):
   return cfg.revealRoleOnDeath
     ? `J${idx + 1} (${ROLE_LABELS[roles[idx]]})`
     : `J${idx + 1} (rol oculto)`;
+}
+
+function applyLocalKill(
+  targetIdx: number,
+  alive: boolean[],
+  roles: PuebloRole[],
+  cfg: PuebloConfig,
+  lovers: [number, number] | null,
+  deaths: number[],
+  heartbreakNotes: string[]
+): void {
+  if (!alive[targetIdx]) return;
+  alive[targetIdx] = false;
+  if (!deaths.includes(targetIdx)) deaths.push(targetIdx);
+  if (lovers && (lovers[0] === targetIdx || lovers[1] === targetIdx)) {
+    const partner = lovers[0] === targetIdx ? lovers[1] : lovers[0];
+    if (alive[partner]) {
+      alive[partner] = false;
+      if (!deaths.includes(partner)) deaths.push(partner);
+      heartbreakNotes.push(
+        `💔 ${formatLocalVictim(partner, roles, cfg)} murió de pena por J${targetIdx + 1}`
+      );
+    }
+  }
+}
+
+function checkLocalWin(
+  alive: boolean[],
+  roles: PuebloRole[],
+  lovers: [number, number] | null
+): 'town' | 'wolves' | 'lovers' | null {
+  const aliveIndices: number[] = [];
+  for (let i = 0; i < alive.length; i++) {
+    if (alive[i]) aliveIndices.push(i);
+  }
+  if (lovers && alive[lovers[0]] && alive[lovers[1]] && aliveIndices.length === 2) {
+    return 'lovers';
+  }
+  const wolves = aliveIndices.filter((i) => roles[i] === 'wolf').length;
+  const others = aliveIndices.filter((i) => roles[i] !== 'wolf').length;
+  if (wolves === 0) return 'town';
+  if (wolves >= others) return 'wolves';
+  return null;
+}
+
+function formatWinnerTitle(side: 'town' | 'wolves' | 'jester' | 'lovers' | null): string {
+  if (side === 'jester') return '¡Gana el Bufón en solitario!';
+  if (side === 'lovers') return '¡Ganan los Enamorados!';
+  if (side === 'wolves') return '¡Ganan los Lobos!';
+  return '¡Gana el Pueblo!';
 }
 
 export const PuebloGame: React.FC<PuebloGameProps> = ({
@@ -666,9 +777,11 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
   const [hideRole, setHideRole] = useState(false);
   const [onlineConfigOpen, setOnlineConfigOpen] = useState(false);
 
-  // Witch draft controls for Online night phase
+  // Witch & Cupid draft controls for Online night phase
   const [onlineWitchHeal, setOnlineWitchHeal] = useState(false);
   const [onlineWitchPoisonSeat, setOnlineWitchPoisonSeat] = useState<number | null>(null);
+  const [cupidDraftSeats, setCupidDraftSeats] = useState<number[]>([]);
+  const [localCupidPick, setLocalCupidPick] = useState<number[]>([]);
 
   const onlineState: PuebloPublicState | null =
     mode === 'online' && online.room?.snapshot.gameId === 'pueblo'
@@ -678,7 +791,12 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
   useEffect(() => {
     setOnlineWitchHeal(false);
     setOnlineWitchPoisonSeat(null);
+    setCupidDraftSeats([]);
   }, [onlineState?.dayNumber, onlineState?.phase]);
+
+  useEffect(() => {
+    setLocalCupidPick([]);
+  }, [local.turnCursor, local.phase, local.dayNumber]);
 
   useEffect(() => {
     if (mode === 'local') {
@@ -688,7 +806,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
 
   useEffect(() => {
     if (mode === 'online') {
-      if (!onlineState) onMetaChange('Sala online (4–10 jugadores)');
+      if (!onlineState) onMetaChange('Sala online (4–12 jugadores)');
       else
         onMetaChange(
           `Día ${onlineState.dayNumber} · ${
@@ -712,7 +830,9 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
     }
   }, [local.count, local.dayNumber, local.phase, mode, onMetaChange, onlineState]);
 
-  const recordStats = (won: boolean) => {
+  const onlineRecordedKeyRef = useRef('');
+
+  const recordStats = (won: boolean, awardXoin = false) => {
     const next = storageService.updateStats((prev) => ({
       ...prev,
       pueblo: {
@@ -721,7 +841,36 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (awardXoin && won) {
+      storageService.addXoin(25, 'Victoria en El Pueblo Duerme');
+    }
   };
+
+  const didOnlineWin = (st: PuebloPublicState): boolean => {
+    if (!st.winnerSide) return false;
+    if (st.winnerSide === 'lovers') {
+      return st.loversSeats !== null && st.loversSeats.includes(st.mySeat);
+    }
+    if (st.winnerSide === 'jester') return st.myRole === 'jester';
+    if (st.winnerSide === 'wolves') return st.myRole === 'wolf';
+    return st.myRole !== 'wolf' && st.myRole !== 'jester';
+  };
+
+  useEffect(() => {
+    if (mode !== 'online' || !onlineState || !online.room) {
+      onlineRecordedKeyRef.current = '';
+      return;
+    }
+    if (onlineState.phase === 'finished') {
+      const key = `${online.room.roomCode}-${onlineState.dayNumber}-${onlineState.winnerSide}`;
+      if (onlineRecordedKeyRef.current !== key) {
+        onlineRecordedKeyRef.current = key;
+        recordStats(didOnlineWin(onlineState), true);
+      }
+    } else {
+      onlineRecordedKeyRef.current = '';
+    }
+  }, [mode, onlineState, online.room]);
 
   const buildPresetPatch = (
     preset: 'classic' | 'chaos' | 'mystery',
@@ -736,12 +885,15 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
     if (preset === 'chaos') {
       return normalizePuebloConfig(
         {
-          wolfCount: cap >= 7 ? 2 : 1,
+          wolfCount: cap >= 10 ? 3 : cap >= 7 ? 2 : 1,
           seerCount: 1,
           doctorCount: 1,
           witchCount: 1,
           hunterCount: 1,
           mayorCount: 1,
+          jesterCount: cap >= 7 ? 1 : 0,
+          cupidCount: cap >= 8 ? 1 : 0,
+          cupidCanSelfLink: true,
           seerMode: 'exact_role',
           doctorCanSelfHeal: true,
           doctorRepeatTarget: true,
@@ -762,6 +914,9 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
         witchCount: cap >= 5 ? 1 : 0,
         hunterCount: cap >= 6 ? 1 : 0,
         mayorCount: 0,
+        jesterCount: cap >= 8 ? 1 : 0,
+        cupidCount: 0,
+        cupidCanSelfLink: true,
         seerMode: 'team_only',
         doctorCanSelfHeal: false,
         doctorRepeatTarget: false,
@@ -783,7 +938,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
       online.room.playerCount < online.room.minPlayers
     ) {
       const isHost = online.room ? online.room.mySeat === onlineState?.hostSeat : false;
-      const lobbyCfg = onlineState?.config || getDefaultPuebloConfig(10);
+      const lobbyCfg = onlineState?.config || getDefaultPuebloConfig(12);
       const summary = summarizeConfig(
         lobbyCfg,
         Math.max(4, online.room?.playerCount ?? 4)
@@ -816,7 +971,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
             <div className="p-3 border-t border-neutral-200 dark:border-neutral-800 max-h-72 overflow-y-auto native-scroll bg-white dark:bg-[#171717]">
               <PuebloConfigMenu
                 config={lobbyCfg}
-                capacity={10}
+                capacity={12}
                 actualCount={Math.max(online.room.playerCount, 4)}
                 isOnline
                 readOnly={!isHost}
@@ -826,7 +981,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 onPreset={(preset) => {
                   online.sendAction({
                     type: 'pueblo:set_config',
-                    config: buildPresetPatch(preset, 10),
+                    config: buildPresetPatch(preset, 12),
                   });
                 }}
               />
@@ -839,10 +994,13 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
         <OnlineRoomLobby
           gameId="pueblo"
           gameName="El Pueblo Duerme"
-          subtitle="Sala temporal para 4–10 jugadores · Sin registro"
+          subtitle="Sala temporal para 4–12 jugadores · Nombre obligatorio"
           connState={online.connState}
           room={online.room}
           errorMsg={online.errorMsg}
+          requireName
+          playerName={online.playerName}
+          onPlayerNameChange={online.updatePlayerName}
           onCreateRoom={online.createRoom}
           onJoinRoom={online.joinRoom}
           onLeaveRoom={online.leaveRoom}
@@ -854,6 +1012,8 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
 
     const me = onlineState.players.find((p) => p.seat === onlineState.mySeat);
     const aliveMe = Boolean(me?.alive);
+    const getPlayerName = (seat: number): string =>
+      onlineState.players.find((pl) => pl.seat === seat)?.name || `Jugador ${seat + 1}`;
     const canNightAct =
       onlineState.phase === 'night' &&
       aliveMe &&
@@ -861,7 +1021,8 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
       (onlineState.myRole === 'wolf' ||
         onlineState.myRole === 'doctor' ||
         onlineState.myRole === 'seer' ||
-        onlineState.myRole === 'witch');
+        onlineState.myRole === 'witch' ||
+        (onlineState.myRole === 'cupid' && onlineState.dayNumber === 1));
 
     const isPendingHunter =
       onlineState.phase === 'hunter_revenge' &&
@@ -907,6 +1068,24 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
           </button>
         </div>
 
+        {/* Secret Lover Banner */}
+        {!hideRole && onlineState.myLoverName && (
+          <div className="shrink-0 rounded-xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800 px-3 py-2 text-xs font-bold text-rose-900 dark:text-rose-200">
+            💘 Enamorado/a de {onlineState.myLoverName}: si uno muere, el otro muere de pena; ganáis si quedáis los 2 solos.
+          </div>
+        )}
+
+        {/* Cupid/Final Lovers Summary */}
+        {!hideRole &&
+          !onlineState.myLoverName &&
+          onlineState.loversSeats &&
+          (onlineState.myRole === 'cupid' || onlineState.phase === 'finished') && (
+            <div className="shrink-0 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 px-3 py-1.5 text-[11px] font-semibold text-rose-900 dark:text-rose-200">
+              💘 Enamorados enlazados: {getPlayerName(onlineState.loversSeats[0])} y{' '}
+              {getPlayerName(onlineState.loversSeats[1])}
+            </div>
+          )}
+
         <div className="shrink-0 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 py-2 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
           {onlineState.lastDawnText}
         </div>
@@ -924,9 +1103,65 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 key={f.seat}
                 className="px-2.5 py-1 rounded-lg bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 font-semibold"
               >
-                Vidente: J{f.seat + 1} es {f.resultLabel}
+                Vidente: {getPlayerName(f.seat)} es {f.resultLabel}
               </span>
             ))}
+          </div>
+        )}
+
+        {/* Cupid Night 1 Action Bar */}
+        {canNightAct && onlineState.myRole === 'cupid' && (
+          <div className="shrink-0 rounded-2xl border border-rose-300 dark:border-rose-800 bg-white dark:bg-[#171717] p-3 space-y-2 text-xs">
+            <div className="font-bold text-neutral-950 dark:text-white">
+              Turno de Cupido (Noche 1): elige por nombre a 2 jugadores para enlazarlos
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {onlineState.players
+                .filter((p) => p.alive && (onlineState.config.cupidCanSelfLink || p.seat !== onlineState.mySeat))
+                .map((p) => {
+                  const picked = cupidDraftSeats.includes(p.seat);
+                  return (
+                    <button
+                      key={p.seat}
+                      type="button"
+                      onClick={() => {
+                        soundService.tap();
+                        setCupidDraftSeats((prev) => {
+                          if (prev.includes(p.seat)) return prev.filter((s) => s !== p.seat);
+                          if (prev.length >= 2) return [prev[1], p.seat];
+                          return [...prev, p.seat];
+                        });
+                      }}
+                      className={`min-h-[36px] px-3 rounded-xl border text-xs font-bold transition-colors ${
+                        picked
+                          ? 'border-rose-600 bg-rose-600 text-white'
+                          : 'border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200'
+                      }`}
+                    >
+                      {picked ? '💘 ' : ''}
+                      {p.name}
+                      {p.seat === onlineState.mySeat ? ' (Tú)' : ''}
+                    </button>
+                  );
+                })}
+            </div>
+            <button
+              type="button"
+              disabled={cupidDraftSeats.length !== 2}
+              onClick={() => {
+                if (cupidDraftSeats.length !== 2) return;
+                soundService.step();
+                online.sendAction({
+                  type: 'pueblo:night_action',
+                  cupidTargets: [cupidDraftSeats[0], cupidDraftSeats[1]],
+                });
+              }}
+              className="w-full min-h-[42px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40"
+            >
+              {cupidDraftSeats.length === 2
+                ? `Enlazar a ${getPlayerName(cupidDraftSeats[0])} y ${getPlayerName(cupidDraftSeats[1])}`
+                : 'Selecciona 2 nombres para enlazar'}
+            </button>
           </div>
         )}
 
@@ -959,7 +1194,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
               {onlineState.witchPoisonRemaining && (
                 <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
                   {onlineWitchPoisonSeat !== null
-                    ? `Veneno seleccionado: J${onlineWitchPoisonSeat + 1}`
+                    ? `Veneno seleccionado: ${getPlayerName(onlineWitchPoisonSeat)}`
                     : 'Toca "Envenenar" en un jugador si deseas eliminarlo'}
                 </span>
               )}
@@ -1049,8 +1284,9 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                   }`}
                 >
                   <div>
-                    <div className="font-bold text-neutral-950 dark:text-white">
-                      J{p.seat + 1} {isMe ? '(Tú)' : ''}
+                    <div className="font-bold text-neutral-950 dark:text-white truncate">
+                      {p.name} {isMe ? '(Tú)' : ''}
+                      {!hideRole && onlineState.myLoverSeat === p.seat && ' 💘'}
                     </div>
                     <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
                       {!p.alive
@@ -1142,7 +1378,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                       : 'text-neutral-900 dark:text-neutral-100'
                   }
                 >
-                  {c.seat !== null && <span className="font-bold">J{c.seat + 1}: </span>}
+                  {c.seat !== null && <span className="font-bold">{getPlayerName(c.seat)}: </span>}
                   {c.text}
                 </div>
               ))}
@@ -1196,7 +1432,12 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
             {onlineState.phase === 'finished' && (
               <div className="p-2.5 border-t border-neutral-100 dark:border-neutral-800 text-center space-y-2">
                 <div className="text-xs font-extrabold">
-                  {onlineState.winnerSide === 'town' ? '¡Gana el Pueblo!' : '¡Ganan los Lobos!'}
+                  {formatWinnerTitle(onlineState.winnerSide)}
+                  {didOnlineWin(onlineState) && (
+                    <span className="ml-2 text-emerald-600 dark:text-emerald-400 font-mono-tabular">
+                      +25 Xoin
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -1251,9 +1492,17 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
         }
 
         const deaths: number[] = [];
+        const heartbreakNotes: string[] = [];
         if (wolfTarget !== null && !doctorSaved && !witchSaved && alive[wolfTarget]) {
-          alive[wolfTarget] = false;
-          deaths.push(wolfTarget);
+          applyLocalKill(
+            wolfTarget,
+            alive,
+            merged.roles,
+            cfg,
+            merged.lovers,
+            deaths,
+            heartbreakNotes
+          );
         }
         if (
           merged.witchPoisonTarget !== null &&
@@ -1261,17 +1510,22 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
           alive[merged.witchPoisonTarget]
         ) {
           witchPoisonLeft = false;
-          alive[merged.witchPoisonTarget] = false;
-          if (!deaths.includes(merged.witchPoisonTarget)) {
-            deaths.push(merged.witchPoisonTarget);
-          }
+          applyLocalKill(
+            merged.witchPoisonTarget,
+            alive,
+            merged.roles,
+            cfg,
+            merged.lovers,
+            deaths,
+            heartbreakNotes
+          );
         }
 
         let msg = 'Amanece sin víctimas en el pueblo.';
         if (deaths.length > 0) {
           msg = `Anoche murió ${deaths
             .map((d) => formatLocalVictim(d, merged.roles, cfg))
-            .join(' y ')}.`;
+            .join(' y ')}.${heartbreakNotes.length ? ` ${heartbreakNotes.join(' ')}` : ''}`;
         } else if (doctorSaved) {
           msg = '¡El Médico salvó a la víctima esta noche!';
         } else if (witchSaved) {
@@ -1299,10 +1553,8 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
           }
         }
 
-        const wolves = alive.filter((a, i) => a && merged.roles[i] === 'wolf').length;
-        const others = alive.filter((a, i) => a && merged.roles[i] !== 'wolf').length;
-        if (wolves === 0 || wolves >= others) {
-          const side = wolves === 0 ? 'town' : 'wolves';
+        const side = checkLocalWin(alive, merged.roles, merged.lovers);
+        if (side) {
           recordStats(side === 'town');
           return {
             ...merged,
@@ -1344,6 +1596,12 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
 
   const activeSeat = local.turnCursor;
   const activeRole = local.roles[activeSeat] || 'villager';
+  const activeLoverIdx =
+    local.lovers && (local.lovers[0] === activeSeat || local.lovers[1] === activeSeat)
+      ? local.lovers[0] === activeSeat
+        ? local.lovers[1]
+        : local.lovers[0]
+      : null;
 
   const mayorAlive = local.alive.some(
     (a, i) => a && local.roles[i] === 'mayor' && local.config.mayorDoubleVote
@@ -1354,7 +1612,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
       {/* Top Bar: Players & Config shortcut */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3">
         <div className="flex items-center gap-1 overflow-x-auto max-w-full">
-          {[4, 5, 6, 7, 8, 9, 10].map((n) => (
+          {[4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
             <button
               key={n}
               type="button"
@@ -1463,9 +1721,18 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
                   {buildRoleDescription(activeRole, local.config)}
                 </div>
+                {activeLoverIdx !== null && (
+                  <div className="mt-1 rounded-lg bg-rose-100 dark:bg-rose-950/50 px-2.5 py-1 text-[11px] font-bold text-rose-900 dark:text-rose-200">
+                    💘 Enamorado/a de J{activeLoverIdx + 1}
+                  </div>
+                )}
               </div>
 
-              {activeRole === 'villager' || activeRole === 'hunter' || activeRole === 'mayor' ? (
+              {activeRole === 'villager' ||
+              activeRole === 'hunter' ||
+              activeRole === 'mayor' ||
+              activeRole === 'jester' ||
+              (activeRole === 'cupid' && (local.dayNumber > 1 || local.cupidDone)) ? (
                 <button
                   type="button"
                   onClick={() => advanceLocalNight({})}
@@ -1473,6 +1740,57 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 >
                   Ocultar y dormir
                 </button>
+              ) : activeRole === 'cupid' ? (
+                <div className="space-y-2.5">
+                  <div className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                    Elige a 2 jugadores para enlazarlos como Enamorados en esta partida:
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {local.alive.map((isAlive, idx) => {
+                      if (!isAlive) return null;
+                      if (!local.config.cupidCanSelfLink && idx === activeSeat) return null;
+                      const picked = localCupidPick.includes(idx);
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            soundService.tap();
+                            setLocalCupidPick((prev) => {
+                              if (prev.includes(idx)) return prev.filter((s) => s !== idx);
+                              if (prev.length >= 2) return [prev[1], idx];
+                              return [...prev, idx];
+                            });
+                          }}
+                          className={`min-h-[40px] rounded-xl border text-xs font-bold ${
+                            picked
+                              ? 'border-rose-600 bg-rose-600 text-white'
+                              : 'border-neutral-300 dark:border-neutral-700'
+                          }`}
+                        >
+                          {picked ? '💘 ' : ''}J{idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={localCupidPick.length !== 2}
+                    onClick={() => {
+                      if (localCupidPick.length !== 2) return;
+                      soundService.step();
+                      advanceLocalNight({
+                        lovers: [localCupidPick[0], localCupidPick[1]],
+                        cupidDone: true,
+                      });
+                    }}
+                    className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40"
+                  >
+                    {localCupidPick.length === 2
+                      ? `Enlazar J${localCupidPick[0] + 1} y J${localCupidPick[1] + 1} y pasar`
+                      : 'Selecciona 2 jugadores'}
+                  </button>
+                </div>
               ) : activeRole === 'witch' ? (
                 <div className="space-y-2.5 text-left">
                   {local.witchHealLeft ? (
@@ -1603,6 +1921,8 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                                   p.config.seerMode === 'team_only'
                                     ? targetRole === 'wolf'
                                       ? 'Lobo'
+                                      : targetRole === 'jester'
+                                      ? 'Independiente'
                                       : 'Pueblo'
                                     : ROLE_LABELS[targetRole];
                                 return {
@@ -1659,16 +1979,25 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                   onClick={() => {
                     soundService.step();
                     setLocal((p) => {
-                      const alive = p.alive.map((a, i) => (i === idx ? false : a));
+                      const alive = [...p.alive];
+                      const deaths: number[] = [];
+                      const heartbreakNotes: string[] = [];
+                      applyLocalKill(
+                        idx,
+                        alive,
+                        p.roles,
+                        p.config,
+                        p.lovers,
+                        deaths,
+                        heartbreakNotes
+                      );
                       const shotMsg = `¡Último disparo del Cazador! ${formatLocalVictim(
                         idx,
                         p.roles,
                         p.config
-                      )} cayó.`;
-                      const wolves = alive.filter((a, i) => a && p.roles[i] === 'wolf').length;
-                      const others = alive.filter((a, i) => a && p.roles[i] !== 'wolf').length;
-                      if (wolves === 0 || wolves >= others) {
-                        const side = wolves === 0 ? 'town' : 'wolves';
+                      )} cayó.${heartbreakNotes.length ? ` ${heartbreakNotes.join(' ')}` : ''}`;
+                      const side = checkLocalWin(alive, p.roles, p.lovers);
+                      if (side) {
                         recordStats(side === 'town');
                         return {
                           ...p,
@@ -1714,10 +2043,8 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
             onClick={() => {
               soundService.tap();
               setLocal((p) => {
-                const wolves = p.alive.filter((a, i) => a && p.roles[i] === 'wolf').length;
-                const others = p.alive.filter((a, i) => a && p.roles[i] !== 'wolf').length;
-                if (wolves === 0 || wolves >= others) {
-                  const side = wolves === 0 ? 'town' : 'wolves';
+                const side = checkLocalWin(p.alive, p.roles, p.lovers);
+                if (side) {
                   recordStats(side === 'town');
                   return {
                     ...p,
@@ -1775,27 +2102,68 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                   type="button"
                   onClick={() => {
                     soundService.tap();
-                    const alive = local.alive.map((a, i) => (i === idx ? false : a));
+                    const alive = [...local.alive];
+                    const deaths: number[] = [];
+                    const heartbreakNotes: string[] = [];
+
+                    if (local.roles[idx] === 'jester') {
+                      applyLocalKill(
+                        idx,
+                        alive,
+                        local.roles,
+                        local.config,
+                        local.lovers,
+                        deaths,
+                        heartbreakNotes
+                      );
+                      const jesterMsg = `El pueblo linchó a J${idx + 1} (Bufón).${
+                        heartbreakNotes.length ? ` ${heartbreakNotes.join(' ')}` : ''
+                      }`;
+                      recordStats(false);
+                      setLocal((p) => ({
+                        ...p,
+                        alive,
+                        phase: 'finished',
+                        winnerSide: 'jester',
+                        dawnMsg: jesterMsg,
+                      }));
+                      return;
+                    }
+
+                    applyLocalKill(
+                      idx,
+                      alive,
+                      local.roles,
+                      local.config,
+                      local.lovers,
+                      deaths,
+                      heartbreakNotes
+                    );
                     const lynchMsg = `${formatLocalVictim(
                       idx,
                       local.roles,
                       local.config
-                    )} fue expulsado.`;
-                    if (local.roles[idx] === 'hunter' && local.config.hunterRevenge) {
-                      setLocal((p) => ({
-                        ...p,
-                        alive,
-                        phase: 'hunter_revenge',
-                        pendingHunterSeat: idx,
-                        hunterResumeTo: 'night_pass',
-                        dawnMsg: lynchMsg,
-                      }));
-                      return;
+                    )} fue expulsado.${
+                      heartbreakNotes.length ? ` ${heartbreakNotes.join(' ')}` : ''
+                    }`;
+
+                    if (local.config.hunterRevenge) {
+                      const deadHunter = deaths.find((d) => local.roles[d] === 'hunter');
+                      if (deadHunter !== undefined) {
+                        setLocal((p) => ({
+                          ...p,
+                          alive,
+                          phase: 'hunter_revenge',
+                          pendingHunterSeat: deadHunter,
+                          hunterResumeTo: 'night_pass',
+                          dawnMsg: lynchMsg,
+                        }));
+                        return;
+                      }
                     }
-                    const wolves = alive.filter((a, i) => a && local.roles[i] === 'wolf').length;
-                    const others = alive.filter((a, i) => a && local.roles[i] !== 'wolf').length;
-                    if (wolves === 0 || wolves >= others) {
-                      const side = wolves === 0 ? 'town' : 'wolves';
+
+                    const side = checkLocalWin(alive, local.roles, local.lovers);
+                    if (side) {
                       recordStats(side === 'town');
                       setLocal((p) => ({
                         ...p,
@@ -1848,10 +2216,13 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
       {/* FINISHED (LOCAL) */}
       {local.phase === 'finished' && (
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-6 text-center space-y-3">
-          <h3 className="text-lg font-extrabold">
-            {local.winnerSide === 'town' ? '¡Gana el Pueblo!' : '¡Ganan los Lobos!'}
-          </h3>
+          <h3 className="text-lg font-extrabold">{formatWinnerTitle(local.winnerSide)}</h3>
           <p className="text-xs text-neutral-500">{local.dawnMsg}</p>
+          {local.lovers && (
+            <div className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
+              💘 Enamorados: J{local.lovers[0] + 1} y J{local.lovers[1] + 1}
+            </div>
+          )}
           <div className="flex flex-wrap justify-center gap-1.5 text-[11px]">
             {local.roles.map((r, i) => (
               <span key={i} className="px-2 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 font-semibold">

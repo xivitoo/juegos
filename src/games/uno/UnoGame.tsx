@@ -167,6 +167,9 @@ export const UnoGame: React.FC<UnoGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (won) {
+      storageService.addXoin(20, 'Victoria en El UNO');
+    }
   };
 
   useEffect(() => {

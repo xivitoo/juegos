@@ -3,7 +3,14 @@ import { flushSync } from 'react-dom';
 import type { YahtzeeDiceCount } from '../server/types';
 import { GAME_CATALOG, GameId, SidebarTab } from './types/games';
 import { DictionaryData, dictionaryService } from './services/dictionaryService';
-import { storageService, SuiteStats, ThemeMode } from './services/storageService';
+import {
+  DailyClaimResult,
+  DailyLoyaltyState,
+  storageService,
+  SuiteStats,
+  ThemeMode,
+  XoinEventDetail,
+} from './services/storageService';
 import { useOnlineStatus, usePWAInstall } from './services/pwaService';
 import { soundService } from './services/soundService';
 import {
@@ -64,6 +71,8 @@ import { MemoryGame, MemoryGrid, MemoryMode } from './games/memory/MemoryGame';
 import { CheckersGame, CheckersMode } from './games/checkers/CheckersGame';
 import { ChessGame, ChessMode } from './games/chess/ChessGame';
 import { BingoGame } from './games/bingo/BingoGame';
+import { CluedoGame } from './games/cluedo/CluedoGame';
+import { BilliardsGame, BilliardsMode } from './games/billiards/BilliardsGame';
 
 const ONLINE_GAMES: ReadonlySet<GameId> = new Set([
   'blackjack',
@@ -94,6 +103,8 @@ const ONLINE_GAMES: ReadonlySet<GameId> = new Set([
   'chess',
   'roulette',
   'bingo',
+  'cluedo',
+  'billiards',
 ]);
 
 export default function App() {
@@ -106,6 +117,9 @@ export default function App() {
 
   const [stats, setStats] = useState<SuiteStats>(() => storageService.getStats());
   const [chips, setChips] = useState<number>(() => storageService.getChips());
+  const [loyalty, setLoyalty] = useState<DailyLoyaltyState>(() => storageService.getLoyaltyState());
+  const [dailyBanner, setDailyBanner] = useState<DailyClaimResult | null>(null);
+  const [xoinToast, setXoinToast] = useState<XoinEventDetail | null>(null);
   const [dictionary, setDictionary] = useState<DictionaryData | null>(null);
   const [gameMeta, setGameMeta] = useState<string>('');
   const [restartNonce, setRestartNonce] = useState(0);
@@ -151,6 +165,7 @@ export default function App() {
   const [chessMode, setChessMode] = useState<ChessMode>('ai-hard');
   const [rouletteMode, setRouletteMode] = useState<'solo' | 'online'>('solo');
   const [bingoMode, setBingoMode] = useState<'solo' | 'local' | 'online'>('solo');
+  const [billiardsMode, setBilliardsMode] = useState<BilliardsMode>('ai-hard');
   const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(null);
 
   // Modals
@@ -197,6 +212,54 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Unified Xoin wallet & daily loyalty bonus sync
+  useEffect(() => {
+    let toastTimer: number | null = null;
+    const checkDaily = () => {
+      const claimed = storageService.claimDailyXoinBonus();
+      if (claimed) {
+        setDailyBanner(claimed);
+        setChips(claimed.totalXoin);
+        setLoyalty(storageService.getLoyaltyState());
+      }
+    };
+    checkDaily();
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkDaily();
+      }
+    };
+    const onChipsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<number>).detail;
+      if (typeof detail === 'number') setChips(detail);
+    };
+    const onLoyaltyUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<DailyLoyaltyState>).detail;
+      if (detail) setLoyalty(detail);
+    };
+    const onXoinEvent = (e: Event) => {
+      const detail = (e as CustomEvent<XoinEventDetail>).detail;
+      if (!detail) return;
+      if (detail.reason === 'Regalo diario' || detail.reason === '¡10 días seguidos!') return;
+      setXoinToast(detail);
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => setXoinToast(null), 2600);
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('xiviot-chips-updated', onChipsUpdated);
+    window.addEventListener('xiviot-loyalty-updated', onLoyaltyUpdated);
+    window.addEventListener('xiviot-xoin-event', onXoinEvent);
+    return () => {
+      if (toastTimer) window.clearTimeout(toastTimer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('xiviot-chips-updated', onChipsUpdated);
+      window.removeEventListener('xiviot-loyalty-updated', onLoyaltyUpdated);
+      window.removeEventListener('xiviot-xoin-event', onXoinEvent);
+    };
+  }, []);
+
   // Parse ?sala=XXXXXX invite link and route straight into Online mode
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -240,6 +303,7 @@ export default function App() {
     else if (targetGame === 'chess') setChessMode('online');
     else if (targetGame === 'roulette') setRouletteMode('online');
     else if (targetGame === 'bingo') setBingoMode('online');
+    else if (targetGame === 'billiards') setBilliardsMode('online');
 
     setPendingRoomCode(code);
   }, []); // run once on initial page load
@@ -614,7 +678,7 @@ export default function App() {
         return (
           <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
             {pillBtn(puebloMode === 'local', 'Local (Pasar móvil)', () => setPuebloMode('local'), 'pul')}
-            {pillBtn(puebloMode === 'online', 'Online (4–10J)', () => setPuebloMode('online'), 'puo')}
+            {pillBtn(puebloMode === 'online', 'Online (4–12J)', () => setPuebloMode('online'), 'puo')}
           </div>
         );
       case 'domino':
@@ -743,6 +807,16 @@ export default function App() {
             {pillBtn(bingoMode === 'solo', 'Solitario', () => setBingoMode('solo'), 'bgs')}
             {pillBtn(bingoMode === 'local', 'Local (2–4J)', () => setBingoMode('local'), 'bgl')}
             {pillBtn(bingoMode === 'online', 'Online (2–10J)', () => setBingoMode('online'), 'bgo')}
+          </div>
+        );
+      case 'cluedo':
+        return null;
+      case 'billiards':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(billiardsMode === 'ai-easy', 'IA Fácil', () => setBilliardsMode('ai-easy'), 'bae')}
+            {pillBtn(billiardsMode === 'ai-hard', 'IA Difícil', () => setBilliardsMode('ai-hard'), 'bah')}
+            {pillBtn(billiardsMode === 'online', 'Online (2J)', () => setBilliardsMode('online'), 'bao')}
           </div>
         );
     }
@@ -1117,6 +1191,8 @@ export default function App() {
           <div className="h-full w-full overflow-y-auto native-scroll px-3.5 sm:px-6 py-2">
             <PokerGame
               mode={pokerMode}
+              chips={chips}
+              onChipsChange={handleChipsChange}
               restartNonce={restartNonce}
               stats={stats}
               onStatsChange={setStats}
@@ -1195,11 +1271,36 @@ export default function App() {
         return (
           <BingoGame
             mode={bingoMode}
+            chips={chips}
+            onChipsChange={handleChipsChange}
             restartNonce={restartNonce}
             stats={stats}
             onStatsChange={setStats}
             onMetaChange={setGameMeta}
             initialRoomCode={activeGame === 'bingo' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'cluedo':
+        return (
+          <CluedoGame
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'cluedo' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'billiards':
+        return (
+          <BilliardsGame
+            mode={billiardsMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'billiards' ? pendingRoomCode : null}
             onInitialRoomConsumed={consumePendingRoom}
           />
         );
@@ -1233,6 +1334,7 @@ export default function App() {
             activeGame={activeGame}
             stats={stats}
             chips={chips}
+            loyalty={loyalty}
             wordCount={dictionary?.totalCount ?? 0}
             preserveEnie={preserveEnie}
             onToggleEnie={handleToggleEnie}
@@ -1334,6 +1436,24 @@ export default function App() {
 
             {/* Quick Square Action Buttons */}
             <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.tap();
+                  setSidebarTab('records');
+                  if (window.innerWidth < 1024) {
+                    setSheetHeight('mid');
+                  }
+                }}
+                title={`Cartera única: ${chips.toLocaleString('es-ES')} Xoin · Racha ${loyalty.streak}/10`}
+                className="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1.5 text-xs font-bold text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
+              >
+                <span className="font-mono-tabular">{chips.toLocaleString('es-ES')}</span>
+                <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                  Xoin
+                </span>
+              </button>
+
               {!isInstalled && (isInstallable || isIOS) && (
                 <button
                   type="button"
@@ -1435,6 +1555,7 @@ export default function App() {
           activeGame={activeGame}
           stats={stats}
           chips={chips}
+          loyalty={loyalty}
           wordCount={dictionary?.totalCount ?? 0}
           preserveEnie={preserveEnie}
           onToggleEnie={handleToggleEnie}
@@ -1492,6 +1613,92 @@ export default function App() {
           </a>
         </nav>
       </footer>
+
+      {/* Floating Xoin Event Toast */}
+      {xoinToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed z-40 left-1/2 -translate-x-1/2 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] lg:bottom-6 pointer-events-none px-3.5 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-lg text-xs font-bold flex items-center gap-2 border border-white/10 dark:border-black/10"
+        >
+          <span className="font-mono-tabular">
+            {xoinToast.insufficient
+              ? `Necesitas ${xoinToast.required ?? 10} Xoin`
+              : xoinToast.delta > 0
+              ? `+${xoinToast.delta} Xoin`
+              : `${xoinToast.delta} Xoin`}
+          </span>
+          {xoinToast.reason && (
+            <span className="font-normal opacity-80">· {xoinToast.reason}</span>
+          )}
+        </div>
+      )}
+
+      {/* Daily Xoin Loyalty Gift Banner */}
+      {dailyBanner && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Regalo diario de Xoin"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 shadow-xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                  {dailyBanner.isMilestone10 ? '¡Hito de 10 días seguidos!' : 'Fidelidad diaria'}
+                </div>
+                <h2 className="text-lg font-bold text-neutral-950 dark:text-white mt-0.5">
+                  +{dailyBanner.reward.toLocaleString('es-ES')} Xoin de regalo
+                </h2>
+              </div>
+              <span className="font-mono-tabular px-2.5 py-1 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold">
+                Día {dailyBanner.dayInCycle}/10
+              </span>
+            </div>
+
+            <div className="grid grid-cols-10 gap-1.5">
+              {Array.from({ length: 10 }, (_, i) => {
+                const filled = i < dailyBanner.dayInCycle;
+                return (
+                  <div
+                    key={i}
+                    className={`h-2 rounded-full ${
+                      filled
+                        ? 'bg-neutral-900 dark:bg-white'
+                        : 'bg-neutral-200 dark:bg-neutral-800'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+
+            <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+              {dailyBanner.isMilestone10
+                ? '¡Has completado 10 días consecutivos! Disfruta de tus 1.000 Xoin en cualquiera de los juegos.'
+                : `Racha actual: ${dailyBanner.streak} ${dailyBanner.streak === 1 ? 'día' : 'días'}. Vuelve mañana por +50 Xoin más y consigue +1.000 Xoin al llegar a 10 días seguidos.`}
+            </p>
+
+            <div className="rounded-xl bg-neutral-100 dark:bg-neutral-900 px-3 py-2 flex items-center justify-between text-xs">
+              <span className="text-neutral-500 dark:text-neutral-400">Tu cartera Xoin</span>
+              <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
+                {dailyBanner.totalXoin.toLocaleString('es-ES')} Xoin
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundService.win();
+                setDailyBanner(null);
+              }}
+              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold hover:opacity-90 active:scale-[0.98]"
+            >
+              Recoger y jugar
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Floating Ko-fi Donation Notification */}
       <KofiDonationToast hidden={isMobileKeyboardOpen} />

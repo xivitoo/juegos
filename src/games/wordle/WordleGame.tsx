@@ -221,8 +221,13 @@ export const WordleGame: React.FC<WordleGameProps> = ({
     storageService.saveGameState(stateKey, savedObj);
 
     if (isWon || isLost) {
-      if (isWon) soundService.win();
-      else soundService.error();
+      if (isWon) {
+        soundService.win();
+        storageService.addXoin(
+          mode === 'daily' ? 25 : 20,
+          mode === 'daily' ? 'Wordle diario resuelto' : 'Wordle resuelto'
+        );
+      } else soundService.error();
 
       const updated = storageService.updateStats((prev) => {
         const cur = prev.wordle[length] || {

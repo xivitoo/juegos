@@ -18,7 +18,9 @@ export type ExtraOnlineGameId =
   | 'checkers'
   | 'chess'
   | 'roulette'
-  | 'bingo';
+  | 'bingo'
+  | 'cluedo'
+  | 'billiards';
 
 // 1. EL IMPOSTOR / EL ESPÍA (3-8P)
 export interface ImpostorPlayerDTO {
@@ -91,7 +93,7 @@ export interface PinturilloPublicState {
   myRematchVoted: boolean;
 }
 
-// 3. EL PUEBLO DUERME (4-10P)
+// 3. EL PUEBLO DUERME (4-12P)
 export type PuebloRole =
   | 'wolf'
   | 'seer'
@@ -99,6 +101,8 @@ export type PuebloRole =
   | 'witch'
   | 'hunter'
   | 'mayor'
+  | 'jester'
+  | 'cupid'
   | 'villager';
 
 export interface PuebloConfig {
@@ -108,6 +112,9 @@ export interface PuebloConfig {
   witchCount: number;
   hunterCount: number;
   mayorCount: number;
+  jesterCount: number;
+  cupidCount: number;
+  cupidCanSelfLink: boolean;
   seerMode: 'exact_role' | 'team_only';
   doctorCanSelfHeal: boolean;
   doctorRepeatTarget: boolean;
@@ -128,6 +135,7 @@ export interface PuebloSeerFinding {
 
 export interface PuebloPlayerDTO {
   seat: number;
+  name: string;
   connected: boolean;
   alive: boolean;
   revealedRole: PuebloRole | null; // visible according to revealRoleOnDeath / finished / fellow wolves
@@ -147,6 +155,9 @@ export interface PuebloPublicState {
   mySeat: number;
   hostSeat: number;
   myRole: PuebloRole;
+  myLoverSeat: number | null;
+  myLoverName: string | null;
+  loversSeats: [number, number] | null;
   config: PuebloConfig;
   seerFindings: PuebloSeerFinding[];
   myNightSubmitted: boolean;
@@ -159,7 +170,7 @@ export interface PuebloPublicState {
   players: PuebloPlayerDTO[];
   chat: PuebloChatDTO[];
   lastDawnText: string;
-  winnerSide: 'town' | 'wolves' | null;
+  winnerSide: 'town' | 'wolves' | 'jester' | 'lovers' | null;
   rematchVotes: number;
   myRematchVoted: boolean;
 }
@@ -431,6 +442,8 @@ export interface PokerPlayerDTO {
 
 export interface PokerPublicState {
   phase: 'waiting' | 'preflop' | 'flop' | 'turn' | 'river' | 'showdown' | 'finished';
+  matchId: number;
+  buyIn: number;
   handNumber: number;
   myCards: PokerCardDTO[];
   community: PokerCardDTO[];
@@ -652,7 +665,9 @@ export type ExtraRoomSnapshot =
   | { gameId: 'checkers'; state: CheckersPublicState }
   | { gameId: 'chess'; state: ChessPublicState }
   | { gameId: 'roulette'; state: RouletteOnlinePublicState }
-  | { gameId: 'bingo'; state: BingoPublicState };
+  | { gameId: 'bingo'; state: BingoPublicState }
+  | { gameId: 'cluedo'; state: CluedoPublicState }
+  | { gameId: 'billiards'; state: BilliardsPublicState };
 
 // 18. RULETA ONLINE (2-4P)
 export interface RouletteOnlinePlayerDTO {
@@ -700,6 +715,11 @@ export interface BingoPlayerDTO {
 
 export interface BingoPublicState {
   phase: 'waiting' | 'playing' | 'finished';
+  matchId: number;
+  stake: number;
+  pot: number;
+  linePrize: number;
+  bingoPrize: number;
   mySeat: number;
   hostSeat: number;
   myCard: BingoCardDTO;
@@ -733,6 +753,7 @@ export type ExtraClientMessage =
       targetSeat?: number;
       witchHeal?: boolean;
       witchPoisonSeat?: number | null;
+      cupidTargets?: [number, number];
     }
   | { type: 'pueblo:hunter_shoot'; targetSeat: number | 'skip' }
   | { type: 'pueblo:chat'; text: string }
@@ -758,6 +779,7 @@ export type ExtraClientMessage =
   | { type: 'chinchon:discard'; cardId: string; close?: boolean }
   | { type: 'chinchon:reorder'; fromIdx: number; toIdx: number }
   | { type: 'chinchon:next_round' }
+  | { type: 'poker:set_buyin'; buyIn: number }
   | { type: 'poker:action'; action: 'fold' | 'check_call' | 'raise' | 'allin'; raiseTo?: number }
   | { type: 'poker:next_hand' }
   | { type: 'monopoly:roll' }
@@ -802,6 +824,7 @@ export type ExtraClientMessage =
       promotion?: 'q' | 'r' | 'b' | 'n';
     }
   | { type: 'chess:resign' }
+  | { type: 'roulette:sync_wallet'; chips: number }
   | { type: 'roulette:place_bets'; entries: Record<string, number> }
   | { type: 'roulette:undo' }
   | { type: 'roulette:clear' }
@@ -810,8 +833,141 @@ export type ExtraClientMessage =
   | { type: 'roulette:reload' }
   | { type: 'roulette:toggle_ready' }
   | { type: 'roulette:spin' }
+  | { type: 'bingo:reroll_card' }
+  | { type: 'bingo:set_stake'; stake: number }
   | { type: 'bingo:toggle_mark'; row: number; col: number }
   | { type: 'bingo:draw_ball' }
   | { type: 'bingo:toggle_auto' }
   | { type: 'bingo:claim_line' }
-  | { type: 'bingo:claim_bingo' };
+  | { type: 'bingo:claim_bingo' }
+  | { type: 'cluedo:roll' }
+  | { type: 'cluedo:move'; r: number; c: number; usePassage?: boolean }
+  | { type: 'cluedo:suggest'; suspect: CluedoSuspectId; weapon: CluedoWeaponId }
+  | { type: 'cluedo:refute'; cardId: string }
+  | { type: 'cluedo:accuse'; suspect: CluedoSuspectId; weapon: CluedoWeaponId; room: CluedoRoomId }
+  | { type: 'cluedo:end_turn' }
+  | {
+      type: 'billiards:shoot';
+      angle: number;
+      power: number;
+      cueX?: number;
+      cueY?: number;
+    };
+
+// 20. CLUEDO ONLINE (2-6P)
+export type CluedoSuspectId = 'scarlett' | 'mustard' | 'white' | 'green' | 'peacock' | 'plum';
+export type CluedoWeaponId = 'candlestick' | 'dagger' | 'pipe' | 'revolver' | 'rope' | 'wrench';
+export type CluedoRoomId =
+  | 'kitchen'
+  | 'ballroom'
+  | 'conservatory'
+  | 'dining'
+  | 'hall'
+  | 'billiard'
+  | 'library'
+  | 'lounge'
+  | 'study';
+
+export type CluedoCardCategory = 'suspect' | 'weapon' | 'room';
+
+export interface CluedoCardDTO {
+  id: string;
+  category: CluedoCardCategory;
+  name: string;
+}
+
+export interface CluedoPlayerDTO {
+  seat: number;
+  name: string;
+  suspectId: CluedoSuspectId;
+  connected: boolean;
+  eliminated: boolean;
+  r: number;
+  c: number;
+  roomId: CluedoRoomId | null;
+  pulledIntoRoom: boolean;
+  cardCount: number;
+}
+
+export interface CluedoPendingSuggestion {
+  bySeat: number;
+  suspect: CluedoSuspectId;
+  weapon: CluedoWeaponId;
+  room: CluedoRoomId;
+  refuterSeat: number | null;
+}
+
+export interface CluedoSecretClueDTO {
+  id: string;
+  fromSeat: number;
+  fromName: string;
+  card: CluedoCardDTO;
+  round: number;
+}
+
+export interface CluedoPublicState {
+  phase: 'waiting' | 'roll' | 'move' | 'action' | 'refuting' | 'finished';
+  mySeat: number;
+  hostSeat: number;
+  turnSeat: number;
+  round: number;
+  dice: [number, number] | null;
+  stepsLeft: number;
+  suggestedThisTurn: boolean;
+  myCards: CluedoCardDTO[];
+  mySecretClues: CluedoSecretClueDTO[];
+  suspectPositions: Record<CluedoSuspectId, { r: number; c: number; roomId: CluedoRoomId | null }>;
+  players: CluedoPlayerDTO[];
+  pendingSuggestion: CluedoPendingSuggestion | null;
+  refuteCandidateIds: string[]; // populated ONLY for pending refuterSeat
+  solution: {
+    suspect: CluedoSuspectId;
+    weapon: CluedoWeaponId;
+    room: CluedoRoomId;
+  } | null; // revealed ONLY when finished
+  log: string[];
+  lastEventText: string;
+  winnerSeat: number | null;
+  rematchVotes: number;
+  myRematchVoted: boolean;
+}
+
+// 21. BILLAR 2D ONLINE (2P)
+export type BilliardsGroup = 'solids' | 'stripes';
+
+export interface BilliardsBallDTO {
+  id: number; // 0 = cue ball, 1-7 = solids, 8 = black 8, 9-15 = stripes
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  pocketed: boolean;
+}
+
+export interface BilliardsShotRecord {
+  shotId: number;
+  shooterSeat: number;
+  angle: number;
+  power: number;
+  ballsBefore: BilliardsBallDTO[];
+  pocketedIds: number[];
+  firstHitBallId: number | null;
+  foulReason: string | null;
+}
+
+export interface BilliardsPublicState {
+  phase: 'waiting' | 'playing' | 'finished';
+  mySeat: number;
+  turnSeat: 0 | 1;
+  shotCount: number;
+  balls: BilliardsBallDTO[];
+  groups: [BilliardsGroup | null, BilliardsGroup | null];
+  ballInHand: boolean;
+  isBreakShot: boolean;
+  lastShot: BilliardsShotRecord | null;
+  winnerSeat: 0 | 1 | null;
+  winReason: string | null;
+  lastEventText: string;
+  rematchVotes: number;
+  myRematchVoted: boolean;
+}

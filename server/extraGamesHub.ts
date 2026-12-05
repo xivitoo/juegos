@@ -106,6 +106,19 @@ import {
   startBingoMatch,
   startRouletteMatch,
 } from './casinoBingoLogic.ts';
+import {
+  type BilliardsInternal,
+  type CluedoInternal,
+  buildBilliardsSnapshot,
+  buildCluedoSnapshot,
+  createInitialBilliards,
+  createInitialCluedo,
+  handleBilliardsMessage,
+  handleCluedoMessage,
+  handleCluedoPlayerDrop,
+  startBilliardsMatch,
+  startCluedoMatch,
+} from './cluedoBilliardsLogic.ts';
 
 export type ExtraInternalGame =
   | ImpostorInternal
@@ -125,7 +138,9 @@ export type ExtraInternalGame =
   | CheckersInternal
   | ChessInternal
   | RouletteInternal
-  | BingoInternal;
+  | BingoInternal
+  | CluedoInternal
+  | BilliardsInternal;
 
 export const EXTRA_ONLINE_GAME_IDS: ReadonlySet<ExtraOnlineGameId> = new Set([
   'impostor',
@@ -146,6 +161,8 @@ export const EXTRA_ONLINE_GAME_IDS: ReadonlySet<ExtraOnlineGameId> = new Set([
   'chess',
   'roulette',
   'bingo',
+  'cluedo',
+  'billiards',
 ]);
 
 export function isExtraOnlineGameId(gameId: OnlineGameId): gameId is ExtraOnlineGameId {
@@ -159,11 +176,12 @@ export function getExtraRoomLimits(gameId: ExtraOnlineGameId): { min: number; ma
     case 'pinturillo':
       return { min: 2, max: 8 };
     case 'pueblo':
-      return { min: 4, max: 10 };
+      return { min: 4, max: 12 };
     case 'presidente':
     case 'mentiroso':
     case 'uno':
     case 'poker':
+    case 'cluedo':
       return { min: 2, max: 6 };
     case 'yahtzee':
     case 'domino':
@@ -178,6 +196,7 @@ export function getExtraRoomLimits(gameId: ExtraOnlineGameId): { min: number; ma
     case 'memory':
     case 'checkers':
     case 'chess':
+    case 'billiards':
       return { min: 2, max: 2 };
   }
 }
@@ -220,6 +239,10 @@ export function createInitialExtraGame(gameId: OnlineGameId): ExtraInternalGame 
       return createInitialRoulette();
     case 'bingo':
       return createInitialBingo();
+    case 'cluedo':
+      return createInitialCluedo();
+    case 'billiards':
+      return createInitialBilliards();
     default:
       return null;
   }
@@ -286,6 +309,12 @@ export function startExtraGameMatch(
     case 'bingo':
       startBingoMatch(game, activeSeats, ctx);
       break;
+    case 'cluedo':
+      startCluedoMatch(game, activeSeats, ctx);
+      break;
+    case 'billiards':
+      startBilliardsMatch(game, activeSeats);
+      break;
   }
 }
 
@@ -331,6 +360,10 @@ export function buildExtraGameSnapshot(
       return buildRouletteSnapshot(game, seat, ctx);
     case 'bingo':
       return buildBingoSnapshot(game, seat, ctx);
+    case 'cluedo':
+      return buildCluedoSnapshot(game, seat, ctx);
+    case 'billiards':
+      return buildBilliardsSnapshot(game, seat);
   }
 }
 
@@ -377,6 +410,10 @@ export function handleExtraGameMessage(
       return handleRouletteMessage(game, seat, msg, ctx);
     case 'bingo':
       return handleBingoMessage(game, seat, msg, ctx);
+    case 'cluedo':
+      return handleCluedoMessage(game, seat, msg, ctx);
+    case 'billiards':
+      return handleBilliardsMessage(game, seat, msg, ctx);
   }
 }
 
@@ -484,5 +521,7 @@ export function handleExtraPlayerDrop(
     if (game.turnSeat === droppedSeat) {
       handlePokerMessage(game, droppedSeat, { type: 'poker:action', action: 'fold' }, ctx);
     }
+  } else if (game.kind === 'cluedo') {
+    handleCluedoPlayerDrop(game, droppedSeat, ctx);
   }
 }

@@ -195,7 +195,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
   }, [reelsCount, restartNonce]);
 
   useEffect(() => {
-    onMetaChange(`${reelsCount}×${reelsCount} · ${chips.toLocaleString('es-ES')} fichas`);
+    onMetaChange(`${reelsCount}×${reelsCount} · ${chips.toLocaleString('es-ES')} Xoin`);
   }, [reelsCount, chips, onMetaChange]);
 
   useEffect(() => {
@@ -458,7 +458,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
       <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-neutral-200 dark:border-neutral-800">
         <div>
           <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-            Fichas disponibles
+            Xoin disponibles
           </div>
           <div className="font-mono-tabular text-lg sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
             {chips.toLocaleString('es-ES')}
@@ -469,11 +469,11 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
             type="button"
             onClick={() => {
               soundService.win();
-              onChipsChange(chips + 500);
+              storageService.addXoin(50, 'Rescate Tragaperras');
             }}
             className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
           >
-            Recargar +500
+            Rescate +50 Xoin
           </button>
         ) : (
           <button
@@ -600,7 +600,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
               ) : lastWin ? (
                 <span className="font-mono-tabular text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
                   {lastWin.amount > 0
-                    ? `${lastWin.text} · +${lastWin.amount.toLocaleString('es-ES')} fichas`
+                    ? `${lastWin.text} · +${lastWin.amount.toLocaleString('es-ES')} Xoin`
                     : lastWin.text}
                 </span>
               ) : (
@@ -672,7 +672,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
           onClick={spin}
           className="w-full h-[clamp(40px,6dvh,50px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-transform"
         >
-          {spinning ? 'Girando...' : `Tirar (${bet} fichas)`}
+          {spinning ? 'Girando...' : `Tirar (${bet} Xoin)`}
         </button>
       </div>
     </div>

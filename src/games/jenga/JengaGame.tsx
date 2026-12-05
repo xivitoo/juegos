@@ -219,9 +219,12 @@ export const JengaGame: React.FC<JengaGameProps> = ({
 
       const score = movesRef.current;
       const loser = turnSeatRef.current;
+      const soloReward = playerCount === 1 && score >= 5 ? (score >= 12 ? 20 : 10) : 0;
       const msg =
         playerCount === 1
-          ? `¡Torre derrumbada! Lograste extraer ${score} bloques`
+          ? `¡Torre derrumbada! Lograste extraer ${score} bloques${
+              soloReward > 0 ? ` · +${soloReward} Xoin` : ''
+            }`
           : `¡Derrumbe en el turno de J${loser + 1}! Ganan los demás`;
       setStatusText(msg);
 
@@ -234,6 +237,9 @@ export const JengaGame: React.FC<JengaGameProps> = ({
         },
       }));
       onStatsChange(nextStats);
+      if (soloReward > 0) {
+        storageService.addXoin(soloReward, 'Partida en Jenga Solitario');
+      }
     },
     [onStatsChange, playerCount]
   );

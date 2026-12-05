@@ -262,6 +262,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
           );
         } else {
           soundService.step();
+          storageService.addXoin(5, 'Empate 4 en Raya');
           onStatsChange(
             storageService.updateStats((st) => ({
               ...st,
@@ -304,6 +305,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
     const mySeat = online.room.mySeat;
     if (onlineState.winnerSeat === 'draw') {
       soundService.step();
+      storageService.addXoin(5, 'Empate 4 en Raya Online');
       onStatsChange(
         storageService.updateStats((st) => ({
           ...st,
@@ -312,6 +314,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
       );
     } else if (onlineState.winnerSeat === mySeat) {
       soundService.win();
+      storageService.addXoin(20, 'Victoria 4 en Raya Online');
       onStatsChange(
         storageService.updateStats((st) => ({
           ...st,
@@ -381,6 +384,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
       if (res.winner === 'draw') {
         soundService.step();
         if (isAIMode) {
+          storageService.addXoin(5, 'Empate 4 en Raya');
           onStatsChange(
             storageService.updateStats((st) => ({
               ...st,
@@ -392,6 +396,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
         soundService.win();
         setScores(([a, b]) => (res.winner === 0 ? [a + 1, b] : [a, b + 1]));
         if (isAIMode) {
+          storageService.addXoin(20, 'Victoria 4 en Raya');
           onStatsChange(
             storageService.updateStats((st) => ({
               ...st,

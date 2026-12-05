@@ -196,6 +196,9 @@ export const CatanGame: React.FC<CatanGameProps> = ({
       },
     }));
     onStatsChange(next);
+    if (won) {
+      storageService.addXoin(30, 'Victoria en Catan');
+    }
   };
 
   useEffect(() => {

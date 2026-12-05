@@ -368,8 +368,10 @@ export const VirusGame: React.FC<VirusGameProps> = ({
       setSoloText(res.actionText);
       if (res.winnerSeat !== null) {
         const won = res.winnerSeat === 0;
-        if (won) soundService.win();
-        else soundService.error();
+        if (won) {
+          soundService.win();
+          storageService.addXoin(20, 'Victoria en Virus!');
+        } else soundService.error();
         setSoloWinner(res.winnerSeat);
         onStatsChange(
           storageService.updateStats((st) => ({
@@ -416,8 +418,10 @@ export const VirusGame: React.FC<VirusGameProps> = ({
     if (recordedOnlineRef.current === key) return;
     recordedOnlineRef.current = key;
     const won = onlineState.winnerSeat === online.room.mySeat;
-    if (won) soundService.win();
-    else soundService.error();
+    if (won) {
+      soundService.win();
+      storageService.addXoin(20, 'Victoria Virus! Online');
+    } else soundService.error();
     onStatsChange(
       storageService.updateStats((st) => ({
         ...st,
@@ -474,8 +478,10 @@ export const VirusGame: React.FC<VirusGameProps> = ({
     setSoloText(res.actionText);
     if (res.winnerSeat !== null) {
       const won = res.winnerSeat === 0;
-      if (won) soundService.win();
-      else soundService.error();
+      if (won) {
+        soundService.win();
+        storageService.addXoin(20, 'Victoria en Virus!');
+      } else soundService.error();
       setSoloWinner(res.winnerSeat);
       onStatsChange(
         storageService.updateStats((st) => ({
