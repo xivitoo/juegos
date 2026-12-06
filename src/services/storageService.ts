@@ -191,6 +191,14 @@ export interface XoinEventDetail {
   required?: number;
 }
 
+export interface ChallengeTelemetry {
+  xoinEarnedByGame: Partial<Record<GameId, number>>;
+  xoinBetByGame: Partial<Record<GameId, number>>;
+  hintsUsed: number;
+  hintsUsedByGame: Partial<Record<GameId, number>>;
+  claimedTiers: Record<string, number>;
+}
+
 const KEYS = {
   THEME: 'xiviot_theme',
   SOUND_MUTED: 'xiviot_muted',
@@ -200,6 +208,7 @@ const KEYS = {
   PLAYER_NAME: 'xiviot_player_name',
   LOYALTY: 'xiviot_loyalty_v1',
   STATS: 'xiviot_stats_v1',
+  CHALLENGES: 'xiviot_challenges_v1',
   STATE_PREFIX: 'xiviot_state_',
 } as const;
 
@@ -457,15 +466,23 @@ class StorageService {
     }
   }
 
-  public addXoin(amount: number, reason?: string): number {
+  public addXoin(amount: number, reason?: string, gameId?: GameId): number {
     const clean = Math.floor(amount);
     if (clean <= 0) return this.getChips();
     const next = this.setChips(this.getChips() + clean);
     this.dispatchXoinEvent({ delta: clean, reason });
+    const skipTelemetry =
+      reason === 'Regalo diario' ||
+      reason === '¡10 días seguidos!' ||
+      reason === 'Reto completado' ||
+      (reason ? reason.startsWith('Rescate') : false);
+    if (!skipTelemetry) {
+      this.recordGameXoin(gameId ?? this.getActiveGame(), clean, 0);
+    }
     return next;
   }
 
-  public spendXoin(amount: number, reason?: string): boolean {
+  public spendXoin(amount: number, reason?: string, gameId?: GameId): boolean {
     const cost = Math.floor(amount);
     if (cost <= 0) return true;
     const current = this.getChips();
@@ -475,7 +492,104 @@ class StorageService {
     }
     this.setChips(current - cost);
     this.dispatchXoinEvent({ delta: -cost, reason });
+    const targetGame = gameId ?? this.getActiveGame();
+    if (reason && reason.toLowerCase().includes('pista')) {
+      this.recordHintUsed(targetGame);
+    } else if (
+      reason &&
+      (reason.toLowerCase().includes('apuesta') || reason.toLowerCase().includes('entrada'))
+    ) {
+      this.recordGameXoin(targetGame, 0, cost);
+    }
     return true;
+  }
+
+  public getChallengeTelemetry(): ChallengeTelemetry {
+    try {
+      const raw = localStorage.getItem(KEYS.CHALLENGES);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<ChallengeTelemetry>;
+        return {
+          xoinEarnedByGame: parsed.xoinEarnedByGame || {},
+          xoinBetByGame: parsed.xoinBetByGame || {},
+          hintsUsed: typeof parsed.hintsUsed === 'number' ? parsed.hintsUsed : 0,
+          hintsUsedByGame: parsed.hintsUsedByGame || {},
+          claimedTiers: parsed.claimedTiers || {},
+        };
+      }
+    } catch {
+      // Ignore
+    }
+    return {
+      xoinEarnedByGame: {},
+      xoinBetByGame: {},
+      hintsUsed: 0,
+      hintsUsedByGame: {},
+      claimedTiers: {},
+    };
+  }
+
+  private saveChallengeTelemetry(next: ChallengeTelemetry): void {
+    try {
+      localStorage.setItem(KEYS.CHALLENGES, JSON.stringify(next));
+      window.dispatchEvent(new CustomEvent('xiviot-challenges-updated', { detail: next }));
+    } catch {
+      // Ignore
+    }
+  }
+
+  public recordGameXoin(gameId: GameId, earned: number, bet = 0): ChallengeTelemetry {
+    const cur = this.getChallengeTelemetry();
+    const cleanEarned = Math.max(0, Math.floor(earned));
+    const cleanBet = Math.max(0, Math.floor(bet));
+    if (cleanEarned === 0 && cleanBet === 0) return cur;
+    const next: ChallengeTelemetry = {
+      ...cur,
+      xoinEarnedByGame:
+        cleanEarned > 0
+          ? {
+              ...cur.xoinEarnedByGame,
+              [gameId]: (cur.xoinEarnedByGame[gameId] || 0) + cleanEarned,
+            }
+          : cur.xoinEarnedByGame,
+      xoinBetByGame:
+        cleanBet > 0
+          ? {
+              ...cur.xoinBetByGame,
+              [gameId]: (cur.xoinBetByGame[gameId] || 0) + cleanBet,
+            }
+          : cur.xoinBetByGame,
+    };
+    this.saveChallengeTelemetry(next);
+    return next;
+  }
+
+  public recordHintUsed(gameId?: GameId): ChallengeTelemetry {
+    const cur = this.getChallengeTelemetry();
+    const g = gameId ?? this.getActiveGame();
+    const next: ChallengeTelemetry = {
+      ...cur,
+      hintsUsed: cur.hintsUsed + 1,
+      hintsUsedByGame: {
+        ...cur.hintsUsedByGame,
+        [g]: (cur.hintsUsedByGame[g] || 0) + 1,
+      },
+    };
+    this.saveChallengeTelemetry(next);
+    return next;
+  }
+
+  public setClaimedTier(challengeId: string, tierCount: number): ChallengeTelemetry {
+    const cur = this.getChallengeTelemetry();
+    const next: ChallengeTelemetry = {
+      ...cur,
+      claimedTiers: {
+        ...cur.claimedTiers,
+        [challengeId]: Math.max(cur.claimedTiers[challengeId] || 0, tierCount),
+      },
+    };
+    this.saveChallengeTelemetry(next);
+    return next;
   }
 
   public getLoyaltyState(): DailyLoyaltyState {
@@ -601,9 +715,18 @@ class StorageService {
 
   public resetAllStats(): SuiteStats {
     const fresh = getDefaultStats();
+    const freshChallenges: ChallengeTelemetry = {
+      xoinEarnedByGame: {},
+      xoinBetByGame: {},
+      hintsUsed: 0,
+      hintsUsedByGame: {},
+      claimedTiers: {},
+    };
     try {
       localStorage.setItem(KEYS.STATS, JSON.stringify(fresh));
+      localStorage.setItem(KEYS.CHALLENGES, JSON.stringify(freshChallenges));
       window.dispatchEvent(new CustomEvent('xiviot-stats-updated', { detail: fresh }));
+      window.dispatchEvent(new CustomEvent('xiviot-challenges-updated', { detail: freshChallenges }));
     } catch {
       // Ignore
     }

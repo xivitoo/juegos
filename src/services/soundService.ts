@@ -11,6 +11,42 @@ class SoundService {
   public setMuted(muted: boolean): void {
     this.muted = muted;
     storageService.setMuted(muted);
+    if (muted) {
+      this.stopSpeech();
+    }
+  }
+
+  public stopSpeech(): void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore speech synthesis errors
+    }
+  }
+
+  public speak(text: string, rate = 0.94): void {
+    if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const clean = text.trim();
+    if (!clean) return;
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const utterance = new SpeechSynthesisUtterance(clean);
+      utterance.lang = 'es-ES';
+      utterance.rate = rate;
+      utterance.pitch = 1;
+      const voices = synth.getVoices();
+      const esVoice =
+        voices.find((v) => v.lang.toLowerCase().startsWith('es-es')) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith('es'));
+      if (esVoice) {
+        utterance.voice = esVoice;
+      }
+      synth.speak(utterance);
+    } catch {
+      // Ignore speech synthesis errors
+    }
   }
 
   private getContext(): AudioContext | null {

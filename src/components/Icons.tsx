@@ -618,7 +618,7 @@ export const IconKofiCup: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
   </svg>
 );
 
-export const SUITE_HOME_URL = 'https://xivitoo.github.io/';
+export const SUITE_HOME_URL = 'https://xiviot.com/';
 
 export const IconArrowLeft: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   <svg {...baseSvg} className={className} aria-hidden="true">

@@ -1,13 +1,16 @@
 import { SuiteStats } from './storageService';
 
-const DEFAULT_PUBLIC_URL = 'https://xivitoo.github.io/juegos/';
+const DEFAULT_PUBLIC_URL = 'https://xiviot.com/juegos/';
 
 export function getPublicAppUrl(hash = ''): string {
-  if (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) {
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'xiviot.com' || window.location.hostname.endsWith('.xiviot.com'))
+  ) {
     const cleanPath = window.location.pathname.endsWith('/')
       ? window.location.pathname
       : `${window.location.pathname}/`;
-    return `${window.location.origin}${cleanPath}${hash}`;
+    return `https://xiviot.com${cleanPath}${hash}`;
   }
   return `${DEFAULT_PUBLIC_URL}${hash}`;
 }
@@ -15,7 +18,11 @@ export function getPublicAppUrl(hash = ''): string {
 export function getRoomInviteUrl(gameId: string, roomCode: string): string {
   const code = encodeURIComponent(roomCode.trim().toUpperCase());
   if (typeof window !== 'undefined') {
-    return `${window.location.origin}${window.location.pathname}?sala=${code}#${gameId}`;
+    const base =
+      window.location.hostname === 'xiviot.com' || window.location.hostname.endsWith('.xiviot.com')
+        ? `https://xiviot.com${window.location.pathname}`
+        : `${window.location.origin}${window.location.pathname}`;
+    return `${base}?sala=${code}#${gameId}`;
   }
   return `${DEFAULT_PUBLIC_URL}?sala=${code}#${gameId}`;
 }

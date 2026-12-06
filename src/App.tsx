@@ -4,6 +4,7 @@ import type { YahtzeeDiceCount } from '../server/types';
 import { GAME_CATALOG, GameId, SidebarTab } from './types/games';
 import { DictionaryData, dictionaryService } from './services/dictionaryService';
 import {
+  ChallengeTelemetry,
   DailyClaimResult,
   DailyLoyaltyState,
   storageService,
@@ -11,6 +12,11 @@ import {
   ThemeMode,
   XoinEventDetail,
 } from './services/storageService';
+import {
+  claimAllReadyChallenges,
+  claimChallengeTier,
+  evaluateAllChallenges,
+} from './services/challengesService';
 import { useOnlineStatus, usePWAInstall } from './services/pwaService';
 import { soundService } from './services/soundService';
 import {
@@ -33,6 +39,7 @@ import {
 import { SidebarContent } from './components/SidebarContent';
 import { MobileBottomSheet, SheetHeight } from './components/MobileBottomSheet';
 import { GameSelectorModal, IOSInstallModal, RulesModal } from './components/Modals';
+import { ChallengesModal } from './components/ChallengesModal';
 import { KOFI_DONATION_URL, KofiDonationToast } from './components/KofiDonationToast';
 import { WordleGame, WordleLength, WordleMode } from './games/wordle/WordleGame';
 import { WordChainGame, WordChainMode } from './games/wordChain/WordChainGame';
@@ -118,6 +125,9 @@ export default function App() {
   const [stats, setStats] = useState<SuiteStats>(() => storageService.getStats());
   const [chips, setChips] = useState<number>(() => storageService.getChips());
   const [loyalty, setLoyalty] = useState<DailyLoyaltyState>(() => storageService.getLoyaltyState());
+  const [challengeTelemetry, setChallengeTelemetry] = useState<ChallengeTelemetry>(() =>
+    storageService.getChallengeTelemetry()
+  );
   const [dailyBanner, setDailyBanner] = useState<DailyClaimResult | null>(null);
   const [xoinToast, setXoinToast] = useState<XoinEventDetail | null>(null);
   const [dictionary, setDictionary] = useState<DictionaryData | null>(null);
@@ -171,6 +181,7 @@ export default function App() {
   // Modals
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [challengesOpen, setChallengesOpen] = useState(false);
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [isMobileKeyboardOpen, setIsMobileKeyboardOpen] = useState(false);
 
@@ -247,16 +258,23 @@ export default function App() {
       toastTimer = window.setTimeout(() => setXoinToast(null), 2600);
     };
 
+    const onChallengesUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<ChallengeTelemetry>).detail;
+      if (detail) setChallengeTelemetry(detail);
+    };
+
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('xiviot-chips-updated', onChipsUpdated);
     window.addEventListener('xiviot-loyalty-updated', onLoyaltyUpdated);
     window.addEventListener('xiviot-xoin-event', onXoinEvent);
+    window.addEventListener('xiviot-challenges-updated', onChallengesUpdated);
     return () => {
       if (toastTimer) window.clearTimeout(toastTimer);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('xiviot-chips-updated', onChipsUpdated);
       window.removeEventListener('xiviot-loyalty-updated', onLoyaltyUpdated);
       window.removeEventListener('xiviot-xoin-event', onXoinEvent);
+      window.removeEventListener('xiviot-challenges-updated', onChallengesUpdated);
     };
   }, []);
 
@@ -320,20 +338,49 @@ export default function App() {
   // Dynamic SEO title, description & canonical sync per active game
   useEffect(() => {
     const game = GAME_CATALOG.find((g) => g.id === activeGame);
-    if (game) {
-      document.title = `${game.name} · Juegos by XivIoT`;
-    } else {
-      document.title = `Juegos by XivIoT – ${GAME_CATALOG.length} Juegos Clásicos Gratis y Offline`;
-    }
-    const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+    const defaultTitle = `Juegos by XivIoT – ${GAME_CATALOG.length} Juegos Clásicos Gratis y Online`;
+    const defaultDesc =
+      'Juega gratis sin registro a 38 juegos clásicos online y offline: Ajedrez, Parchís, Billar 2D, Cluedo, Bingo, Póker, Wordle, Monopoly, Catan, Sudoku y más.';
+
+    const pageTitle = game ? `${game.name} · Juegos by XivIoT` : defaultTitle;
+    const pageDesc = game
+      ? `${game.name} gratis en Juegos by XivIoT: ${game.shortDesc}. Juega sin registro en xiviot.com, offline u online.`
+      : defaultDesc;
+
+    document.title = pageTitle;
+
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector<HTMLMetaElement>(selector);
+      if (el) el.content = content;
+    };
+
+    setMeta('meta[name="description"]', pageDesc);
+    setMeta('meta[property="og:title"]', pageTitle);
+    setMeta('meta[property="og:description"]', pageDesc);
+    setMeta('meta[name="twitter:title"]', pageTitle);
+    setMeta('meta[name="twitter:description"]', pageDesc);
+
+    const isProdDomain =
+      window.location.hostname === 'xiviot.com' ||
+      window.location.hostname.endsWith('.xiviot.com');
+    const cleanPath = window.location.pathname.endsWith('/')
+      ? window.location.pathname
+      : `${window.location.pathname}/`;
+    const canonicalUrl = isProdDomain
+      ? `https://xiviot.com${cleanPath}`
+      : 'https://xiviot.com/juegos/';
+
     const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonical && !window.location.hostname.endsWith('github.io')) {
-      canonical.href = cleanUrl;
-    }
-    const ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
-    if (ogUrl && !window.location.hostname.endsWith('github.io')) {
-      ogUrl.content = cleanUrl;
-    }
+    if (canonical) canonical.href = canonicalUrl;
+    const altEs = document.querySelector<HTMLLinkElement>('link[rel="alternate"][hreflang="es"]');
+    if (altEs) altEs.href = canonicalUrl;
+    const altDefault = document.querySelector<HTMLLinkElement>(
+      'link[rel="alternate"][hreflang="x-default"]'
+    );
+    if (altDefault) altDefault.href = canonicalUrl;
+
+    setMeta('meta[property="og:url"]', canonicalUrl);
+    setMeta('meta[name="twitter:url"]', canonicalUrl);
   }, [activeGame]);
 
   // Detect open mobile keyboard / focused text input on compact viewports
@@ -450,8 +497,54 @@ export default function App() {
   const handleResetStats = useCallback(() => {
     const fresh = storageService.resetAllStats();
     setStats(fresh);
+    setChallengeTelemetry(storageService.getChallengeTelemetry());
     soundService.tap();
   }, []);
+
+  const evaluatedChallenges = useMemo(
+    () =>
+      evaluateAllChallenges({
+        stats,
+        chips,
+        loyalty,
+        telemetry: challengeTelemetry,
+      }),
+    [stats, chips, loyalty, challengeTelemetry]
+  );
+
+  const readyChallengesCount = useMemo(
+    () => evaluatedChallenges.filter((c) => c.isReadyToClaim).length,
+    [evaluatedChallenges]
+  );
+
+  const handleClaimChallenge = useCallback(
+    (id: string) => {
+      const res = claimChallengeTier(id, {
+        stats,
+        chips,
+        loyalty,
+        telemetry: challengeTelemetry,
+      });
+      if (res) {
+        setChallengeTelemetry(res.nextTelemetry);
+        setChips(storageService.getChips());
+      }
+    },
+    [stats, chips, loyalty, challengeTelemetry]
+  );
+
+  const handleClaimAllChallenges = useCallback(() => {
+    const res = claimAllReadyChallenges({
+      stats,
+      chips,
+      loyalty,
+      telemetry: challengeTelemetry,
+    });
+    if (res.count > 0) {
+      setChallengeTelemetry(res.nextTelemetry);
+      setChips(storageService.getChips());
+    }
+  }, [stats, chips, loyalty, challengeTelemetry]);
 
   const handleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -1335,11 +1428,15 @@ export default function App() {
             stats={stats}
             chips={chips}
             loyalty={loyalty}
+            challenges={evaluatedChallenges}
             wordCount={dictionary?.totalCount ?? 0}
             preserveEnie={preserveEnie}
             onToggleEnie={handleToggleEnie}
             onSelectGame={selectGame}
             onOpenDailyWordle={handleOpenDailyWordle}
+            onClaimChallenge={handleClaimChallenge}
+            onClaimAllChallenges={handleClaimAllChallenges}
+            onOpenChallengesModal={() => setChallengesOpen(true)}
             onResetStats={handleResetStats}
           />
         </div>
@@ -1351,7 +1448,11 @@ export default function App() {
           {(
             [
               { id: 'games', label: 'Juegos', icon: IconGamepad },
-              { id: 'daily', label: 'Retos', icon: IconCalendar },
+              {
+                id: 'daily',
+                label: readyChallengesCount > 0 ? `Retos (${readyChallengesCount})` : 'Retos',
+                icon: IconCalendar,
+              },
               { id: 'records', label: 'Récords', icon: IconTrophy },
             ] as const
           ).map((item) => {
@@ -1372,7 +1473,7 @@ export default function App() {
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                <span className="text-[11px] font-semibold leading-none">{item.label}</span>
+                <span className="font-mono-tabular text-[11px] font-semibold leading-none">{item.label}</span>
               </button>
             );
           })}
@@ -1556,11 +1657,15 @@ export default function App() {
           stats={stats}
           chips={chips}
           loyalty={loyalty}
+          challenges={evaluatedChallenges}
           wordCount={dictionary?.totalCount ?? 0}
           preserveEnie={preserveEnie}
           onToggleEnie={handleToggleEnie}
           onSelectGame={selectGame}
           onOpenDailyWordle={handleOpenDailyWordle}
+          onClaimChallenge={handleClaimChallenge}
+          onClaimAllChallenges={handleClaimAllChallenges}
+          onOpenChallengesModal={() => setChallengesOpen(true)}
           onResetStats={handleResetStats}
         />
       </MobileBottomSheet>
@@ -1577,7 +1682,11 @@ export default function App() {
           {(
             [
               { id: 'games', label: 'Juegos', icon: IconGamepad },
-              { id: 'daily', label: 'Retos', icon: IconCalendar },
+              {
+                id: 'daily',
+                label: readyChallengesCount > 0 ? `Retos (${readyChallengesCount})` : 'Retos',
+                icon: IconCalendar,
+              },
               { id: 'records', label: 'Récords', icon: IconTrophy },
             ] as const
           ).map((item) => {
@@ -1595,7 +1704,7 @@ export default function App() {
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="text-[11px] font-semibold leading-none">{item.label}</span>
+                <span className="font-mono-tabular text-[11px] font-semibold leading-none">{item.label}</span>
               </button>
             );
           })}
@@ -1714,6 +1823,15 @@ export default function App() {
         open={rulesOpen}
         game={currentCatalogGame}
         onClose={() => setRulesOpen(false)}
+      />
+      <ChallengesModal
+        open={challengesOpen}
+        activeGame={activeGame}
+        challenges={evaluatedChallenges}
+        onClaim={handleClaimChallenge}
+        onClaimAll={handleClaimAllChallenges}
+        onSelectGame={selectGame}
+        onClose={() => setChallengesOpen(false)}
       />
       <IOSInstallModal open={iosGuideOpen} onClose={() => setIosGuideOpen(false)} />
     </div>

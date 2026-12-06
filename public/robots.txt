@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://xivitoo.github.io/juegos/sitemap.xml
+Sitemap: https://xiviot.com/juegos/sitemap.xml
+Host: https://xiviot.com

@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { GAME_CATALOG, GameId, SidebarTab } from '../types/games';
 import { DailyLoyaltyState, SuiteStats } from '../services/storageService';
+import { EvaluatedChallenge } from '../services/challengesService';
 import { buildRecordsShareText, buildWhatsAppHref, getPublicAppUrl } from '../services/shareService';
+import { soundService } from '../services/soundService';
 import { GameIcon, IconCheck, IconChevronRight, IconWhatsApp } from './Icons';
 
 interface SidebarContentProps {
@@ -10,11 +12,15 @@ interface SidebarContentProps {
   stats: SuiteStats;
   chips: number;
   loyalty: DailyLoyaltyState;
+  challenges: EvaluatedChallenge[];
   wordCount: number;
   preserveEnie: boolean;
   onToggleEnie: () => void;
   onSelectGame: (id: GameId) => void;
   onOpenDailyWordle: (length: number) => void;
+  onClaimChallenge: (id: string) => void;
+  onClaimAllChallenges: () => void;
+  onOpenChallengesModal: () => void;
   onResetStats: () => void;
 }
 
@@ -39,11 +45,15 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   stats,
   chips,
   loyalty,
+  challenges,
   wordCount,
   preserveEnie,
   onToggleEnie,
   onSelectGame,
   onOpenDailyWordle,
+  onClaimChallenge,
+  onClaimAllChallenges,
+  onOpenChallengesModal,
   onResetStats,
 }) => {
   const [countdown, setCountdown] = useState('00:00:00');
@@ -252,12 +262,129 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
   if (tab === 'daily') {
     const lengths = [4, 5, 6, 7, 8];
+    const readyList = challenges.filter((c) => c.isReadyToClaim);
+    const totalReadyXoin = readyList.reduce((acc, c) => acc + c.currentReward, 0);
+    const completedTiers = challenges.reduce((acc, c) => acc + c.claimedCount, 0);
+    const totalTiers = challenges.reduce((acc, c) => acc + c.totalTiers, 0);
+    const activeGameChallenges = challenges.filter((c) => c.def.gameId === activeGame);
+    const activeGameTitle = GAME_CATALOG.find((g) => g.id === activeGame)?.name || 'Actual';
+
     return (
       <div>
+        {/* Ascending Challenges Summary */}
+        <div className="px-5 pt-4 pb-3 border-b border-neutral-100 dark:border-neutral-800 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
+                Retos ascendentes
+              </h2>
+              <p className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                {completedTiers} / {totalTiers} niveles · {challenges.length} retos
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                onOpenChallengesModal();
+              }}
+              className="min-h-[38px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-xs font-semibold text-neutral-900 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 whitespace-nowrap"
+            >
+              Ver todos
+            </button>
+          </div>
+
+          {readyList.length > 0 && (
+            <div className="rounded-xl border border-emerald-500/60 bg-emerald-50/70 dark:bg-emerald-950/25 p-2.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                  {readyList.length} {readyList.length === 1 ? 'reto listo' : 'retos listos'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.win();
+                    onClaimAllChallenges();
+                  }}
+                  className="min-h-[34px] px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+                >
+                  Reclamar +{totalReadyXoin.toLocaleString('es-ES')} Xoin
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                {readyList.slice(0, 3).map((item) => (
+                  <div
+                    key={item.def.id}
+                    className="flex items-center justify-between gap-2 text-xs bg-white/80 dark:bg-[#171717]/80 rounded-lg px-2.5 py-1.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-neutral-900 dark:text-white truncate">
+                        {item.def.title}
+                      </div>
+                      <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                        {item.def.gameName} · Nivel {item.claimedCount + 1}/{item.totalTiers}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.win();
+                        onClaimChallenge(item.def.id);
+                      }}
+                      className="min-h-[32px] px-2.5 rounded-lg bg-emerald-600 text-white font-mono-tabular text-[11px] font-bold shrink-0"
+                    >
+                      +{item.currentReward}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Active Game Challenges Quick Progress */}
+          {activeGameChallenges.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                En {activeGameTitle}
+              </div>
+              <div className="space-y-1.5">
+                {activeGameChallenges.slice(0, 4).map((item) => (
+                  <div
+                    key={item.def.id}
+                    className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/50 px-2.5 py-2 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-neutral-900 dark:text-white truncate">
+                        {item.def.title}
+                      </span>
+                      <span className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 shrink-0">
+                        N{Math.min(item.claimedCount + 1, item.totalTiers)}/{item.totalTiers}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-neutral-600 dark:text-neutral-300 leading-snug">
+                      {item.def.describe(item.currentTarget)}
+                    </div>
+                    <div className="h-1 w-full rounded-sm bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
+                      <div
+                        className={`h-full ${
+                          item.isReadyToClaim || item.isAllCompleted
+                            ? 'bg-emerald-600 dark:bg-emerald-500'
+                            : 'bg-neutral-900 dark:bg-white'
+                        }`}
+                        style={{ width: `${item.progressPct}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800">
           <div>
             <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
-              Retos diarios
+              Retos diarios · Wordle
             </h2>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
               Palabra determinista del {today}

@@ -122,13 +122,19 @@ function computeAimRaycast(
   return { hitX, hitY, hitBall: null };
 }
 
+function getRestCueOffset(power: number): number {
+  return 15 + power * 52;
+}
+
 function drawTableAndBalls(
   ctx: CanvasRenderingContext2D,
   balls: BilliardsBallDTO[],
   options: {
     showAim: boolean;
+    showCueStick?: boolean;
     aimAngle: number;
     power: number;
+    cueOffsetPx?: number;
     placingCue: boolean;
     ghostCue: { x: number; y: number; valid: boolean } | null;
     isBreakShot: boolean;
@@ -350,8 +356,9 @@ function drawTableAndBalls(
   }
 
   // Cue stick
-  if (options.showAim && cue && !cue.pocketed && !options.placingCue) {
-    const pullback = 16 + options.power * 34;
+  const shouldDrawCue = options.showCueStick ?? options.showAim;
+  if (shouldDrawCue && cue && !cue.pocketed && !options.placingCue) {
+    const pullback = options.cueOffsetPx ?? getRestCueOffset(options.power);
     const stickLen = 195;
     const tipX = cue.x - Math.cos(options.aimAngle) * pullback;
     const tipY = cue.y - Math.sin(options.aimAngle) * pullback;
@@ -398,14 +405,19 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
   const [power, setPower] = useState<number>(0.72);
   const [placingCue, setPlacingCue] = useState<boolean>(false);
   const [ghostCue, setGhostCue] = useState<{ x: number; y: number; valid: boolean } | null>(null);
+  const [placedSpot, setPlacedSpot] = useState<{ x: number; y: number } | null>(null);
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animBallsRef = useRef<BilliardsBallDTO[] | null>(null);
   const rafRef = useRef<number | null>(null);
+  const strikeRafRef = useRef<number | null>(null);
+  const cueEaseRafRef = useRef<number | null>(null);
+  const cueVisualOffsetRef = useRef<number>(getRestCueOffset(0.72));
   const aiTimerRef = useRef<number | null>(null);
   const pointerDownRef = useRef<boolean>(false);
   const lastShotIdPlayedRef = useRef<number>(0);
+  const lastLocalOnlineStrikeAtRef = useRef<number>(0);
   const localRecordedRef = useRef<boolean>(false);
   const onlineRecordedKeyRef = useRef<string>('');
 
@@ -424,6 +436,14 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+    }
+    if (strikeRafRef.current !== null) {
+      cancelAnimationFrame(strikeRafRef.current);
+      strikeRafRef.current = null;
+    }
+    if (cueEaseRafRef.current !== null) {
+      cancelAnimationFrame(cueEaseRafRef.current);
+      cueEaseRafRef.current = null;
     }
     if (aiTimerRef.current !== null) {
       window.clearTimeout(aiTimerRef.current);
@@ -562,6 +582,97 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     }
   }, [mode, onlineState, online.room, onStatsChange]);
 
+  // Cue stick 2-phase animation: (1) pull back away from ball, (2) accelerate forward to strike ball
+  const runCueStrikeAnimation = useCallback(
+    (
+      ballsSnapshot: BilliardsBallDTO[],
+      shotAngle: number,
+      shotPower: number,
+      showGuideline: boolean,
+      onImpact: () => void
+    ) => {
+      if (strikeRafRef.current !== null) {
+        cancelAnimationFrame(strikeRafRef.current);
+        strikeRafRef.current = null;
+      }
+      if (cueEaseRafRef.current !== null) {
+        cancelAnimationFrame(cueEaseRafRef.current);
+        cueEaseRafRef.current = null;
+      }
+
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion) {
+        soundService.tap();
+        onImpact();
+        return;
+      }
+
+      animBallsRef.current = ballsSnapshot;
+      setIsAnimating(true);
+
+      const restOffset = getRestCueOffset(shotPower);
+      const startOffset = showGuideline ? cueVisualOffsetRef.current : restOffset;
+      const peakOffset = restOffset + 22 + shotPower * 26;
+      const impactOffset = BILLIARDS_BALL_R;
+      const windupMs = 155;
+      const strikeMs = 85;
+      const totalMs = windupMs + strikeMs;
+      const t0 = performance.now();
+
+      const drawStrikeFrame = (now: number) => {
+        const elapsed = now - t0;
+        let offset = startOffset;
+
+        if (elapsed < windupMs) {
+          const p = Math.min(1, elapsed / windupMs);
+          const eased = 1 - Math.pow(1 - p, 3);
+          offset = startOffset + (peakOffset - startOffset) * eased;
+        } else {
+          const p = Math.min(1, (elapsed - windupMs) / strikeMs);
+          const eased = p * p * p;
+          offset = peakOffset + (impactOffset - peakOffset) * eased;
+        }
+
+        cueVisualOffsetRef.current = offset;
+
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawTableAndBalls(ctx, ballsSnapshot, {
+              showAim: showGuideline,
+              showCueStick: true,
+              aimAngle: shotAngle,
+              power: shotPower,
+              cueOffsetPx: offset,
+              placingCue: false,
+              ghostCue: null,
+              isBreakShot: false,
+            });
+          }
+        }
+
+        if (elapsed >= totalMs) {
+          strikeRafRef.current = null;
+          cueVisualOffsetRef.current = getRestCueOffset(shotPower);
+          soundService.hit();
+          soundService.tap();
+          onImpact();
+          return;
+        }
+
+        strikeRafRef.current = requestAnimationFrame(drawStrikeFrame);
+      };
+
+      strikeRafRef.current = requestAnimationFrame(drawStrikeFrame);
+    },
+    []
+  );
+
   // Trigger deterministic animation in Online mode whenever lastShot advances
   useEffect(() => {
     if (mode !== 'online') {
@@ -573,45 +684,61 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     if (shot.shotId <= lastShotIdPlayedRef.current) return;
     lastShotIdPlayedRef.current = shot.shotId;
 
-    stopLoops();
-    const simBalls = cloneBalls(shot.ballsBefore);
-    applyShotImpulse(simBalls, shot.angle, shot.power);
-    animBallsRef.current = simBalls;
-    setIsAnimating(true);
+    const startPhysicsLoop = () => {
+      const simBalls = cloneBalls(shot.ballsBefore);
+      applyShotImpulse(simBalls, shot.angle, shot.power);
+      animBallsRef.current = simBalls;
+      setIsAnimating(true);
 
-    let frameGuard = 0;
-    const tick = () => {
-      const ev = stepBilliardsFrame(simBalls, 3);
-      if (ev.ballCollisions > 0) soundService.tap();
-      if (ev.pocketedNow.length > 0) soundService.step();
-      frameGuard++;
+      let frameGuard = 0;
+      const tick = () => {
+        const ev = stepBilliardsFrame(simBalls, 3);
+        if (ev.ballCollisions > 0) soundService.tap();
+        if (ev.pocketedNow.length > 0) soundService.step();
+        frameGuard++;
 
-      // Draw frame directly
-      const canvas = canvasRef.current;
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          drawTableAndBalls(ctx, simBalls, {
-            showAim: false,
-            aimAngle: 0,
-            power: 0,
-            placingCue: false,
-            ghostCue: null,
-            isBreakShot: false,
-          });
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            drawTableAndBalls(ctx, simBalls, {
+              showAim: false,
+              showCueStick: false,
+              aimAngle: 0,
+              power: 0,
+              placingCue: false,
+              ghostCue: null,
+              isBreakShot: false,
+            });
+          }
         }
-      }
 
-      if (!ev.anyMoving || frameGuard >= 900) {
-        animBallsRef.current = null;
-        rafRef.current = null;
-        setIsAnimating(false);
-        return;
-      }
+        if (!ev.anyMoving || frameGuard >= 900) {
+          animBallsRef.current = null;
+          rafRef.current = null;
+          setIsAnimating(false);
+          return;
+        }
+        rafRef.current = requestAnimationFrame(tick);
+      };
       rafRef.current = requestAnimationFrame(tick);
     };
-    rafRef.current = requestAnimationFrame(tick);
-  }, [mode, onlineState?.lastShot, stopLoops]);
+
+    const justStruckLocally =
+      shot.shooterSeat === onlineState.mySeat &&
+      performance.now() - lastLocalOnlineStrikeAtRef.current < 1200;
+
+    if (justStruckLocally) {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      startPhysicsLoop();
+    } else {
+      stopLoops();
+      runCueStrikeAnimation(shot.ballsBefore, shot.angle, shot.power, false, startPhysicsLoop);
+    }
+  }, [mode, onlineState?.lastShot, onlineState?.mySeat, stopLoops, runCueStrikeAnimation]);
 
   // Run animated shot locally (Vs IA)
   const executeLocalAnimatedShot = useCallback(
@@ -724,15 +851,23 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     aiTimerRef.current = window.setTimeout(() => {
       const diff = mode === 'ai-hard' ? 'hard' : 'easy';
       const shot = computeAIBilliardsShot(local.balls, local.groups[1], local.ballInHand, diff);
-      executeLocalAnimatedShot(
-        1,
-        shot.angle,
-        shot.power,
+      const cuePos =
         shot.cueX !== undefined && shot.cueY !== undefined
           ? { x: shot.cueX, y: shot.cueY }
-          : undefined
-      );
-    }, 680);
+          : undefined;
+      const previewBalls = cloneBalls(local.balls);
+      if (cuePos) {
+        const cue = previewBalls.find((b) => b.id === 0);
+        if (cue) {
+          cue.x = cuePos.x;
+          cue.y = cuePos.y;
+          cue.pocketed = false;
+        }
+      }
+      runCueStrikeAnimation(previewBalls, shot.angle, shot.power, false, () => {
+        executeLocalAnimatedShot(1, shot.angle, shot.power, cuePos);
+      });
+    }, 520);
 
     return () => {
       if (aiTimerRef.current !== null) {
@@ -749,32 +884,82 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     local.ballInHand,
     isAnimating,
     executeLocalAnimatedShot,
+    runCueStrikeAnimation,
   ]);
 
-  // Redraw canvas whenever static / aiming state updates
+  // Smoothly ease cue pullback whenever power slider changes while aiming
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = BILLIARDS_TABLE_W * dpr;
-    const targetH = BILLIARDS_TABLE_H * dpr;
-    if (canvas.width !== targetW || canvas.height !== targetH) {
-      canvas.width = targetW;
-      canvas.height = targetH;
-    }
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (isAnimating) return;
+    const targetOffset = getRestCueOffset(power);
 
-    drawTableAndBalls(ctx, activeBalls, {
-      showAim: isMyTurn && !placingCue,
-      aimAngle,
-      power,
-      placingCue: isMyTurn && placingCue,
-      ghostCue,
-      isBreakShot: activeBreakShot,
-    });
+    const drawStaticOrEased = (offset: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = BILLIARDS_TABLE_W * dpr;
+      const targetH = BILLIARDS_TABLE_H * dpr;
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const ballsToDraw =
+        mode === 'online' && placedSpot
+          ? activeBalls.map((b) =>
+              b.id === 0 ? { ...b, x: placedSpot.x, y: placedSpot.y, pocketed: false } : b
+            )
+          : activeBalls;
+
+      drawTableAndBalls(ctx, ballsToDraw, {
+        showAim: isMyTurn && !placingCue,
+        showCueStick: isMyTurn && !placingCue,
+        aimAngle,
+        power,
+        cueOffsetPx: offset,
+        placingCue: isMyTurn && placingCue,
+        ghostCue,
+        isBreakShot: activeBreakShot,
+      });
+    };
+
+    if (cueEaseRafRef.current !== null) {
+      cancelAnimationFrame(cueEaseRafRef.current);
+      cueEaseRafRef.current = null;
+    }
+
+    if (!isMyTurn || placingCue || Math.abs(cueVisualOffsetRef.current - targetOffset) < 0.4) {
+      cueVisualOffsetRef.current = targetOffset;
+      drawStaticOrEased(targetOffset);
+      return;
+    }
+
+    const animatePullback = () => {
+      const cur = cueVisualOffsetRef.current;
+      const diff = targetOffset - cur;
+      if (Math.abs(diff) < 0.5) {
+        cueVisualOffsetRef.current = targetOffset;
+        cueEaseRafRef.current = null;
+        drawStaticOrEased(targetOffset);
+        return;
+      }
+      cueVisualOffsetRef.current = cur + diff * 0.24;
+      drawStaticOrEased(cueVisualOffsetRef.current);
+      cueEaseRafRef.current = requestAnimationFrame(animatePullback);
+    };
+    cueEaseRafRef.current = requestAnimationFrame(animatePullback);
+
+    return () => {
+      if (cueEaseRafRef.current !== null) {
+        cancelAnimationFrame(cueEaseRafRef.current);
+        cueEaseRafRef.current = null;
+      }
+    };
   }, [
+    mode,
+    isAnimating,
     activeBalls,
     isMyTurn,
     aimAngle,
@@ -782,6 +967,7 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     placingCue,
     ghostCue,
     activeBreakShot,
+    placedSpot,
   ]);
 
   const toLogicalCoords = (clientX: number, clientY: number): { x: number; y: number } | null => {
@@ -833,8 +1019,6 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     setAimAngle(ang);
   };
 
-  const [placedSpot, setPlacedSpot] = useState<{ x: number; y: number } | null>(null);
-
   useEffect(() => {
     if (!isMyTurn || !activeBallInHand) {
       setPlacedSpot(null);
@@ -849,50 +1033,42 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     );
   }, [mode, placedSpot, isAnimating, activeBalls]);
 
-  // Ensure canvas redraws with displayBalls when placedSpot changes
-  useEffect(() => {
-    if (mode !== 'online' || isAnimating) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawTableAndBalls(ctx, displayBalls, {
-      showAim: isMyTurn && !placingCue,
-      aimAngle,
-      power,
-      placingCue: isMyTurn && placingCue,
-      ghostCue,
-      isBreakShot: activeBreakShot,
-    });
-  }, [
-    mode,
-    isAnimating,
-    displayBalls,
-    isMyTurn,
-    placingCue,
-    aimAngle,
-    power,
-    ghostCue,
-    activeBreakShot,
-  ]);
-
   const shootNow = useCallback(() => {
     if (!isMyTurn || placingCue) return;
     if (mode === 'online') {
-      soundService.tap();
-      online.sendAction({
-        type: 'billiards:shoot',
-        angle: aimAngle,
-        power,
-        ...(placedSpot ? { cueX: placedSpot.x, cueY: placedSpot.y } : {}),
+      const snapshot = cloneBalls(displayBalls);
+      const shotAngle = aimAngle;
+      const shotPower = power;
+      const spot = placedSpot ? { ...placedSpot } : null;
+      runCueStrikeAnimation(snapshot, shotAngle, shotPower, true, () => {
+        lastLocalOnlineStrikeAtRef.current = performance.now();
+        online.sendAction({
+          type: 'billiards:shoot',
+          angle: shotAngle,
+          power: shotPower,
+          ...(spot ? { cueX: spot.x, cueY: spot.y } : {}),
+        });
+        setPlacedSpot(null);
       });
-      setPlacedSpot(null);
     } else {
-      executeLocalAnimatedShot(0, aimAngle, power);
+      const snapshot = cloneBalls(local.balls);
+      runCueStrikeAnimation(snapshot, aimAngle, power, true, () => {
+        executeLocalAnimatedShot(0, aimAngle, power);
+      });
     }
-  }, [isMyTurn, placingCue, mode, online, aimAngle, power, placedSpot, executeLocalAnimatedShot]);
+  }, [
+    isMyTurn,
+    placingCue,
+    mode,
+    displayBalls,
+    online,
+    aimAngle,
+    power,
+    placedSpot,
+    local.balls,
+    runCueStrikeAnimation,
+    executeLocalAnimatedShot,
+  ]);
 
   if (mode === 'online' && (!online.room || !onlineState || onlineState.phase === 'waiting')) {
     return (

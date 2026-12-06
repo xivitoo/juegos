@@ -246,6 +246,9 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
 
     const won = me.returned > me.bet;
     const bjWin = me.isBlackjack && me.returned > me.bet;
+    if (me.bet > 0 || won) {
+      storageService.recordGameXoin('blackjack', won ? me.returned : 0, me.bet);
+    }
     const updated = storageService.updateStats((prev) => ({
       ...prev,
       blackjack: {
@@ -332,9 +335,14 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       setHands(settledHands);
       setPhase('settled');
 
-      if (wonCount > 0) soundService.win();
-      else if (returnedChips === 0) soundService.error();
-      else soundService.step();
+      if (wonCount > 0) {
+        soundService.win();
+        storageService.recordGameXoin('blackjack', returnedChips, 0);
+      } else if (returnedChips === 0) {
+        soundService.error();
+      } else {
+        soundService.step();
+      }
 
       const updated = storageService.updateStats((prev) => ({
         ...prev,
@@ -373,6 +381,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
     clearTimers();
     const afterBetChips = chips - bet;
     onChipsChange(afterBetChips);
+    storageService.recordGameXoin('blackjack', 0, bet);
 
     const needsShuffle = deck.length < 15;
     const working = needsShuffle ? createShuffledDeck() : [...deck];
@@ -506,6 +515,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
     soundService.tap();
     const afterDoubleChips = chips - cur.bet;
     onChipsChange(afterDoubleChips);
+    storageService.recordGameXoin('blackjack', 0, cur.bet);
 
     const [card, nextDeck] = drawCard(deck);
     const nextHands = hands.map((h, i) => {
@@ -533,6 +543,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
     soundService.tap();
     const afterSplitChips = chips - cur.bet;
     onChipsChange(afterSplitChips);
+    storageService.recordGameXoin('blackjack', 0, cur.bet);
 
     let working = deck.length < 15 ? createShuffledDeck() : [...deck];
     const c1 = working.pop()!;

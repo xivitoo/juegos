@@ -304,6 +304,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
 
     const afterBet = chips - bet;
     onChipsChange(afterBet);
+    storageService.recordGameXoin('slots', 0, bet);
     setSpinning(true);
     setLastWin(null);
     setWinningCells(new Set());
@@ -329,6 +330,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
       if (payout > 0) {
         soundService.win();
         onChipsChange(afterBet + payout);
+        storageService.recordGameXoin('slots', payout, 0);
         setLastWin({ amount: payout, text });
       } else {
         soundService.step();

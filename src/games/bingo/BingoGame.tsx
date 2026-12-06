@@ -5,6 +5,7 @@ import { storageService, SuiteStats } from '../../services/storageService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
 import { IconCheck, IconGrid, IconRefresh, IconTrophy } from '../../components/Icons';
+import { formatBingoSpeechCallout } from './bingoSpeech';
 
 type BingoMode = 'solo' | 'local' | 'online';
 type LocalMatchPhase = 'setup' | 'playing' | 'finished';
@@ -200,6 +201,7 @@ export const BingoGame: React.FC<BingoGameProps> = ({
   const [autoDrawLocal, setAutoDrawLocal] = useState<boolean>(false);
   const [fastSpeed, setFastSpeed] = useState<boolean>(false);
   const [autoMark, setAutoMark] = useState<boolean>(false);
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [showBoardPanel, setShowBoardPanel] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<string>(
     'Elige tu apuesta y cambia los cartones que quieras antes de empezar.'
@@ -207,6 +209,7 @@ export const BingoGame: React.FC<BingoGameProps> = ({
 
   const lastAutoMarkedBallRef = useRef<number | null>(null);
   const lastOnlineBallRef = useRef<number | null>(null);
+  const lastSpokenBallRef = useRef<number | null>(null);
 
   // Online Xoin settlement guards
   const debitedMatchRef = useRef<string>('');
@@ -230,6 +233,8 @@ export const BingoGame: React.FC<BingoGameProps> = ({
       setAutoDrawLocal(false);
       setFeedback('Elige tu apuesta y cambia los cartones que quieras antes de empezar.');
       lastAutoMarkedBallRef.current = null;
+      lastSpokenBallRef.current = null;
+      soundService.stopSpeech();
     },
     [mode, localPlayerCount, soloCardCount]
   );
@@ -292,8 +297,11 @@ export const BingoGame: React.FC<BingoGameProps> = ({
     } else {
       lastAutoMarkedBallRef.current = null;
       lastOnlineBallRef.current = null;
+      lastSpokenBallRef.current = null;
     }
   }, [isOnline, mode, restartNonce, prepareLocalSetup]);
+
+  useEffect(() => () => soundService.stopSpeech(), []);
 
   // Reset online refs when leaving room
   useEffect(() => {
@@ -302,6 +310,7 @@ export const BingoGame: React.FC<BingoGameProps> = ({
       creditedLineRef.current = '';
       creditedBingoRef.current = '';
       statsRecordedMatchRef.current = '';
+      lastSpokenBallRef.current = null;
     }
   }, [isOnline, room, onlineState]);
 
@@ -410,7 +419,9 @@ export const BingoGame: React.FC<BingoGameProps> = ({
     );
     setRivalCards(createCardsBatch(SOLO_RIVAL_COUNT, 'Sala'));
     setLocalPhase('playing');
-    setFeedback(`Bote de ${localPot} Xoin · Bola inicial: ${firstBall}`);
+    lastSpokenBallRef.current = null;
+    const firstCallout = formatBingoSpeechCallout(firstBall);
+    setFeedback(`Bote de ${localPot} Xoin · Bola ${firstBall}: ${firstCallout.displayText}`);
     lastAutoMarkedBallRef.current = null;
   };
 
@@ -446,6 +457,10 @@ export const BingoGame: React.FC<BingoGameProps> = ({
     : drawnNumbers.length > 0
     ? drawnNumbers[drawnNumbers.length - 1]
     : null;
+  const activeCallout = useMemo(
+    () => (activeLastBall !== null ? formatBingoSpeechCallout(activeLastBall) : null),
+    [activeLastBall]
+  );
 
   // Sound effect on new ball in Online mode
   useEffect(() => {
@@ -455,6 +470,21 @@ export const BingoGame: React.FC<BingoGameProps> = ({
       soundService.step();
     }
   }, [isOnline, onlineState]);
+
+  // Voice announcement (full number + digit by digit, e.g. "treinta y tres, tres, tres")
+  useEffect(() => {
+    const isPlayingMatch = isOnline
+      ? onlineState?.phase === 'playing'
+      : localPhase === 'playing' && !localBingoWinner;
+
+    if (!isPlayingMatch || activeLastBall === null) return;
+    if (lastSpokenBallRef.current === activeLastBall) return;
+    lastSpokenBallRef.current = activeLastBall;
+    if (!voiceEnabled) return;
+
+    const callout = formatBingoSpeechCallout(activeLastBall);
+    soundService.speak(callout.spokenText);
+  }, [isOnline, onlineState?.phase, localPhase, localBingoWinner, activeLastBall, voiceEnabled]);
 
   // Local auto-draw timer
   const drawLocalBall = useCallback(() => {
@@ -469,7 +499,8 @@ export const BingoGame: React.FC<BingoGameProps> = ({
       const ball = nextDrum.pop()!;
       soundService.step();
       setDrawnNumbers((prevDrawn) => [...prevDrawn, ball]);
-      setFeedback(`Bola cantada: ${ball}`);
+      const callout = formatBingoSpeechCallout(ball);
+      setFeedback(`Bola ${ball} · ${callout.displayText}`);
       return nextDrum;
     });
   }, [isOnline, localPhase, localBingoWinner]);
@@ -1030,6 +1061,11 @@ export const BingoGame: React.FC<BingoGameProps> = ({
               </span>
             </div>
             <div className="space-y-1">
+              {activeCallout && (
+                <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
+                  {activeCallout.displayText}
+                </div>
+              )}
               <div className="flex items-center gap-2 text-xs font-semibold text-neutral-600 dark:text-neutral-300">
                 <span className="font-mono-tabular">
                   {onlineState.drawnNumbers.length}/90 cantadas
@@ -1057,6 +1093,25 @@ export const BingoGame: React.FC<BingoGameProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                setVoiceEnabled((prev) => {
+                  const next = !prev;
+                  if (!next) soundService.stopSpeech();
+                  else if (activeCallout) soundService.speak(activeCallout.spokenText);
+                  return next;
+                });
+              }}
+              className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold transition-colors ${
+                voiceEnabled
+                  ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
+                  : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-neutral-700 dark:text-neutral-200'
+              }`}
+            >
+              Voz: {voiceEnabled ? 'ON' : 'OFF'}
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -1502,6 +1557,25 @@ export const BingoGame: React.FC<BingoGameProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                setVoiceEnabled((prev) => {
+                  const next = !prev;
+                  if (!next) soundService.stopSpeech();
+                  else if (activeCallout) soundService.speak(activeCallout.spokenText);
+                  return next;
+                });
+              }}
+              className={`min-h-[42px] px-3 rounded-xl border text-xs font-semibold ${
+                voiceEnabled
+                  ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
+                  : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200'
+              }`}
+            >
+              Voz: {voiceEnabled ? 'ON' : 'OFF'}
+            </button>
             <button
               type="button"
               onClick={() => {

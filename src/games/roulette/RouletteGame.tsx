@@ -706,6 +706,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             if (payout > 0) {
               soundService.win();
               onChipsChange(sp.bankAfterBet + payout);
+              storageService.recordGameXoin('roulette', payout, 0);
             } else {
               soundService.error();
             }
@@ -829,6 +830,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           soundService.error();
         }
         if (staked > 0) {
+          storageService.recordGameXoin('roulette', myOnlinePlayer.lastReturned, staked);
           const updated = storageService.updateStats((prev) => ({
             ...prev,
             roulette: {
@@ -1016,6 +1018,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
 
     const bankAfterBet = chips - totalBet;
     onChipsChange(bankAfterBet);
+    storageService.recordGameXoin('roulette', 0, totalBet);
     setSoloSpinning(true);
     setSplitFirst(null);
     setMobileView('wheel');
@@ -1037,6 +1040,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       if (payout > 0) {
         soundService.win();
         onChipsChange(bankAfterBet + payout);
+        storageService.recordGameXoin('roulette', payout, 0);
       } else {
         soundService.error();
       }

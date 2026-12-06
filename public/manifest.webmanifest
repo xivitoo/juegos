@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Juegos by XivIoT",
   "short_name": "Juegos by XivIoT",
-  "description": "Juega gratis y sin conexión en Juegos by XivIoT: Wordle en español, Palabras Encadenadas, Ruleta, Solitario, Brisca, Blackjack, Tragaperras, Sudoku, Buscaminas, Mastermind y Pong.",
+  "description": "Juega gratis offline y online en Juegos by XivIoT (xiviot.com): Ajedrez, Damas, Billar 2D, Cluedo, Bingo 90 Bolas, Parchís, Monopoly, Catan, Póker, UNO, Wordle, Ruleta, Blackjack, Brisca, Sudoku y 38 juegos clásicos.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
