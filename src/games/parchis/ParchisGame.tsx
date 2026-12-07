@@ -9,6 +9,8 @@ import {
 } from '../../../server/parchisLogic';
 import type { ParchisColor, ParchisPlayerDTO, ParchisPublicState, SeatIndex } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -357,6 +359,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
   const [soloWinner, setSoloWinner] = useState<SeatIndex | null>(null);
   const [soloEventText, setSoloEventText] = useState<string>('Tira el dado para comenzar · Saca un 5 para salir');
   const [rollingAnim, setRollingAnim] = useState(false);
+  const [roundNonce, setRoundNonce] = useState(0);
 
   const recordedOnlineRef = useRef<string | null>(null);
 
@@ -380,6 +383,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
     setSoloWinner(null);
     setSoloEventText('Tu turno (Rojo) · Tira el dado');
     setRollingAnim(false);
+    setRoundNonce((n) => n + 1);
   }, [mode]);
 
   useEffect(() => {
@@ -476,6 +480,38 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
     },
     []
   );
+
+  const soloTurnTimer = useTurnTimer({
+    enabled: mode !== 'online' && soloPhase !== 'finished',
+    isTurnActive: soloPhase !== 'finished' && soloTurn === 0,
+    turnKey: `${soloPhase}-${soloTurn}-${soloDice ?? 'n'}-${soloPlayers[0]?.pieces.map((p) => p.pos).join(',') ?? ''}-${soloBonusSteps}`,
+    durationSec: 30,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (mode === 'online' || soloPhase === 'finished' || soloTurn !== 0) return;
+      soundService.step();
+      setSoloEventText('Tiempo agotado · Turno cedido');
+      advanceSoloTurn(soloPlayers, 0);
+    },
+    onForfeit: () => {
+      if (mode === 'online' || soloPhase === 'finished') return;
+      soundService.error();
+      setSoloPhase('finished');
+      setSoloWinner(1);
+      setSoloMovableIds([]);
+      setSoloBonusSteps(0);
+      setSoloEventText('2 turnos sin jugar · Victoria para la IA');
+      onStatsChange(
+        storageService.updateStats((st) => ({
+          ...st,
+          parchis: {
+            played: st.parchis.played + 1,
+            won: st.parchis.won,
+          },
+        }))
+      );
+    },
+  });
 
   const performSoloRoll = useCallback(
     (seat: SeatIndex) => {
@@ -896,6 +932,12 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
             );
           })}
       </div>
+
+      {mode !== 'online' && (
+        <div className="w-full max-w-lg shrink-0">
+          <TurnTimerBar timer={soloTurnTimer} label="Tu turno" compact />
+        </div>
+      )}
 
       {/* Event / Turn Status */}
       <div className="w-full max-w-lg text-center text-[11px] sm:text-xs font-medium text-neutral-700 dark:text-neutral-300 truncate px-2 shrink-0">

@@ -8,7 +8,9 @@ import {
 } from '../../../server/cardGamesLogic';
 import type { ChinchonPublicState, SpanishCardDTO } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 import { SpanishCardView } from '../../components/SpanishCardView';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -99,6 +101,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
     dealChinchonRoundState(null, localCount)
   );
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const [roundNonce, setRoundNonce] = useState(0);
   const statsRecordedRef = useRef(false);
 
   const onlineState: ChinchonPublicState | null =
@@ -315,6 +318,63 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
     }, 650);
     return () => window.clearTimeout(timer);
   }, [local, mode]);
+
+  const chinchonTimer = useTurnTimer({
+    enabled: mode !== 'online' && local.phase === 'playing',
+    isTurnActive: local.phase === 'playing' && local.turnSeat === 0,
+    turnKey: `${local.turnSeat}-${local.subPhase}-${local.roundNumber}-${local.hands[0]?.length ?? 0}`,
+    durationSec: 40,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (mode === 'online' || local.phase !== 'playing' || local.turnSeat !== 0) return;
+      setSelectedIdx(null);
+      soundService.step();
+      if (local.subPhase === 'discard') {
+        const lastIdx = local.hands[0].length - 1;
+        if (lastIdx >= 0) localDiscard(0, lastIdx, false);
+        return;
+      }
+      setLocal((prev) => {
+        if (prev.phase !== 'playing' || prev.turnSeat !== 0) return prev;
+        const deck = [...prev.deck];
+        const discard = [...prev.discard];
+        if (deck.length === 0 && discard.length > 1) {
+          const top = discard.pop()!;
+          deck.push(...shuffleArr(discard.splice(0, discard.length)));
+          discard.push(top);
+        }
+        const drawn = deck.pop();
+        if (drawn) discard.push(drawn);
+        const alive = Array.from({ length: prev.playerCount }, (_, i) => i).filter(
+          (s) => !prev.eliminated[s]
+        );
+        const nextSeat = alive[(alive.indexOf(0) + 1) % alive.length] ?? 1;
+        return {
+          ...prev,
+          deck,
+          discard,
+          subPhase: 'draw',
+          turnSeat: nextSeat,
+          lastEventText: 'Tiempo agotado · Turno cedido.',
+        };
+      });
+    },
+    onForfeit: () => {
+      if (mode === 'online' || local.phase === 'finished') return;
+      setSelectedIdx(null);
+      soundService.error();
+      setLocal((prev) =>
+        prev.phase === 'finished'
+          ? prev
+          : {
+              ...prev,
+              phase: 'finished',
+              winnerSeat: 1,
+              lastEventText: '2 turnos sin jugar · Victoria para la IA.',
+            }
+      );
+    },
+  });
 
   if (mode === 'online') {
     if (
@@ -550,6 +610,8 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
         ))}
       </div>
 
+      <TurnTimerBar timer={chinchonTimer} label="Tu turno" compact />
+
       <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3">
         <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
           {local.lastEventText}
@@ -598,7 +660,11 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
         {local.phase === 'finished' && (
           <button
             type="button"
-            onClick={() => setLocal(dealChinchonRoundState(null, localCount))}
+            onClick={() => {
+              statsRecordedRef.current = false;
+              setRoundNonce((n) => n + 1);
+              setLocal(dealChinchonRoundState(null, localCount));
+            }}
             className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
           >
             Nueva partida

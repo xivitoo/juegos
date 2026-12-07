@@ -4,6 +4,8 @@ import { SuiteStats, storageService } from '../../services/storageService';
 import { soundService } from '../../services/soundService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 
 export type BattleshipMode = 'ai' | 'online';
 
@@ -160,6 +162,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
   const [soloTurn, setSoloTurn] = useState<'player' | 'ai'>('player');
   const [soloWinner, setSoloWinner] = useState<'player' | 'ai' | null>(null);
   const [soloStatus, setSoloStatus] = useState<string>('Coloca tu flota y pulsa Listo');
+  const [roundNonce, setRoundNonce] = useState(0);
   const recordedOnlineRef = useRef<string | null>(null);
 
   const online = useOnlineRoom({
@@ -179,6 +182,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
     setSoloTurn('player');
     setSoloWinner(null);
     setSoloStatus('Coloca tu flota y pulsa Listo');
+    setRoundNonce((n) => n + 1);
   }, []);
 
   useEffect(() => {
@@ -276,6 +280,48 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
     );
   }, [onlineState, online.room, onStatsChange]);
 
+  const soloShotsCount = Object.keys(soloPlayerShots).length + Object.keys(soloAiShots).length;
+  const turnTimer = useTurnTimer({
+    enabled: mode === 'ai' && (soloPhase === 'setup' || (soloPhase === 'playing' && !soloWinner)),
+    isTurnActive: soloPhase === 'setup' || (soloPhase === 'playing' && soloTurn === 'player' && !soloWinner),
+    turnKey: soloPhase === 'setup' ? 'setup' : `${soloTurn}-${soloShotsCount}`,
+    strikeKey: 'player',
+    durationSec: soloPhase === 'setup' ? 50 : 30,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      soundService.step();
+      if (soloPhase === 'setup') {
+        const fleet = setupShips.length === FLEET_SPECS.length ? setupShips : buildRandomFleet();
+        setSoloPlayerShips(fleet.map((s) => ({ ...s, sunk: false })));
+        setSoloAiShips(buildRandomFleet());
+        setSoloPlayerShots({});
+        setSoloAiShots({});
+        setSoloTurn('player');
+        setSoloWinner(null);
+        setSoloPhase('playing');
+        setSoloStatus('Tiempo agotado · Flota desplegada automáticamente');
+        return;
+      }
+      if (soloPhase === 'playing' && !soloWinner) {
+        setSoloTurn('ai');
+        setSoloStatus('Tiempo agotado · Turno de la IA');
+      }
+    },
+    onForfeit: () => {
+      if (soloWinner) return;
+      soundService.error();
+      setSoloWinner('ai');
+      setSoloPhase('finished');
+      setSoloStatus('2 turnos sin jugar · Victoria para la IA');
+      onStatsChange(
+        storageService.updateStats((st) => ({
+          ...st,
+          battleship: { ...st.battleship, played: st.battleship.played + 1 },
+        }))
+      );
+    },
+  });
+
   if (mode === 'online' && (!online.room || online.room.playerCount < 2)) {
     return (
       <OnlineRoomLobby
@@ -309,6 +355,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
       const placed = tryPlaceShip(setupShips, selectedShipIdx, r, c, horizontal);
       if (placed) {
         soundService.tap();
+        turnTimer.registerAction();
         setSetupShips(placed);
         setSelectedShipIdx((idx) => (idx + 1) % FLEET_SPECS.length);
       } else {
@@ -354,6 +401,10 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
           </div>
         )}
 
+        {mode === 'ai' && (
+          <TurnTimerBar timer={turnTimer} label="Coloca tu flota" />
+        )}
+
         <div className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 flex items-center justify-between gap-2">
           <div className="text-xs font-semibold text-neutral-900 dark:text-white truncate">
             {waitingOpponent ? 'Flota confirmada · Esperando al rival...' : 'Coloca tu flota (toca un barco y pulsa el tablero)'}
@@ -374,6 +425,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                 type="button"
                 onClick={() => {
                   soundService.tap();
+                  turnTimer.registerAction();
                   setSetupShips(buildRandomFleet());
                 }}
                 className="min-h-[36px] px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
@@ -539,6 +591,10 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
             onLeaveRoom={online.leaveRoom}
           />
         </div>
+      )}
+
+      {mode === 'ai' && (
+        <TurnTimerBar timer={turnTimer} label="Tu turno · Dispara en el radar" />
       )}
 
       {/* Top HUD */}

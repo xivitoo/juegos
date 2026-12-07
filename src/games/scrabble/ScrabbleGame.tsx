@@ -18,6 +18,8 @@ import { SuiteStats, storageService } from '../../services/storageService';
 import { soundService } from '../../services/soundService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 
 export type ScrabbleMode = 'ai' | 'online';
 
@@ -210,6 +212,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
     tile: ScrabbleTileDTO;
   } | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [roundNonce, setRoundNonce] = useState<number>(0);
   const recordedOnlineRef = useRef<string | null>(null);
 
   const online = useOnlineRoom({
@@ -236,6 +239,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
     setSwapMode(false);
     setSwapIds(new Set());
     setLocalError(null);
+    setRoundNonce((n) => n + 1);
   }, []);
 
   useEffect(() => {
@@ -445,6 +449,46 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
     }));
     return evaluateScrabbleMove(activeBoard, activeRack, placements, myOnlineSeat, dictionary.allSet);
   }, [drafts, dictionary, activeBoard, activeRack, myOnlineSeat]);
+
+  const turnTimer = useTurnTimer({
+    enabled: mode === 'ai' && soloPhase === 'playing',
+    isTurnActive: soloPhase === 'playing' && soloTurn === 0,
+    turnKey: `${soloTurn}-${soloScores[0]}-${soloScores[1]}-${soloBag.length}-${soloPasses}`,
+    strikeKey: 'player',
+    durationSec: 60,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (soloPhase !== 'playing' || soloTurn !== 0) return;
+      soundService.step();
+      setDrafts([]);
+      setSwapMode(false);
+      setSwapIds(new Set());
+      setPendingBlankCell(null);
+      setSoloSummary('Tiempo agotado · Turno de la IA');
+      setSoloTurn(1);
+    },
+    onForfeit: () => {
+      if (soloPhase !== 'playing') return;
+      soundService.error();
+      setDrafts([]);
+      setSwapMode(false);
+      setSwapIds(new Set());
+      setPendingBlankCell(null);
+      setSoloPhase('finished');
+      setSoloWinner(1);
+      setSoloSummary('2 turnos sin jugar · Victoria para la IA');
+      onStatsChange(
+        storageService.updateStats((st) => ({
+          ...st,
+          scrabble: {
+            played: st.scrabble.played + 1,
+            won: st.scrabble.won,
+            bestScore: Math.max(st.scrabble.bestScore, soloScores[0]),
+          },
+        }))
+      );
+    },
+  });
 
   if (mode === 'online' && (!online.room || online.room.playerCount < 2)) {
     return (
@@ -663,6 +707,10 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
             onLeaveRoom={online.leaveRoom}
           />
         </div>
+      )}
+
+      {mode === 'ai' && (
+        <TurnTimerBar timer={turnTimer} label="Tu turno · Forma una palabra" />
       )}
 
       {/* Score Strip */}

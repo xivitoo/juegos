@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createUnoDeck, isUnoCardPlayable, shuffleArr } from '../../../server/cardGamesLogic';
 import type { UnoCardDTO, UnoColor, UnoPublicState } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -127,6 +129,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({
   const localCount = mode === 'ai-4p' ? 4 : 2;
   const [local, setLocal] = useState<LocalUnoState>(() => createLocalUno(localCount));
   const [pendingWildCardId, setPendingWildCardId] = useState<string | null>(null);
+  const [roundNonce, setRoundNonce] = useState(0);
   const statsRecordedRef = useRef(false);
 
   const onlineState: UnoPublicState | null =
@@ -337,6 +340,45 @@ export const UnoGame: React.FC<UnoGameProps> = ({
     }, 650);
     return () => window.clearTimeout(timer);
   }, [local, mode]);
+
+  const unoTimer = useTurnTimer({
+    enabled: mode !== 'online' && local.phase === 'playing',
+    isTurnActive: local.phase === 'playing' && local.turnSeat === 0,
+    turnKey: `${local.turnSeat}-${local.hands[0]?.length ?? 0}-${local.discard.length}-${local.drawnPlayableCardId ?? 'n'}`,
+    durationSec: 30,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (mode === 'online' || local.phase !== 'playing' || local.turnSeat !== 0) return;
+      setPendingWildCardId(null);
+      soundService.step();
+      setLocal((prev) =>
+        prev.phase !== 'playing' || prev.turnSeat !== 0
+          ? prev
+          : {
+              ...prev,
+              drawnPlayableCardId: null,
+              turnSeat: (((0 + prev.direction) % prev.playerCount) + prev.playerCount) % prev.playerCount,
+              lastEventText: 'Tiempo agotado · Turno cedido.',
+            }
+      );
+    },
+    onForfeit: () => {
+      if (mode === 'online' || local.phase !== 'playing') return;
+      setPendingWildCardId(null);
+      soundService.error();
+      setLocal((prev) =>
+        prev.phase !== 'playing'
+          ? prev
+          : {
+              ...prev,
+              phase: 'finished',
+              winnerSeat: 1,
+              drawnPlayableCardId: null,
+              lastEventText: '2 turnos sin jugar · Victoria para la IA.',
+            }
+      );
+    },
+  });
 
   if (mode === 'online') {
     if (
@@ -555,6 +597,8 @@ export const UnoGame: React.FC<UnoGameProps> = ({
         ))}
       </div>
 
+      <TurnTimerBar timer={unoTimer} label="Tu turno" compact />
+
       <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3">
         <div className="text-xs font-medium text-neutral-700 dark:text-neutral-300 text-center">
           {local.lastEventText}
@@ -651,7 +695,11 @@ export const UnoGame: React.FC<UnoGameProps> = ({
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={() => setLocal(createLocalUno(localCount))}
+            onClick={() => {
+              statsRecordedRef.current = false;
+              setRoundNonce((n) => n + 1);
+              setLocal(createLocalUno(localCount));
+            }}
             className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
           >
             Nueva partida

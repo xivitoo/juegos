@@ -3,6 +3,8 @@ import { SuiteStats, storageService } from '../../services/storageService';
 import { soundService } from '../../services/soundService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 
 export type Connect4Mode = 'ai-easy' | 'ai-hard' | 'local' | 'online';
 
@@ -204,6 +206,8 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
   const [winner, setWinner] = useState<0 | 1 | 'draw' | null>(null);
   const [winCells, setWinCells] = useState<[number, number][] | null>(null);
   const [scores, setScores] = useState<[number, number]>([0, 0]);
+  const [roundNonce, setRoundNonce] = useState(0);
+  const [forfeitMsg, setForfeitMsg] = useState<string | null>(null);
   const recordedOnlineRef = useRef<string | null>(null);
 
   const online = useOnlineRoom({
@@ -219,6 +223,8 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
     setLastMove(null);
     setWinner(null);
     setWinCells(null);
+    setForfeitMsg(null);
+    setRoundNonce((n) => n + 1);
   }, [starter]);
 
   useEffect(() => {
@@ -332,6 +338,44 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
     }
   }, [onlineState, online.room, onStatsChange]);
 
+  const localPieceCount = board.reduce((acc, row) => acc + row.filter((v) => v !== null).length, 0);
+  const turnTimer = useTurnTimer({
+    enabled: mode !== 'online' && winner === null,
+    isTurnActive: winner === null && (mode === 'local' || turn === 0),
+    turnKey: `${turn}-${localPieceCount}`,
+    strikeKey: isAIMode ? 'human' : turn,
+    durationSec: 30,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (winner !== null) return;
+      soundService.step();
+      setTurn((t) => (t === 0 ? 1 : 0));
+    },
+    onForfeit: () => {
+      if (winner !== null) return;
+      const opp: 0 | 1 = turn === 0 ? 1 : 0;
+      setWinner(opp);
+      setWinCells(null);
+      setForfeitMsg(
+        isAIMode
+          ? '2 turnos sin jugar · Gana IA'
+          : `2 turnos sin jugar · Gana ${opp === 0 ? 'J1' : 'J2'}`
+      );
+      setScores(([a, b]) => (opp === 0 ? [a + 1, b] : [a, b + 1]));
+      if (isAIMode) {
+        soundService.error();
+        onStatsChange(
+          storageService.updateStats((st) => ({
+            ...st,
+            connect4: { ...st.connect4, lost: st.connect4.lost + 1 },
+          }))
+        );
+      } else {
+        soundService.win();
+      }
+    },
+  });
+
   if (mode === 'online' && (!online.room || online.room.playerCount < 2)) {
     return (
       <OnlineRoomLobby
@@ -421,6 +465,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
       }
       return onlineState.turnSeat === myOnlineSeat ? 'Tu turno' : 'Turno del rival...';
     }
+    if (forfeitMsg) return forfeitMsg;
     if (activeWinner === 'draw') return 'Tablero lleno · Empate';
     if (activeWinner !== null) {
       if (isAIMode) return activeWinner === 0 ? '¡Has ganado!' : 'Gana la IA';
@@ -441,6 +486,13 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
             onLeaveRoom={online.leaveRoom}
           />
         </div>
+      )}
+
+      {mode !== 'online' && (
+        <TurnTimerBar
+          timer={turnTimer}
+          label={mode === 'local' ? (turn === 0 ? 'Turno J1 (Rojo)' : 'Turno J2 (Amarillo)') : 'Tu turno'}
+        />
       )}
 
       {/* Score & Status Header */}

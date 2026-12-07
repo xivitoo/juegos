@@ -19,6 +19,8 @@ import {
   isOrganInfected,
 } from '../../../server/virusLogic';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -286,6 +288,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
     { fromOwnSlotId: string; toRivalSeat: SeatIndex; toRivalSlotId: string }[]
   >([]);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [roundNonce, setRoundNonce] = useState(0);
   const recordedOnlineRef = useRef<string | null>(null);
 
   const online = useOnlineRoom({
@@ -306,6 +309,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
     setContagionSrcId(null);
     setContagionMoves([]);
     setLocalError(null);
+    setRoundNonce((n) => n + 1);
   }, [mode]);
 
   useEffect(() => {
@@ -504,6 +508,35 @@ export const VirusGame: React.FC<VirusGameProps> = ({
     }
   };
 
+  const virusTimer = useTurnTimer({
+    enabled: mode !== 'online' && soloWinner === null,
+    isTurnActive: soloWinner === null && soloTurn === 0,
+    turnKey: `${soloTurn}-${soloEngine.deck.length}-${soloEngine.hands[0]?.length ?? 0}-${soloEngine.slotSeq}`,
+    durationSec: 35,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (mode === 'online' || soloWinner !== null || soloTurn !== 0) return;
+      const firstId = soloEngine.hands[0][0]?.id;
+      dispatchAction({ mode: 'discard', cardIds: firstId ? [firstId] : [] });
+      setSoloText('Tiempo agotado · Carta descartada automáticamente.');
+    },
+    onForfeit: () => {
+      if (mode === 'online' || soloWinner !== null) return;
+      soundService.error();
+      setSoloWinner(1);
+      setSoloText('2 turnos sin jugar · Victoria para la IA');
+      onStatsChange(
+        storageService.updateStats((st) => ({
+          ...st,
+          virus: {
+            played: st.virus.played + 1,
+            won: st.virus.won,
+          },
+        }))
+      );
+    },
+  });
+
   const selectedCard: VirusCardDTO | null =
     myHand.find((c) => c.id === selectedCardId) ?? null;
 
@@ -691,6 +724,8 @@ export const VirusGame: React.FC<VirusGameProps> = ({
           </span>
         </div>
       </div>
+
+      {mode !== 'online' && <TurnTimerBar timer={virusTimer} label="Tu turno" compact />}
 
       {/* Scrollable Middle Boards (Opponents + My Body) */}
       <div className="flex-1 min-h-0 overflow-y-auto native-scroll space-y-2 pr-0.5">

@@ -4,6 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 
 export type JengaMode = 'solo' | 'local-2p' | 'local-4p';
 
@@ -102,6 +104,9 @@ export const JengaGame: React.FC<JengaGameProps> = ({
   const [pullPower, setPullPower] = useState(0); // 0..100 precision preview
   const [statusText, setStatusText] = useState('Toca un bloque (por debajo del piso superior) para seleccionarlo');
   const [webglError, setWebglError] = useState(false);
+  const [eliminatedSeats, setEliminatedSeats] = useState<number[]>([]);
+  const [forfeitWinner, setForfeitWinner] = useState<number | null>(null);
+  const [roundNonce, setRoundNonce] = useState(0);
 
   const selectedIdRef = useRef<number | null>(null);
   const pullPowerRef = useRef(0);
@@ -117,6 +122,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
   const rebuildTowerRef = useRef<(() => void) | null>(null);
   const movesRef = useRef(0);
   const turnSeatRef = useRef(0);
+  const eliminatedSeatsRef = useRef<number[]>([]);
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
@@ -393,11 +399,15 @@ export const JengaGame: React.FC<JengaGameProps> = ({
       collapsedRef.current = false;
       movesRef.current = 0;
       turnSeatRef.current = 0;
+      eliminatedSeatsRef.current = [];
       topLayerCountRef.current = { layer: INITIAL_LAYERS, slots: [false, false, false] };
       pullPowerRef.current = 0;
       setCollapsed(false);
       setMoves(0);
       setTurnSeat(0);
+      setEliminatedSeats([]);
+      setForfeitWinner(null);
+      setRoundNonce((n) => n + 1);
       setStability(100);
       setSelectedId(null);
       setPullPower(0);
@@ -773,7 +783,12 @@ export const JengaGame: React.FC<JengaGameProps> = ({
 
     soundService.step();
     setStability(stab);
-    const nextSeat = (turnSeatRef.current + 1) % playerCount;
+    const elimSet = new Set(eliminatedSeatsRef.current);
+    let nextSeat = (turnSeatRef.current + 1) % playerCount;
+    for (let step = 0; step < playerCount; step++) {
+      if (!elimSet.has(nextSeat)) break;
+      nextSeat = (nextSeat + 1) % playerCount;
+    }
     turnSeatRef.current = nextSeat;
     setTurnSeat(nextSeat);
     setStatusText(
@@ -783,6 +798,72 @@ export const JengaGame: React.FC<JengaGameProps> = ({
     );
   }, [computeStabilityAndCollapse, playerCount, selectedId, triggerCollapse]);
 
+  const turnTimer = useTurnTimer({
+    enabled: playerCount > 1 && !collapsed && forfeitWinner === null,
+    isTurnActive: playerCount > 1 && !collapsed && forfeitWinner === null,
+    turnKey: `${turnSeat}-${moves}-${eliminatedSeats.join(',')}`,
+    strikeKey: turnSeat,
+    durationSec: 35,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (collapsedRef.current || forfeitWinner !== null || playerCount <= 1) return;
+      soundService.step();
+      pullPowerRef.current = 0;
+      setSelectedId(null);
+      setPullPower(0);
+      const elimSet = new Set(eliminatedSeatsRef.current);
+      let nextSeat = (turnSeatRef.current + 1) % playerCount;
+      for (let step = 0; step < playerCount; step++) {
+        if (!elimSet.has(nextSeat)) break;
+        nextSeat = (nextSeat + 1) % playerCount;
+      }
+      turnSeatRef.current = nextSeat;
+      setTurnSeat(nextSeat);
+      setStatusText(`Tiempo agotado · Turno de J${nextSeat + 1}`);
+    },
+    onForfeit: () => {
+      if (collapsedRef.current || forfeitWinner !== null || playerCount <= 1) return;
+      pullPowerRef.current = 0;
+      setSelectedId(null);
+      setPullPower(0);
+      const lostSeat = turnSeatRef.current;
+      const nextElim = Array.from(new Set([...eliminatedSeatsRef.current, lostSeat]));
+      eliminatedSeatsRef.current = nextElim;
+      setEliminatedSeats(nextElim);
+
+      const alive: number[] = [];
+      for (let s = 0; s < playerCount; s++) {
+        if (!nextElim.includes(s)) alive.push(s);
+      }
+
+      if (alive.length <= 1) {
+        const winnerIdx = alive[0] ?? (lostSeat === 0 ? 1 : 0);
+        soundService.win();
+        setForfeitWinner(winnerIdx);
+        setStatusText(`J${lostSeat + 1} perdió 2 turnos · ¡Victoria para J${winnerIdx + 1}!`);
+        const nextStats = storageService.updateStats((prev) => ({
+          ...prev,
+          jenga: {
+            played: prev.jenga.played + 1,
+            won: prev.jenga.won + 1,
+            bestScore: Math.max(prev.jenga.bestScore, movesRef.current),
+          },
+        }));
+        onStatsChange(nextStats);
+      } else {
+        soundService.error();
+        let nextSeat = (lostSeat + 1) % playerCount;
+        for (let step = 0; step < playerCount; step++) {
+          if (!nextElim.includes(nextSeat)) break;
+          nextSeat = (nextSeat + 1) % playerCount;
+        }
+        turnSeatRef.current = nextSeat;
+        setTurnSeat(nextSeat);
+        setStatusText(`J${lostSeat + 1} eliminado por 2 turnos sin jugar · Turno J${nextSeat + 1}`);
+      }
+    },
+  });
+
   const handleRestart = () => {
     soundService.tap();
     rebuildTowerRef.current?.();
@@ -790,6 +871,10 @@ export const JengaGame: React.FC<JengaGameProps> = ({
 
   return (
     <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-6 pb-2 gap-2 overflow-y-auto native-scroll">
+      {playerCount > 1 && (
+        <TurnTimerBar timer={turnTimer} label={`Turno de J${turnSeat + 1}`} compact />
+      )}
+
       {/* Compact HUD */}
       <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-xs">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -849,7 +934,20 @@ export const JengaGame: React.FC<JengaGameProps> = ({
 
       {/* Action Bar */}
       <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 flex items-center justify-between gap-2">
-        {collapsed ? (
+        {forfeitWinner !== null ? (
+          <>
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 truncate">
+              ¡Victoria para J{forfeitWinner + 1} por tiempo del rival!
+            </span>
+            <button
+              type="button"
+              onClick={handleRestart}
+              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+            >
+              Reconstruir torre
+            </button>
+          </>
+        ) : collapsed ? (
           <>
             <span className="text-xs font-bold text-red-600 dark:text-red-400 truncate">
               Torre derribada · {moves} bloques extraídos

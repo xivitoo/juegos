@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
 
@@ -121,6 +123,8 @@ export const OcaGame: React.FC<OcaGameProps> = ({
   const [rolling, setRolling] = useState(false);
   const [winner, setWinner] = useState<PlayerToken | null>(null);
   const [statusText, setStatusText] = useState('Pulsa Tirar dado para empezar la partida');
+  const [eliminatedIds, setEliminatedIds] = useState<number[]>([]);
+  const [roundNonce, setRoundNonce] = useState(0);
   const timersRef = useRef<number[]>([]);
   const statsRecordedRef = useRef(false);
 
@@ -137,6 +141,8 @@ export const OcaGame: React.FC<OcaGameProps> = ({
     setDice(null);
     setRolling(false);
     setWinner(null);
+    setEliminatedIds([]);
+    setRoundNonce((n) => n + 1);
     setStatusText(`Turno de ${initial[0].name} · Pulsa Tirar dado`);
     statsRecordedRef.current = false;
   }, [clearTimers, mode]);
@@ -176,6 +182,17 @@ export const OcaGame: React.FC<OcaGameProps> = ({
     [mode, onStatsChange]
   );
 
+  const getNextActiveIdx = useCallback(
+    (fromIdx: number, list: PlayerToken[], elim: number[]) => {
+      for (let off = 1; off <= list.length; off++) {
+        const cand = (fromIdx + off) % list.length;
+        if (!elim.includes(list[cand].id)) return cand;
+      }
+      return fromIdx;
+    },
+    []
+  );
+
   const rollTurn = useCallback(() => {
     if (rolling || winner) return;
     const current = players[turnIdx];
@@ -186,7 +203,7 @@ export const OcaGame: React.FC<OcaGameProps> = ({
       const updated = players.map((p, i) =>
         i === turnIdx ? { ...p, skipTurns: p.skipTurns - 1 } : p
       );
-      const nextIdx = (turnIdx + 1) % players.length;
+      const nextIdx = getNextActiveIdx(turnIdx, updated, eliminatedIds);
       setPlayers(updated);
       setDice(null);
       setStatusText(
@@ -275,14 +292,14 @@ export const OcaGame: React.FC<OcaGameProps> = ({
       if (extraTurn) {
         setStatusText(msg);
       } else {
-        const nextIdx = (turnIdx + 1) % nextPlayers.length;
+        const nextIdx = getNextActiveIdx(turnIdx, nextPlayers, eliminatedIds);
         setTurnIdx(nextIdx);
         setStatusText(`${msg} · Turno de ${nextPlayers[nextIdx].name}`);
       }
     }, 320);
 
     timersRef.current.push(animId);
-  }, [players, recordOutcome, rolling, turnIdx, winner]);
+  }, [eliminatedIds, getNextActiveIdx, players, recordOutcome, rolling, turnIdx, winner]);
 
   // AI auto-roll effect
   useEffect(() => {
@@ -296,6 +313,51 @@ export const OcaGame: React.FC<OcaGameProps> = ({
   }, [players, rollTurn, rolling, turnIdx, winner]);
 
   const currentPlayer = players[turnIdx];
+
+  const ocaTimer = useTurnTimer({
+    enabled: !winner,
+    isTurnActive: !winner && !rolling && !players[turnIdx]?.isAI,
+    turnKey: `${turnIdx}-${players.map((p) => `${p.pos}:${p.skipTurns}`).join(',')}-${eliminatedIds.join(',')}`,
+    strikeKey: players[turnIdx]?.id ?? 0,
+    durationSec: 25,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      const cur = players[turnIdx];
+      if (!cur || winner) return;
+      soundService.step();
+      const nextIdx = getNextActiveIdx(turnIdx, players, eliminatedIds);
+      setTurnIdx(nextIdx);
+      setStatusText(`Tiempo agotado (${cur.name}) · Turno de ${players[nextIdx].name}`);
+    },
+    onForfeit: () => {
+      const cur = players[turnIdx];
+      if (!cur || winner) return;
+      const isAI = mode === 'ai-2p' || mode === 'ai-4p';
+      if (isAI && cur.id === 0) {
+        soundService.error();
+        const aiWinner = players.find((p) => p.id !== 0) ?? players[1];
+        setWinner(aiWinner);
+        setStatusText(`2 turnos sin jugar · Victoria para ${aiWinner.name}`);
+        recordOutcome(aiWinner);
+        return;
+      }
+      const nextElim = [...eliminatedIds, cur.id];
+      const remaining = players.filter((p) => !nextElim.includes(p.id));
+      setEliminatedIds(nextElim);
+      if (remaining.length <= 1) {
+        const champ = remaining[0] ?? players[(turnIdx + 1) % players.length];
+        soundService.win();
+        setWinner(champ);
+        setStatusText(`${cur.name} eliminado (2 turnos) · ¡Gana ${champ.name}!`);
+        recordOutcome(champ);
+        return;
+      }
+      soundService.error();
+      const nextIdx = getNextActiveIdx(turnIdx, players, nextElim);
+      setTurnIdx(nextIdx);
+      setStatusText(`${cur.name} eliminado por inactividad · Turno de ${players[nextIdx].name}`);
+    },
+  });
 
   const specialBg = useMemo(
     () => (kind: SpecialKind) => {
@@ -352,6 +414,16 @@ export const OcaGame: React.FC<OcaGameProps> = ({
           );
         })}
       </div>
+
+      <TurnTimerBar
+        timer={ocaTimer}
+        label={
+          mode.startsWith('ai')
+            ? 'Tu turno'
+            : `Turno de ${currentPlayer?.name ?? 'Jugador'}`
+        }
+        compact
+      />
 
       {/* 9x7 Spiral Board */}
       <div className="flex-1 min-h-[240px] flex items-center justify-center">

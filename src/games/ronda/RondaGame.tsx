@@ -6,7 +6,9 @@ import {
 } from '../../../server/cardGamesLogic';
 import type { RondaPublicState, SpanishCardDTO } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 import { SpanishCardView } from '../../components/SpanishCardView';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -126,6 +128,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
 
   const localCount = mode === 'ai-4p' ? 4 : 2;
   const [local, setLocal] = useState<LocalRondaState>(() => createLocalRonda(localCount));
+  const [roundNonce, setRoundNonce] = useState(0);
   const statsRecordedRef = useRef(false);
 
   const onlineState: RondaPublicState | null =
@@ -306,6 +309,35 @@ export const RondaGame: React.FC<RondaGameProps> = ({
     return () => window.clearTimeout(timer);
   }, [local, mode]);
 
+  const rondaTimer = useTurnTimer({
+    enabled: mode !== 'online' && local.phase === 'playing',
+    isTurnActive: local.phase === 'playing' && local.turnSeat === 0,
+    turnKey: `${local.turnSeat}-${local.hands[0]?.length ?? 0}-${local.deck.length}-${local.tableCards.length}`,
+    durationSec: 30,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (mode === 'online' || local.phase !== 'playing' || local.turnSeat !== 0) return;
+      if (local.hands[0].length > 0) {
+        soundService.step();
+        playLocalRondaCard(0, local.hands[0][0].id);
+      }
+    },
+    onForfeit: () => {
+      if (mode === 'online' || local.phase !== 'playing') return;
+      soundService.error();
+      setLocal((prev) =>
+        prev.phase !== 'playing'
+          ? prev
+          : {
+              ...prev,
+              phase: 'finished',
+              winnerSeat: 1,
+              lastEventText: '2 turnos sin jugar · Victoria para la IA.',
+            }
+      );
+    },
+  });
+
   if (mode === 'online') {
     if (
       !online.room ||
@@ -453,6 +485,8 @@ export const RondaGame: React.FC<RondaGameProps> = ({
         ))}
       </div>
 
+      <TurnTimerBar timer={rondaTimer} label="Tu turno" compact />
+
       <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3">
         <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
           {local.lastEventText}
@@ -494,7 +528,11 @@ export const RondaGame: React.FC<RondaGameProps> = ({
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={() => setLocal(createLocalRonda(localCount))}
+            onClick={() => {
+              statsRecordedRef.current = false;
+              setRoundNonce((n) => n + 1);
+              setLocal(createLocalRonda(localCount));
+            }}
             className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
           >
             Nueva partida

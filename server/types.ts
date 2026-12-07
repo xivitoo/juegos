@@ -314,6 +314,14 @@ export type RoomGameSnapshot =
   | { gameId: 'parchis'; state: ParchisPublicState }
   | ExtraRoomSnapshot;
 
+export interface RoomTurnTimerDTO {
+  turnSeat: number | null;
+  remainingSec: number;
+  totalSec: number;
+  missedTurns: number[];
+  maxMissed: 2;
+}
+
 export interface RoomPublicPayload {
   roomCode: string;
   gameId: OnlineGameId;
@@ -326,6 +334,7 @@ export interface RoomPublicPayload {
   seatNames?: (string | null)[];
   opponentConnected: boolean;
   notice: string | null;
+  turnTimer?: RoomTurnTimerDTO | null;
   snapshot: RoomGameSnapshot;
 }
 

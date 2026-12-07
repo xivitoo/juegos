@@ -383,7 +383,7 @@ export function createInitialCluedo(): CluedoInternal {
   };
 }
 
-function getCluedoSeatName(g: CluedoInternal, seat: number, ctx?: CluedoRoomCtx): string {
+export function getCluedoSeatName(g: CluedoInternal, seat: number, ctx?: CluedoRoomCtx): string {
   return ctx?.seats?.[seat]?.name || g.seatNames[seat] || `Jugador ${seat + 1}`;
 }
 
@@ -459,13 +459,13 @@ export function startCluedoMatch(
   g.log = [`Cartas repartidas entre ${activeSeats.length} detectives. Turno de ${starterName}.`];
 }
 
-function pushCluedoLog(g: CluedoInternal, line: string): void {
+export function pushCluedoLog(g: CluedoInternal, line: string): void {
   g.log.unshift(line);
   if (g.log.length > 24) g.log.length = 24;
   g.lastEventText = line;
 }
 
-function advanceCluedoTurn(g: CluedoInternal, ctx?: CluedoRoomCtx): void {
+export function advanceCluedoTurn(g: CluedoInternal, ctx?: CluedoRoomCtx): void {
   const active = g.activeSeats.filter((s) => {
     const p = g.players.get(s);
     return p && !p.eliminated;

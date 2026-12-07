@@ -18,6 +18,8 @@ import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 
 export type ChessMode = 'ai-easy' | 'ai-hard' | 'local' | 'online';
 
@@ -180,6 +182,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
   const [selected, setSelected] = useState<[number, number] | null>(null);
   const [pendingPromoMove, setPendingPromoMove] = useState<{ from: [number, number]; to: [number, number] } | null>(null);
   const [flipLocalBoard, setFlipLocalBoard] = useState(false);
+  const [roundNonce, setRoundNonce] = useState(0);
 
   const recordedRef = useRef(false);
   const onlineRecordedKeyRef = useRef('');
@@ -196,6 +199,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
     setSelected(null);
     setPendingPromoMove(null);
     setLocal(createLocalChess());
+    setRoundNonce((n) => n + 1);
   }, [mode, restartNonce]);
 
   useEffect(() => {
@@ -387,6 +391,90 @@ export const ChessGame: React.FC<ChessGameProps> = ({
     return legalMoves.filter((m) => m.from[0] === selected[0] && m.from[1] === selected[1]);
   }, [selected, legalMoves]);
 
+  const turnTimer = useTurnTimer({
+    enabled: mode !== 'online' && !local.winner,
+    isTurnActive: !local.winner && (mode === 'local' || local.core.turn === 'w'),
+    turnKey: `${local.core.turn}-${local.core.moveCount}`,
+    strikeKey: mode === 'local' ? local.core.turn : 'w',
+    durationSec: 60,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      setSelected(null);
+      setPendingPromoMove(null);
+      soundService.step();
+      setLocal((prev) => {
+        if (prev.winner) return prev;
+        if (prev.inCheck || isKingInCheck(prev.core.board, prev.core.turn)) {
+          const legal = getLegalChessMoves(prev.core);
+          if (legal.length > 0) {
+            const move = legal[0];
+            const res = applyChessMove(prev.core, move);
+            if (res.isCheckmate) {
+              return {
+                core: res.nextState,
+                lastMove: { from: [...move.from], to: [...move.to], notation: res.notation },
+                inCheck: true,
+                winner: prev.core.turn,
+                statusText: `¡Jaque mate (${res.notation})!`,
+              };
+            }
+            if (res.isDraw) {
+              return {
+                core: res.nextState,
+                lastMove: { from: [...move.from], to: [...move.to], notation: res.notation },
+                inCheck: false,
+                winner: 'draw',
+                statusText: `${res.drawReason ?? 'Tablas'} (${res.notation})`,
+              };
+            }
+            return {
+              core: res.nextState,
+              lastMove: { from: [...move.from], to: [...move.to], notation: res.notation },
+              inCheck: res.isCheck,
+              winner: null,
+              statusText: `Tiempo agotado · ${res.notation}`,
+            };
+          }
+        }
+        const nextTurn: ChessColor = prev.core.turn === 'w' ? 'b' : 'w';
+        return {
+          ...prev,
+          core: {
+            ...prev.core,
+            turn: nextTurn,
+            enPassant: null,
+            moveCount: prev.core.moveCount + 1,
+          },
+          inCheck: false,
+          statusText:
+            nextTurn === 'w'
+              ? 'Tiempo agotado · Mueven Blancas'
+              : mode === 'local'
+                ? 'Tiempo agotado · Mueven Negras'
+                : 'Tiempo agotado · Turno de la IA',
+        };
+      });
+    },
+    onForfeit: () => {
+      setSelected(null);
+      setPendingPromoMove(null);
+      setLocal((prev) => {
+        if (prev.winner) return prev;
+        const opp: ChessColor = prev.core.turn === 'w' ? 'b' : 'w';
+        return {
+          ...prev,
+          winner: opp,
+          statusText:
+            opp === 'w'
+              ? '2 turnos sin jugar · Ganan Blancas'
+              : mode === 'local'
+                ? '2 turnos sin jugar · Ganan Negras'
+                : '2 turnos sin jugar · Gana la IA',
+        };
+      });
+    },
+  });
+
   if (mode === 'online' && (!online.room || online.room.playerCount < 2 || !onlineState || onlineState.phase === 'waiting')) {
     return (
       <OnlineRoomLobby
@@ -470,6 +558,19 @@ export const ChessGame: React.FC<ChessGameProps> = ({
           gameName="Ajedrez"
           room={online.room}
           onLeaveRoom={online.leaveRoom}
+        />
+      )}
+
+      {mode !== 'online' && (
+        <TurnTimerBar
+          timer={turnTimer}
+          label={
+            mode === 'local'
+              ? local.core.turn === 'w'
+                ? 'Turno Blancas'
+                : 'Turno Negras'
+              : 'Tu turno (Blancas)'
+          }
         />
       )}
 
@@ -676,6 +777,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
               setPendingPromoMove(null);
               soundService.tap();
               setLocal(createLocalChess());
+              setRoundNonce((n) => n + 1);
             }}
             className={`min-h-[42px] px-5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               local.winner

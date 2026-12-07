@@ -215,7 +215,7 @@ export function computeMonopolyRent(
   return 0;
 }
 
-function advanceMonopolyTurn(game: MonopolyCoreState): void {
+export function advanceMonopolyTurn(game: MonopolyCoreState): void {
   const alive = game.activeSeats.filter((s) => !game.players.get(s)?.bankrupt);
   if (alive.length <= 1) {
     game.phase = 'finished';

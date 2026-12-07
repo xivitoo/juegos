@@ -25,6 +25,17 @@ import {
   startExtraGameMatch,
 } from './extraGamesHub.ts';
 import type { ExtraRoomCtx } from './partyGamesLogic.ts';
+import {
+  type RoomTurnTracker,
+  type TurnTimerHostCallbacks,
+  buildTurnTimerDTO,
+  createTurnTracker,
+  getActiveTurnSpec,
+  recordManualTurnAction,
+  resetTurnTracker,
+  syncTurnTrackerWithGame,
+  tickRoomTurnTracker,
+} from './turnTimerEngine.ts';
 import type {
   BJCard,
   BJSeatPublicState,
@@ -141,6 +152,7 @@ interface RoomRecord {
   lastActivityAt: number;
   timers: Set<ReturnType<typeof setTimeout>>;
   intervals: Set<ReturnType<typeof setInterval>>;
+  turnTracker: RoomTurnTracker;
   game: InternalGame;
 }
 
@@ -394,13 +406,16 @@ export class RoomManager {
   private rooms: Map<string, RoomRecord> = new Map();
   private wsToRoom: Map<WebSocket, { roomCode: string; seat: SeatIndex }> = new Map();
   private cleanupInterval: ReturnType<typeof setInterval>;
+  private turnInterval: ReturnType<typeof setInterval>;
 
   constructor() {
     this.cleanupInterval = setInterval(() => this.pruneExpiredRooms(), 60_000);
+    this.turnInterval = setInterval(() => this.tickAllRoomTimers(), 1000);
   }
 
   public dispose(): void {
     clearInterval(this.cleanupInterval);
+    clearInterval(this.turnInterval);
     for (const room of this.rooms.values()) {
       this.clearRoomLoops(room);
       for (const seat of room.seats) {
@@ -643,6 +658,61 @@ export class RoomManager {
     return { gameId: 'wordChain', state };
   }
 
+  private getTurnTimerCallbacks(room: RoomRecord): TurnTimerHostCallbacks {
+    return {
+      autoBlackjackStand: (seat, missedCount) => {
+        if (room.game.kind !== 'blackjack' || room.game.phase !== 'playing' || (seat !== 0 && seat !== 1)) return;
+        const g = room.game;
+        g.seats[seat].stood = true;
+        g.statusText = `${room.seats[seat]?.name || `J${seat + 1}`} se plantó por tiempo (${missedCount}/2 avisos).`;
+        this.advanceBlackjackTurn(room);
+      },
+      forfeitBlackjack: (seat) => {
+        if (room.game.kind !== 'blackjack' || room.game.phase !== 'playing' || (seat !== 0 && seat !== 1)) return;
+        const g = room.game;
+        g.seats[seat].busted = true;
+        g.seats[seat].stood = true;
+        this.settleBlackjackRound(room);
+        g.statusText = `${room.seats[seat]?.name || `J${seat + 1}`} perdió la mano por 2 turnos sin jugar.`;
+      },
+      autoBriscaPlay: (seat, missedCount) => {
+        if (room.game.kind !== 'brisca' || room.game.phase !== 'playing' || (seat !== 0 && seat !== 1)) return;
+        const card = room.game.hands[seat][0];
+        if (!card) return;
+        room.notice = `${room.seats[seat]?.name || `J${seat + 1}`} jugó por tiempo (${missedCount}/2 avisos).`;
+        this.handleBriscaPlay(room, seat, card.id);
+      },
+      forfeitBrisca: (seat) => {
+        if (room.game.kind !== 'brisca' || (seat !== 0 && seat !== 1)) return;
+        const opp: 0 | 1 = seat === 0 ? 1 : 0;
+        this.clearRoomLoops(room);
+        room.game.phase = 'finished';
+        room.game.winnerSeat = opp;
+        room.game.statusText = `${room.seats[opp]?.name || `J${opp + 1}`} gana por tiempo (2 turnos sin jugar).`;
+      },
+      setNotice: (text) => {
+        room.notice = text;
+      },
+      extraCtx: this.getExtraCtx(room),
+      seatName: (seat) => room.seats[seat]?.name || `J${seat + 1}`,
+    };
+  }
+
+  private tickAllRoomTimers(): void {
+    for (const room of this.rooms.values()) {
+      const anyConnected = room.seats.some((s) => Boolean(s?.ws));
+      if (!anyConnected) continue;
+      const shouldBroadcast = tickRoomTurnTracker(
+        room.turnTracker,
+        room.game,
+        this.getTurnTimerCallbacks(room)
+      );
+      if (shouldBroadcast) {
+        this.broadcastRoom(room);
+      }
+    }
+  }
+
   private broadcastRoom(room: RoomRecord): void {
     const limits = getRoomLimits(room.gameId);
     const seatIndices: SeatIndex[] = Array.from({ length: limits.max }, (_, i) => i);
@@ -650,6 +720,8 @@ export class RoomManager {
     const seatNames = seatIndices.map((i) => room.seats[i]?.name ?? null);
     const playerCount = this.countConnectedAndClaimed(room);
     const hostSeat = this.getFirstOccupiedSeat(room);
+    const activeTurnSpec = syncTurnTrackerWithGame(room.turnTracker, room.game);
+    const turnTimer = buildTurnTimerDTO(room.turnTracker, activeTurnSpec);
 
     for (const idx of seatIndices) {
       const seatRec = room.seats[idx];
@@ -675,6 +747,7 @@ export class RoomManager {
         seatNames,
         opponentConnected,
         notice: room.notice,
+        turnTimer,
         snapshot: this.buildSnapshotForSeat(room, idx),
       };
       this.send(seatRec.ws, { type: 'room:state', payload });
@@ -732,6 +805,7 @@ export class RoomManager {
 
     room.lastActivityAt = Date.now();
     const seat = link.seat;
+    const prevTurnSeat = getActiveTurnSpec(room.game)?.turnSeat ?? null;
 
     switch (msg.type) {
       case 'room:set_name':
@@ -788,17 +862,23 @@ export class RoomManager {
             msg,
             (errMsg) => this.send(ws, errMsg)
           );
-          if (changed) this.broadcastRoom(room);
+          if (changed) {
+            recordManualTurnAction(room.turnTracker, room.game, seat, prevTurnSeat);
+            this.broadcastRoom(room);
+          }
         }
         break;
       default:
         if (isExtraOnlineGameId(room.gameId)) {
-          handleExtraGameMessage(
+          const changed = handleExtraGameMessage(
             room.game as ExtraInternalGame,
             seat,
             msg,
             this.getExtraCtx(room)
           );
+          if (changed) {
+            recordManualTurnAction(room.turnTracker, room.game, seat, prevTurnSeat);
+          }
         }
         break;
     }
@@ -892,6 +972,7 @@ export class RoomManager {
       lastActivityAt: Date.now(),
       timers: new Set(),
       intervals: new Set(),
+      turnTracker: createTurnTracker(limits.max),
       game: createInitialGame(gameId),
     };
 
@@ -1141,6 +1222,7 @@ export class RoomManager {
     }
 
     this.clearRoomLoops(room);
+    resetTurnTracker(room.turnTracker, getRoomLimits(room.gameId).max);
     room.game = createInitialGame(room.gameId);
     room.notice = noticeMsg;
     this.broadcastRoom(room);
@@ -1158,6 +1240,7 @@ export class RoomManager {
     if (seat !== this.getFirstOccupiedSeat(room)) return;
     if (this.countConnectedAndClaimed(room) < limits.min) return;
 
+    resetTurnTracker(room.turnTracker, limits.max);
     if (isExtraOnlineGameId(room.gameId)) {
       const activeSeats = room.seats
         .map((s, idx) => (s ? idx : -1))
@@ -1174,6 +1257,7 @@ export class RoomManager {
   }
 
   private startMatchIfWaiting(room: RoomRecord): void {
+    resetTurnTracker(room.turnTracker, getRoomLimits(room.gameId).max);
     if (isNewOnlineGameId(room.gameId)) {
       startNewGameMatch(room.game as NewInternalGame, room.seats, 0);
       return;
@@ -1210,8 +1294,12 @@ export class RoomManager {
   }
 
   private handleRematch(room: RoomRecord, seat: SeatIndex): void {
+    const limits = getRoomLimits(room.gameId);
     if (isNewOnlineGameId(room.gameId)) {
       if (handleNewGameRematch(room.game as NewInternalGame, room.seats, seat)) {
+        if (room.game.phase !== 'finished') {
+          resetTurnTracker(room.turnTracker, limits.max);
+        }
         this.broadcastRoom(room);
       }
       return;
@@ -1228,6 +1316,9 @@ export class RoomManager {
           this.getExtraCtx(room)
         )
       ) {
+        if (room.game.phase !== 'finished') {
+          resetTurnTracker(room.turnTracker, limits.max);
+        }
         this.broadcastRoom(room);
       }
       return;
@@ -1239,6 +1330,7 @@ export class RoomManager {
     if (g.kind === 'brisca' && g.phase === 'finished') {
       g.rematchVotes[s2] = true;
       if (g.rematchVotes[0] && g.rematchVotes[1]) {
+        resetTurnTracker(room.turnTracker, limits.max);
         const nextStarter: SeatIndex = g.startingSeat === 0 ? 1 : 0;
         this.dealBriscaMatch(room, nextStarter);
       }
@@ -1349,7 +1441,11 @@ export class RoomManager {
     const g = room.game;
     if (g.phase !== 'playing' || g.turnSeat !== seat) return;
 
+    const prevTurnSeat = g.turnSeat;
     const s = g.seats[seat];
+    if (action === 'double' && s.cards.length !== 2) return;
+    recordManualTurnAction(room.turnTracker, room.game, seat, prevTurnSeat);
+
     if (action === 'hit') {
       s.cards.push(this.drawBJCard(g));
       const ev = evaluateBJHand(s.cards);
@@ -1448,6 +1544,7 @@ export class RoomManager {
       g.phase = 'betting';
       g.dealerCards = [];
       g.turnSeat = null;
+      resetTurnTracker(room.turnTracker, 2);
       g.seats = [
         { ...emptyBJSeat(), bet: prevBet0 },
         { ...emptyBJSeat(), bet: prevBet1 },
@@ -1505,6 +1602,7 @@ export class RoomManager {
     );
     if (handCardIdx < 0) return;
 
+    recordManualTurnAction(room.turnTracker, room.game, seat, g.turnSeat);
     const swappedOut = g.hands[seat][handCardIdx];
     const takenFromTable = g.trumpCard;
     g.hands[seat] = g.hands[seat].map((c, idx) => (idx === handCardIdx ? takenFromTable : c));
@@ -1521,6 +1619,7 @@ export class RoomManager {
     const cardIdx = g.hands[seat].findIndex((c) => c.id === cardId);
     if (cardIdx < 0) return;
 
+    recordManualTurnAction(room.turnTracker, room.game, seat, g.turnSeat);
     const card = g.hands[seat][cardIdx];
     g.hands[seat] = g.hands[seat].filter((_, idx) => idx !== cardIdx);
     g.played[seat] = card;

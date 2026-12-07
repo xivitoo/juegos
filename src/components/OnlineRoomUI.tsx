@@ -416,55 +416,154 @@ export const OnlineRoomBar: React.FC<OnlineRoomBarProps> = ({
   };
 
   const activeCount = room.connectedSeats?.filter(Boolean).length ?? room.playerCount;
+  const timer = room.turnTimer ?? null;
+  const timedSeat = timer?.turnSeat ?? null;
+  const isMyTurnTimed = timedSeat !== null && timedSeat === room.mySeat;
+  const timedSeatName =
+    timedSeat !== null
+      ? isMyTurnTimed
+        ? 'Tu turno'
+        : `Turno de ${room.seatNames?.[timedSeat] || `J${timedSeat + 1}`}`
+      : '';
+  const timedMissed = timedSeat !== null ? (timer?.missedTurns?.[timedSeat] ?? 0) : 0;
+  const myMissed = timer?.missedTurns?.[room.mySeat] ?? 0;
+  const timerPct =
+    timer && timer.totalSec > 0
+      ? Math.max(0, Math.min(100, (timer.remainingSec / timer.totalSec) * 100))
+      : 0;
+  const isCritical = Boolean(timer && timer.remainingSec <= 4);
+  const isWarning = Boolean(timer && timer.remainingSec <= 8 && timer.remainingSec > 4);
 
   return (
-    <div className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/85 dark:bg-[#171717]/85 border border-neutral-200 dark:border-neutral-800 text-xs">
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white shrink-0">
-          {room.roomCode}
-        </span>
-        <span className="text-neutral-400" aria-hidden="true">·</span>
-        <span className="font-medium text-neutral-700 dark:text-neutral-300 truncate">
-          Tú: {room.seatNames?.[room.mySeat] || `J${room.mySeat + 1}`}
-          {room.maxPlayers > 2 && ` (${activeCount}/${room.playerCount}J)`}
-          {!room.opponentConnected && ' · Reconectando...'}
-        </span>
+    <div className="shrink-0 rounded-xl bg-white/85 dark:bg-[#171717]/85 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white shrink-0">
+            {room.roomCode}
+          </span>
+          <span className="text-neutral-400" aria-hidden="true">·</span>
+          <span className="font-medium text-neutral-700 dark:text-neutral-300 truncate">
+            Tú: {room.seatNames?.[room.mySeat] || `J${room.mySeat + 1}`}
+            {room.maxPlayers > 2 && ` (${activeCount}/${room.playerCount}J)`}
+            {!room.opponentConnected && ' · Reconectando...'}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => void copyLink()}
+            aria-label="Copiar enlace de sala"
+            title="Copiar enlace"
+            className="h-8 px-2 rounded-lg border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 flex items-center gap-1 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+          >
+            {copied ? <IconCheck className="w-3.5 h-3.5" /> : <IconCopy className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{copied ? 'Copiado' : 'Enlace'}</span>
+          </button>
+
+          <a
+            href={buildRoomWhatsAppHref(gameName, gameId, room.roomCode)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Compartir sala por WhatsApp"
+            title="Compartir por WhatsApp"
+            className="h-8 w-8 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 flex items-center justify-center hover:bg-neutral-100 dark:hover:bg-neutral-800"
+          >
+            <IconWhatsApp className="w-3.5 h-3.5" />
+          </a>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundService.tap();
+              onLeaveRoom();
+            }}
+            className="h-8 px-2 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-semibold hover:opacity-90"
+          >
+            Salir
+          </button>
+        </div>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
-        <button
-          type="button"
-          onClick={() => void copyLink()}
-          aria-label="Copiar enlace de sala"
-          title="Copiar enlace"
-          className="h-8 px-2 rounded-lg border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 flex items-center gap-1 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-        >
-          {copied ? <IconCheck className="w-3.5 h-3.5" /> : <IconCopy className="w-3.5 h-3.5" />}
-          <span className="hidden sm:inline">{copied ? 'Copiado' : 'Enlace'}</span>
-        </button>
+      {timer && timedSeat !== null && (
+        <div className="border-t border-neutral-200/80 dark:border-neutral-800/80">
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1 text-[11px]">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  isCritical
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : isWarning
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : isMyTurnTimed
+                    ? 'text-neutral-900 dark:text-white'
+                    : 'text-neutral-500 dark:text-neutral-400'
+                }`}
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15.5 14" />
+              </svg>
+              <span
+                className={`truncate font-semibold ${
+                  isCritical
+                    ? 'text-rose-700 dark:text-rose-300'
+                    : isWarning
+                    ? 'text-amber-700 dark:text-amber-300'
+                    : isMyTurnTimed
+                    ? 'text-neutral-950 dark:text-white'
+                    : 'text-neutral-600 dark:text-neutral-400'
+                }`}
+              >
+                {timedSeatName}
+              </span>
+              {timedMissed > 0 && (
+                <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-mono-tabular font-bold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                  {timedMissed}/{timer.maxMissed} sin jugar
+                </span>
+              )}
+              {!isMyTurnTimed && myMissed > 0 && (
+                <span className="hidden sm:inline shrink-0 text-[10px] font-medium text-amber-700 dark:text-amber-400">
+                  · Tienes {myMissed}/{timer.maxMissed} avisos
+                </span>
+              )}
+            </div>
 
-        <a
-          href={buildRoomWhatsAppHref(gameName, gameId, room.roomCode)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Compartir sala por WhatsApp"
-          title="Compartir por WhatsApp"
-          className="h-8 w-8 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 flex items-center justify-center hover:bg-neutral-100 dark:hover:bg-neutral-800"
-        >
-          <IconWhatsApp className="w-3.5 h-3.5" />
-        </a>
+            <span
+              className={`shrink-0 font-mono-tabular font-bold ${
+                isCritical
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : isWarning
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-neutral-900 dark:text-white'
+              }`}
+            >
+              {timer.remainingSec}s
+            </span>
+          </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            soundService.tap();
-            onLeaveRoom();
-          }}
-          className="h-8 px-2 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-semibold hover:opacity-90"
-        >
-          Salir
-        </button>
-      </div>
+          <div className="h-[3px] w-full bg-neutral-200/80 dark:bg-neutral-800 overflow-hidden">
+            <div
+              className={`h-full transition-[width] duration-700 linear ${
+                isCritical
+                  ? 'bg-rose-500'
+                  : isWarning
+                  ? 'bg-amber-500'
+                  : isMyTurnTimed
+                  ? 'bg-neutral-900 dark:bg-white'
+                  : 'bg-neutral-400 dark:bg-neutral-500'
+              }`}
+              style={{ width: `${timerPct}%` }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

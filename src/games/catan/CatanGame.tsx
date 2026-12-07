@@ -34,6 +34,8 @@ import type {
   CatanTerrain,
 } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -154,6 +156,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
   const [bankGive, setBankGive] = useState<CatanResource>('wood');
   const [bankGet, setBankGet] = useState<CatanResource>('wheat');
   const [discardPick, setDiscardPick] = useState<Record<CatanResource, number>>(emptyCatanResources());
+  const [roundNonce, setRoundNonce] = useState(0);
   const statsRecordedRef = useRef(false);
 
   const onlineState: CatanPublicState | null =
@@ -377,6 +380,84 @@ export const CatanGame: React.FC<CatanGameProps> = ({
   const isMyTurn = viewState.phase !== 'finished' && viewState.turnSeat === mySeat;
   const needDiscard =
     viewState.phase === 'discard_robber' && viewState.discardNeededSeats.includes(mySeat);
+
+  const catanTimer = useTurnTimer({
+    enabled: !isOnline && local.phase !== 'finished',
+    isTurnActive:
+      !isOnline &&
+      local.phase !== 'finished' &&
+      (local.turnSeat === 0 ||
+        (local.phase === 'discard_robber' && local.discardNeededSeats.includes(0))),
+    turnKey: `${local.phase}-${local.turnSeat}-${local.setupCursor}-${local.freeRoadsRemaining}-${local.discardNeededSeats.join(',')}-${totalCatanResources(local.resources.get(0) ?? emptyCatanResources())}-${Object.keys(local.vertices).length}-${Object.keys(local.edges).length}`,
+    durationSec: 45,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (isOnline || local.phase === 'finished') return;
+      soundService.step();
+      setBuildTool('none');
+      setDiscardPick(emptyCatanResources());
+      setLocal((prev) => {
+        if (prev.phase === 'finished') return prev;
+        const next = cloneCatanCore(prev);
+        if (next.phase === 'discard_robber' && next.discardNeededSeats.includes(0)) {
+          const res = next.resources.get(0)!;
+          let need = Math.floor(totalCatanResources(res) / 2);
+          const disc = emptyCatanResources();
+          while (need > 0) {
+            const richest = [...CATAN_RESOURCES].sort((a, b) => res[b] - disc[b] - (res[a] - disc[a]))[0];
+            if (!richest || res[richest] - disc[richest] <= 0) break;
+            disc[richest]++;
+            need--;
+          }
+          applyCatanDiscard(next, 0, disc);
+          next.lastEventText = 'Tiempo agotado · Descarte automático.';
+          return next;
+        }
+        if (next.turnSeat !== 0) return prev;
+        if (next.phase === 'setup_settlement') {
+          const v = CATAN_VERTICES.find((cand) =>
+            canPlaceCatanSettlement(cand.id, 0, true, next.vertices, next.edges)
+          );
+          if (v) applyCatanBuildSettlement(next, 0, v.id);
+          next.lastEventText = 'Tiempo agotado · Poblado inicial automático.';
+          return next;
+        }
+        if (next.phase === 'setup_road') {
+          const vId = next.lastSetupVertexId;
+          if (vId !== null) {
+            const eId = CATAN_VERTICES[vId].adjEdges.find((edgeId) =>
+              canPlaceCatanRoad(edgeId, 0, vId, next.vertices, next.edges)
+            );
+            if (eId !== undefined) applyCatanBuildRoad(next, 0, eId);
+          }
+          next.lastEventText = 'Tiempo agotado · Carretera inicial automática.';
+          return next;
+        }
+        if (next.phase === 'move_robber') {
+          const h = next.hexes.find((hex) => hex.id !== next.robberHexId);
+          if (h) applyCatanMoveRobber(next, 0, h.id);
+        }
+        next.phase = 'playing';
+        applyCatanEndTurn(next, 0);
+        next.lastEventText = 'Tiempo agotado · Turno cedido.';
+        return next;
+      });
+    },
+    onForfeit: () => {
+      if (isOnline || local.phase === 'finished') return;
+      soundService.error();
+      setBuildTool('none');
+      setDiscardPick(emptyCatanResources());
+      setLocal((prev) => {
+        if (prev.phase === 'finished') return prev;
+        const next = cloneCatanCore(prev);
+        next.phase = 'finished';
+        next.winnerSeat = 1;
+        next.lastEventText = '2 turnos sin jugar · Victoria para la IA.';
+        return next;
+      });
+    },
+  });
   const effectiveVertexTool: 'settlement' | 'city' | null =
     isMyTurn && viewState.phase === 'setup_settlement'
       ? 'settlement'
@@ -497,6 +578,8 @@ export const CatanGame: React.FC<CatanGameProps> = ({
           </div>
         ))}
       </div>
+
+      {!isOnline && <TurnTimerBar timer={catanTimer} label="Tu turno" compact />}
 
       {/* Status & dice banner */}
       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -814,7 +897,11 @@ export const CatanGame: React.FC<CatanGameProps> = ({
           <div className="flex justify-center">
             <button
               type="button"
-              onClick={() => setLocal(createLocalCatan(localCount))}
+              onClick={() => {
+                statsRecordedRef.current = false;
+                setRoundNonce((n) => n + 1);
+                setLocal(createLocalCatan(localCount));
+              }}
               className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
             >
               Nueva partida

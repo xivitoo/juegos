@@ -6,6 +6,8 @@ import {
 } from '../../../server/tableGamesLogic';
 import type { PokerCardDTO, PokerPublicState } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -244,6 +246,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
   const [aiBuyIn, setAiBuyIn] = useState<number>(100);
   const [aiStage, setAiStage] = useState<'setup' | 'playing'>('setup');
   const [local, setLocal] = useState<LocalPokerState>(() => dealNewLocalHand(null, 100));
+  const [roundNonce, setRoundNonce] = useState(0);
 
   const statsRecordedRef = useRef(false);
   const cashedOutLocalRef = useRef(false);
@@ -364,6 +367,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
     soundService.step();
     statsRecordedRef.current = false;
     cashedOutLocalRef.current = false;
+    setRoundNonce((n) => n + 1);
     setLocal(dealNewLocalHand(null, aiBuyIn));
     setAiStage('playing');
   };
@@ -590,6 +594,48 @@ export const PokerGame: React.FC<PokerGameProps> = ({
     }, 650);
     return () => window.clearTimeout(timer);
   }, [local, mode, aiStage]);
+
+  const pokerTimer = useTurnTimer({
+    enabled:
+      mode === 'ai' &&
+      aiStage === 'playing' &&
+      !['showdown', 'finished'].includes(local.phase),
+    isTurnActive:
+      local.turnSeat === 0 && !['showdown', 'finished'].includes(local.phase),
+    turnKey: `${local.handNumber}-${local.phase}-${local.turnSeat ?? 'n'}-${local.pot}-${local.seats[0]?.betThisStreet ?? 0}`,
+    durationSec: 30,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (mode !== 'ai' || aiStage !== 'playing' || local.turnSeat !== 0) return;
+      const mySt = local.seats[0];
+      const needCall = Math.max(0, local.currentBet - (mySt?.betThisStreet ?? 0));
+      soundService.step();
+      actLocal(0, needCall === 0 ? 'check_call' : 'fold');
+    },
+    onForfeit: () => {
+      if (mode !== 'ai' || aiStage !== 'playing') return;
+      soundService.error();
+      setLocal((prev) => {
+        if (prev.phase === 'finished') return prev;
+        const seats = prev.seats.map((s) => ({ ...s, cards: [...s.cards] }));
+        const forfeitedStack = seats[0].chips + prev.pot;
+        seats[0].chips = 0;
+        seats[0].folded = true;
+        seats[0].busted = true;
+        seats[1].chips += forfeitedStack;
+        return {
+          ...prev,
+          phase: 'finished',
+          seats,
+          pot: 0,
+          turnSeat: null,
+          winnerSeats: [1],
+          winnerSeat: 1,
+          lastEventText: '2 turnos sin jugar · Victoria para la IA.',
+        };
+      });
+    },
+  });
 
   // ============================================================
   // ONLINE MODE
@@ -990,6 +1036,8 @@ export const PokerGame: React.FC<PokerGameProps> = ({
           </div>
         ))}
       </div>
+
+      <TurnTimerBar timer={pokerTimer} label="Tu turno" compact />
 
       <div className="rounded-2xl border border-emerald-800/30 bg-emerald-950/90 text-white p-4 flex flex-col items-center gap-3">
         <div className="text-xs font-semibold text-emerald-200 text-center">

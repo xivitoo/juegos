@@ -6,6 +6,8 @@ import { HINT_COST_XOIN, storageService, SuiteStats } from '../../services/stora
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
 import { IconLightbulb, IconRefresh } from '../../components/Icons';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 
 export type WordChainMode = 'ai' | 'survival' | 'online';
 
@@ -44,6 +46,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
   const [gameOver, setGameOver] = useState<'none' | 'timeout' | 'no_words' | 'ai_stuck'>('none');
   const [timeLeft, setTimeLeft] = useState(SURVIVAL_INITIAL_SEC);
   const [hintWord, setHintWord] = useState<string | null>(null);
+  const [roundNonce, setRoundNonce] = useState(0);
   const [isCompactViewport, setIsCompactViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
@@ -117,6 +120,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
     setGameOver('none');
     setHintWord(null);
     setTimeLeft(SURVIVAL_INITIAL_SEC);
+    setRoundNonce((n) => n + 1);
   }, [dictionary, mode]);
 
   const handleNewGameClick = useCallback(() => {
@@ -268,6 +272,41 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
     }, 1000);
     return () => window.clearInterval(id);
   }, [mode, gameOver, dictionary, playerCount, recordScore]);
+
+  const turnTimer = useTurnTimer({
+    enabled: mode === 'ai' && Boolean(dictionary) && gameOver === 'none',
+    isTurnActive: mode === 'ai' && Boolean(dictionary) && gameOver === 'none',
+    turnKey: chain.length,
+    strikeKey: 'player',
+    durationSec: 30,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (!dictionary || gameOver !== 'none' || mode !== 'ai') return;
+      const pool =
+        targetPrefix.len === 2
+          ? dictionary.byPrefix2.get(targetPrefix.prefix) || []
+          : dictionary.byPrefix1.get(targetPrefix.prefix) || [];
+      const avail = pool.filter((w) => !usedSet.has(w) && w.length >= 3);
+      if (avail.length === 0) {
+        setGameOver('no_words');
+        recordScore(playerCount);
+        return;
+      }
+      const bridgeWord = avail[Math.floor(Math.random() * avail.length)];
+      soundService.step();
+      setInput('');
+      setHintWord(null);
+      setErrorMsg('Tiempo agotado (1/2) · Turno cedido a la IA');
+      setChain((prev) => [...prev, { word: bridgeWord, by: 'ai', linkLen: targetPrefix.len }]);
+    },
+    onForfeit: () => {
+      if (gameOver !== 'none' || mode !== 'ai') return;
+      soundService.error();
+      setGameOver('timeout');
+      setErrorMsg('2 turnos sin jugar · Victoria para la IA');
+      recordScore(playerCount);
+    },
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -613,6 +652,10 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
 
   return (
     <div className="w-full h-full max-w-xl mx-auto flex flex-col py-1.5 sm:py-2 px-3 sm:px-6 gap-2.5 sm:gap-3">
+      {mode === 'ai' && (
+        <TurnTimerBar timer={turnTimer} label={`Tu turno · Empieza por ${targetPrefix.prefix}`} compact />
+      )}
+
       {/* Top status summary */}
       <div className="order-1 flex items-center justify-between py-2 border-b border-neutral-200 dark:border-neutral-800 shrink-0">
         <div className="flex items-center gap-4">
@@ -662,7 +705,9 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
                 {gameOver === 'ai_stuck'
                   ? '¡Has vencido a la IA!'
                   : gameOver === 'timeout'
-                  ? 'Tiempo agotado'
+                  ? mode === 'ai'
+                    ? '2 turnos sin jugar · Gana la IA'
+                    : 'Tiempo agotado'
                   : 'Sin palabras disponibles'}
               </div>
               <div className="text-xs text-neutral-500 dark:text-neutral-400">

@@ -6,6 +6,8 @@ import type {
   DominoTileDTO,
 } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -158,6 +160,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
   const localCount = mode === 'ai-4p' ? 4 : 2;
   const [local, setLocal] = useState<LocalDominoState>(() => createLocalDomino(localCount));
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
+  const [roundNonce, setRoundNonce] = useState(0);
   const statsRecordedRef = useRef(false);
 
   const onlineState: DominoPublicState | null =
@@ -342,6 +345,43 @@ export const DominoGame: React.FC<DominoGameProps> = ({
     }, 600);
     return () => window.clearTimeout(timer);
   }, [local, mode]);
+
+  const dominoTimer = useTurnTimer({
+    enabled: mode !== 'online' && local.phase === 'playing',
+    isTurnActive: local.phase === 'playing' && local.turnSeat === 0,
+    turnKey: `${local.turnSeat}-${local.chain.length}-${local.boneyard.length}-${local.passes}`,
+    durationSec: 35,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (mode === 'online' || local.phase !== 'playing' || local.turnSeat !== 0) return;
+      setSelectedTileId(null);
+      soundService.step();
+      setLocal((prev) =>
+        prev.phase !== 'playing' || prev.turnSeat !== 0
+          ? prev
+          : {
+              ...prev,
+              turnSeat: (prev.turnSeat + 1) % prev.playerCount,
+              lastEventText: 'Tiempo agotado · Turno cedido.',
+            }
+      );
+    },
+    onForfeit: () => {
+      if (mode === 'online' || local.phase !== 'playing') return;
+      setSelectedTileId(null);
+      soundService.error();
+      setLocal((prev) =>
+        prev.phase !== 'playing'
+          ? prev
+          : {
+              ...prev,
+              phase: 'finished',
+              winnerSeat: 1,
+              lastEventText: '2 turnos sin jugar · Victoria para la IA.',
+            }
+      );
+    },
+  });
 
   if (mode === 'online') {
     if (
@@ -578,6 +618,8 @@ export const DominoGame: React.FC<DominoGameProps> = ({
         ))}
       </div>
 
+      <TurnTimerBar timer={dominoTimer} label="Tu turno" compact />
+
       <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-3 flex flex-col items-center gap-3">
         <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
           {local.lastEventText}
@@ -687,7 +729,11 @@ export const DominoGame: React.FC<DominoGameProps> = ({
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={() => setLocal(createLocalDomino(localCount))}
+            onClick={() => {
+              statsRecordedRef.current = false;
+              setRoundNonce((n) => n + 1);
+              setLocal(createLocalDomino(localCount));
+            }}
             className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
           >
             Nueva partida

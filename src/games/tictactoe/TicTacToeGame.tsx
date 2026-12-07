@@ -3,6 +3,8 @@ import { SuiteStats, storageService } from '../../services/storageService';
 import { soundService } from '../../services/soundService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 
 export type TicTacToeMode = 'ai' | 'local' | 'online';
 
@@ -90,6 +92,8 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
   const [winner, setWinner] = useState<0 | 1 | 'draw' | null>(null);
   const [winLine, setWinLine] = useState<number[] | null>(null);
   const [scores, setScores] = useState<[number, number, number]>([0, 0, 0]); // X, draw, O
+  const [roundNonce, setRoundNonce] = useState(0);
+  const [forfeitMsg, setForfeitMsg] = useState<string | null>(null);
   const recordedOnlineRef = useRef<string | null>(null);
 
   const online = useOnlineRoom({
@@ -104,6 +108,8 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
     setTurn(s);
     setWinner(null);
     setWinLine(null);
+    setForfeitMsg(null);
+    setRoundNonce((n) => n + 1);
   }, [starter]);
 
   useEffect(() => {
@@ -216,6 +222,44 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
     }
   }, [onlineState, online.room, onStatsChange]);
 
+  const localMoveCount = board.filter((c) => c !== null).length;
+  const turnTimer = useTurnTimer({
+    enabled: mode !== 'online' && winner === null,
+    isTurnActive: winner === null && (mode === 'local' || turn === 0),
+    turnKey: `${turn}-${localMoveCount}`,
+    strikeKey: mode === 'ai' ? 'human' : turn,
+    durationSec: 25,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (winner !== null) return;
+      soundService.step();
+      setTurn((t) => (t === 0 ? 1 : 0));
+    },
+    onForfeit: () => {
+      if (winner !== null) return;
+      const opp: 0 | 1 = turn === 0 ? 1 : 0;
+      setWinner(opp);
+      setWinLine(null);
+      setForfeitMsg(
+        mode === 'ai'
+          ? '2 turnos sin jugar · Victoria para la IA'
+          : `2 turnos sin jugar · Gana ${opp === 0 ? 'J1 (X)' : 'J2 (O)'}`
+      );
+      setScores(([x, d, o]) => (opp === 0 ? [x + 1, d, o] : [x, d, o + 1]));
+      if (mode === 'ai') {
+        soundService.error();
+        onStatsChange(
+          storageService.updateStats((st) => ({
+            ...st,
+            tictactoe: { ...st.tictactoe, lost: st.tictactoe.lost + 1 },
+          }))
+        );
+      } else {
+        soundService.win();
+      }
+    },
+  });
+
   if (mode === 'online' && (!online.room || online.room.playerCount < 2)) {
     return (
       <OnlineRoomLobby
@@ -300,6 +344,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
         ? `Tu turno (${myOnlineSeat === 0 ? 'X' : 'O'})`
         : `Turno del rival (${myOnlineSeat === 0 ? 'O' : 'X'})`;
     }
+    if (forfeitMsg) return forfeitMsg;
     if (winner === 'draw') return 'Empate';
     if (winner !== null) {
       if (mode === 'ai') return winner === 0 ? '¡Has ganado!' : 'Gana la IA';
@@ -320,6 +365,13 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
             onLeaveRoom={online.leaveRoom}
           />
         </div>
+      )}
+
+      {mode !== 'online' && (
+        <TurnTimerBar
+          timer={turnTimer}
+          label={mode === 'local' ? (turn === 0 ? 'Turno J1 (X)' : 'Turno J2 (O)') : 'Tu turno (X)'}
+        />
       )}
 
       {/* Scoreboard */}

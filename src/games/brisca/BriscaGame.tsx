@@ -3,6 +3,8 @@ import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { SpanishSuitSvg } from '../../components/SpanishCardView';
 import { IconRefresh } from '../../components/Icons';
 
@@ -228,6 +230,8 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
   const [isShuffling, setIsShuffling] = useState(false);
   const [isDealing, setIsDealing] = useState(false);
   const [trumpFlipAnim, setTrumpFlipAnim] = useState(false);
+  const [forfeited, setForfeited] = useState(false);
+  const [roundNonce, setRoundNonce] = useState(0);
 
   const timersRef = useRef<number[]>([]);
   const onlineRecordedPhaseRef = useRef<string>('');
@@ -330,6 +334,8 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
     setTrumpTaken(false);
     setTrumpFlipAnim(false);
     setTrickLeader('player');
+    setForfeited(false);
+    setRoundNonce((n) => n + 1);
 
     const reduced =
       typeof window !== 'undefined' &&
@@ -631,6 +637,40 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
       );
     }, reduced ? 120 : 520);
   };
+
+  const soloTurnTimer = useTurnTimer({
+    enabled: mode !== 'online' && !isShuffling && !isDealing && turn !== 'finished',
+    isTurnActive: turn === 'player' && !isShuffling && !isDealing && !playerPlayed,
+    turnKey: `${turn}-${playerHand.length}-${aiHand.length}-${deck.length}-${playerPlayed?.id ?? 'n'}-${aiPlayed?.id ?? 'n'}`,
+    durationSec: 30,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (turn !== 'player' || playerPlayed || playerHand.length === 0) return;
+      const lowestCard = [...playerHand].sort((a, b) => {
+        const aPts = getCardPoints(a.rank);
+        const bPts = getCardPoints(b.rank);
+        if (aPts !== bPts) return aPts - bPts;
+        return getCardStrength(a.rank) - getCardStrength(b.rank);
+      })[0];
+      handleSoloPlayCard(lowestCard);
+    },
+    onForfeit: () => {
+      clearTimers();
+      soundService.error();
+      setForfeited(true);
+      setTurn('finished');
+      setStatusMsg('2 turnos sin jugar · Gana la banca (IA)');
+      const updated = storageService.updateStats((prev) => ({
+        ...prev,
+        brisca: {
+          played: prev.brisca.played + 1,
+          won: prev.brisca.won,
+          bestScore: Math.max(prev.brisca.bestScore, playerPoints),
+        },
+      }));
+      onStatsChange(updated);
+    },
+  });
 
   const renderSpanishCard = (
     card: BriscaCard,
@@ -976,6 +1016,8 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
         </div>
       </div>
 
+      <TurnTimerBar timer={soloTurnTimer} label="Tu turno" compact />
+
       {/* Opponent Row */}
       <div className="shrink-0 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
@@ -1100,7 +1142,9 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-neutral-100/85 dark:bg-[#0f0f0f]/85 backdrop-blur-sm p-3">
             <div className="w-full max-w-xs rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 text-center shadow-xl space-y-3 animate-tile-pop">
               <div className="text-lg font-bold text-neutral-950 dark:text-white">
-                {playerPoints > aiPoints
+                {forfeited
+                  ? 'Derrota por inactividad (2 turnos)'
+                  : playerPoints > aiPoints
                   ? '¡Has ganado la Brisca!'
                   : playerPoints < aiPoints
                   ? 'Gana la banca (IA)'

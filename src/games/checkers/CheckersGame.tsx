@@ -11,6 +11,8 @@ import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 
 export type CheckersMode = 'ai-easy' | 'ai-hard' | 'local' | 'online';
 
@@ -60,6 +62,7 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
 }) => {
   const [local, setLocal] = useState<LocalCheckersState>(createLocalCheckers);
   const [selected, setSelected] = useState<[number, number] | null>(null);
+  const [roundNonce, setRoundNonce] = useState(0);
   const recordedRef = useRef(false);
   const onlineRecordedKeyRef = useRef('');
 
@@ -74,6 +77,7 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
     recordedRef.current = false;
     setSelected(null);
     setLocal(createLocalCheckers());
+    setRoundNonce((n) => n + 1);
   }, [mode, restartNonce]);
 
   useEffect(() => {
@@ -277,6 +281,65 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
     return s;
   }, [legalMoves]);
 
+  const localTurnKey = `${local.turn}-${local.chainFrom ? local.chainFrom.join(',') : 'n'}-${
+    local.lastMove ? `${local.lastMove.from.join(',')}-${local.lastMove.to.join(',')}` : 'start'
+  }`;
+
+  const turnTimer = useTurnTimer({
+    enabled: mode !== 'online' && !local.winner,
+    isTurnActive: !local.winner && (mode === 'local' || local.turn === 'w'),
+    turnKey: localTurnKey,
+    strikeKey: mode === 'local' ? local.turn : 'w',
+    durationSec: 40,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      setSelected(null);
+      setLocal((prev) => {
+        if (prev.winner) return prev;
+        soundService.step();
+        const nextTurn: 'w' | 'b' = prev.turn === 'w' ? 'b' : 'w';
+        const nextLegal = getLegalCheckersMoves(prev.board, nextTurn, null);
+        if (nextLegal.length === 0) {
+          return {
+            ...prev,
+            chainFrom: null,
+            winner: prev.turn,
+            statusText: prev.turn === 'w' ? '¡Victoria de Blancas!' : '¡Victoria de Negras!',
+          };
+        }
+        return {
+          ...prev,
+          turn: nextTurn,
+          chainFrom: null,
+          statusText:
+            nextTurn === 'w'
+              ? 'Tiempo agotado · Mueven Blancas'
+              : mode === 'local'
+                ? 'Tiempo agotado · Mueven Negras'
+                : 'Tiempo agotado · Turno de la IA',
+        };
+      });
+    },
+    onForfeit: () => {
+      setSelected(null);
+      setLocal((prev) => {
+        if (prev.winner) return prev;
+        const opp: 'w' | 'b' = prev.turn === 'w' ? 'b' : 'w';
+        return {
+          ...prev,
+          chainFrom: null,
+          winner: opp,
+          statusText:
+            opp === 'w'
+              ? '2 turnos sin jugar · Ganan Blancas'
+              : mode === 'local'
+                ? '2 turnos sin jugar · Ganan Negras'
+                : '2 turnos sin jugar · Gana la IA',
+        };
+      });
+    },
+  });
+
   if (mode === 'online' && (!online.room || online.room.playerCount < 2 || !onlineState || onlineState.phase === 'waiting')) {
     return (
       <OnlineRoomLobby
@@ -337,6 +400,19 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
           gameName="Damas"
           room={online.room}
           onLeaveRoom={online.leaveRoom}
+        />
+      )}
+
+      {mode !== 'online' && (
+        <TurnTimerBar
+          timer={turnTimer}
+          label={
+            mode === 'local'
+              ? local.turn === 'w'
+                ? 'Turno Blancas'
+                : 'Turno Negras'
+              : 'Tu turno (Blancas)'
+          }
         />
       )}
 
@@ -457,6 +533,7 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
               setSelected(null);
               soundService.tap();
               setLocal(createLocalCheckers());
+              setRoundNonce((n) => n + 1);
             }}
             className={`min-h-[42px] px-5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               local.winner

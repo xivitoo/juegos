@@ -23,6 +23,8 @@ import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 
 export type BilliardsMode = 'ai-easy' | 'ai-hard' | 'online';
 
@@ -407,6 +409,8 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
   const [ghostCue, setGhostCue] = useState<{ x: number; y: number; valid: boolean } | null>(null);
   const [placedSpot, setPlacedSpot] = useState<{ x: number; y: number } | null>(null);
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
+  const [localShotCount, setLocalShotCount] = useState<number>(0);
+  const [roundNonce, setRoundNonce] = useState<number>(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animBallsRef = useRef<BilliardsBallDTO[] | null>(null);
@@ -463,6 +467,8 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     setPower(0.75);
     setPlacingCue(false);
     setGhostCue(null);
+    setLocalShotCount(0);
+    setRoundNonce((n) => n + 1);
   }, [mode, restartNonce, stopLoops]);
 
   useEffect(() => {
@@ -817,6 +823,7 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
             animBallsRef.current = null;
             rafRef.current = null;
             setIsAnimating(false);
+            setLocalShotCount((c) => c + 1);
             setLocal({
               phase: res.winnerSeat !== null ? 'finished' : 'playing',
               turnSeat: res.nextTurnSeat,
@@ -1070,6 +1077,46 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     executeLocalAnimatedShot,
   ]);
 
+  const turnTimer = useTurnTimer({
+    enabled: mode !== 'online' && local.phase === 'playing',
+    isTurnActive: local.phase === 'playing' && !isAnimating && local.turnSeat === 0,
+    turnKey: `${local.turnSeat}-${localShotCount}`,
+    strikeKey: 'player',
+    durationSec: 45,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (local.phase !== 'playing') return;
+      soundService.step();
+      setPlacingCue(false);
+      setGhostCue(null);
+      setLocal((prev) =>
+        prev.phase !== 'playing'
+          ? prev
+          : {
+              ...prev,
+              turnSeat: 1,
+              ballInHand: false,
+              statusText: 'Tiempo agotado · Turno de la IA',
+            }
+      );
+    },
+    onForfeit: () => {
+      setPlacingCue(false);
+      setGhostCue(null);
+      setLocal((prev) =>
+        prev.phase !== 'playing'
+          ? prev
+          : {
+              ...prev,
+              phase: 'finished',
+              winnerSeat: 1,
+              winReason: '2 turnos sin jugar · Victoria para la IA',
+              statusText: '2 turnos sin jugar · Ganó la IA',
+            }
+      );
+    },
+  });
+
   if (mode === 'online' && (!online.room || !onlineState || onlineState.phase === 'waiting')) {
     return (
       <OnlineRoomLobby
@@ -1108,6 +1155,10 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
             room={online.room}
             onLeaveRoom={online.leaveRoom}
           />
+        )}
+
+        {mode !== 'online' && (
+          <TurnTimerBar timer={turnTimer} label="Tu turno · Apunta y golpea" />
         )}
 
         {/* Match Header: Players + Ball Groups */}
@@ -1212,6 +1263,8 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                   soundService.tap();
                   stopLoops();
                   localRecordedRef.current = false;
+                  setLocalShotCount(0);
+                  setRoundNonce((n) => n + 1);
                   setLocal(createInitialLocalBilliards());
                 }}
                 className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"

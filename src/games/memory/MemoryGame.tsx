@@ -5,6 +5,8 @@ import { soundService } from '../../services/soundService';
 import { storageService, SuiteStats } from '../../services/storageService';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 
 export type MemoryMode = 'solo' | 'ai' | 'local' | 'online';
 export type MemoryGrid = '4x4' | '4x5' | '6x4';
@@ -180,6 +182,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   onInitialRoomConsumed,
 }) => {
   const [local, setLocal] = useState<LocalMemoryState>(() => createLocalMemory(mode, gridSize));
+  const [roundNonce, setRoundNonce] = useState(0);
   const aiMemoryRef = useRef<Map<number, number>>(new Map());
   const timersRef = useRef<number[]>([]);
   const recordedRef = useRef(false);
@@ -204,6 +207,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
     aiMemoryRef.current.clear();
     recordedRef.current = false;
     setLocal(createLocalMemory(mode, gridSize));
+    setRoundNonce((n) => n + 1);
   }, [mode, gridSize, restartNonce, clearTimers]);
 
   useEffect(() => {
@@ -467,6 +471,54 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
     return () => window.clearTimeout(t1);
   }, [mode, local.finished, local.resolving, local.turn, local.flipped.length, local.pairIds, local.matchedBy, flipLocalCard]);
 
+  const turnTimer = useTurnTimer({
+    enabled: (mode === 'ai' || mode === 'local') && !local.finished,
+    isTurnActive: !local.finished && !local.resolving && (mode === 'local' || local.turn === 0),
+    turnKey: `${local.turn}-${local.flipped.length}-${local.attempts}`,
+    strikeKey: mode === 'local' ? local.turn : 0,
+    durationSec: 25,
+    resetKey: `${mode}-${gridSize}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      soundService.step();
+      setLocal((prev) => {
+        if (prev.finished || prev.resolving) return prev;
+        const nextTurn: 0 | 1 = prev.turn === 0 ? 1 : 0;
+        return {
+          ...prev,
+          flipped: [],
+          turn: nextTurn,
+          statusText:
+            nextTurn === 0
+              ? mode === 'ai'
+                ? 'Tiempo agotado · Tu turno'
+                : 'Tiempo agotado · Turno de J1'
+              : mode === 'ai'
+                ? 'Tiempo agotado · Turno de la IA...'
+                : 'Tiempo agotado · Turno de J2',
+        };
+      });
+    },
+    onForfeit: () => {
+      setLocal((prev) => {
+        if (prev.finished) return prev;
+        const opp: 0 | 1 = prev.turn === 0 ? 1 : 0;
+        return {
+          ...prev,
+          flipped: [],
+          resolving: false,
+          finished: true,
+          winner: opp,
+          statusText:
+            opp === 0
+              ? '2 turnos sin jugar · ¡Gana Jugador 1!'
+              : mode === 'ai'
+                ? '2 turnos sin jugar · Gana la IA'
+                : '2 turnos sin jugar · ¡Gana Jugador 2!',
+        };
+      });
+    },
+  });
+
   // ---------------- RENDER ONLINE ----------------
   if (mode === 'online') {
     if (!online.room || online.room.playerCount < 2 || !onlineState || onlineState.phase === 'waiting') {
@@ -580,6 +632,13 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
 
   return (
     <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-2 overflow-y-auto native-scroll">
+      {(mode === 'ai' || mode === 'local') && (
+        <TurnTimerBar
+          timer={turnTimer}
+          label={mode === 'local' ? `Turno J${local.turn + 1}` : 'Tu turno'}
+        />
+      )}
+
       {/* HUD */}
       <div className="shrink-0 grid grid-cols-3 items-center gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/85 dark:bg-[#171717]/85 px-3 py-2 text-xs">
         <div>
@@ -660,6 +719,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
             recordedRef.current = false;
             soundService.tap();
             setLocal(createLocalMemory(mode, gridSize));
+            setRoundNonce((n) => n + 1);
           }}
           className={`min-h-[42px] px-5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             local.finished

@@ -7,7 +7,9 @@ import {
 } from '../../../server/cardGamesLogic';
 import type { PresidentePublicState, SpanishCardDTO } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
 import { SpanishCardView } from '../../components/SpanishCardView';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -132,6 +134,7 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
 
   const [local, setLocal] = useState<LocalPresidenteState>(() => createLocalPresidente());
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [roundNonce, setRoundNonce] = useState(0);
   const statsRecordedRef = useRef(false);
 
   const onlineState: PresidentePublicState | null =
@@ -307,6 +310,41 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
     }, 650);
     return () => window.clearTimeout(timer);
   }, [local, mode]);
+
+  const presidenteTimer = useTurnTimer({
+    enabled: mode === 'ai-4p' && local.phase === 'playing',
+    isTurnActive: local.phase === 'playing' && local.turnSeat === 0,
+    turnKey: `${local.turnSeat}-${local.hands[0]?.length ?? 0}-${local.tableRank ?? 'n'}-${local.tableCount}-${local.passed.join(',')}`,
+    durationSec: 30,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (mode !== 'ai-4p' || local.phase !== 'playing' || local.turnSeat !== 0) return;
+      setSelectedIds([]);
+      soundService.step();
+      if (local.tableRank !== null) {
+        applyLocalMove(0, null);
+      } else {
+        const autoCards = findBotPresidentePlay(local.hands[0], null, 0);
+        if (autoCards && autoCards.length > 0) applyLocalMove(0, autoCards);
+        else if (local.hands[0].length > 0) applyLocalMove(0, [local.hands[0][0]]);
+      }
+    },
+    onForfeit: () => {
+      if (mode !== 'ai-4p' || local.phase !== 'playing') return;
+      setSelectedIds([]);
+      soundService.error();
+      setLocal((prev) =>
+        prev.phase !== 'playing'
+          ? prev
+          : {
+              ...prev,
+              phase: 'finished',
+              finishOrder: [1, 2, 3, 0],
+              lastEventText: '2 turnos sin jugar · Victoria para la IA.',
+            }
+      );
+    },
+  });
 
   if (mode === 'online') {
     if (
@@ -504,6 +542,8 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
         })}
       </div>
 
+      <TurnTimerBar timer={presidenteTimer} label="Tu turno" compact />
+
       <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3">
         <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
           {local.lastEventText}
@@ -566,7 +606,11 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
         <div className="flex justify-center">
           <button
             type="button"
-            onClick={() => setLocal(createLocalPresidente())}
+            onClick={() => {
+              statsRecordedRef.current = false;
+              setRoundNonce((n) => n + 1);
+              setLocal(createLocalPresidente());
+            }}
             className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
           >
             Nueva partida

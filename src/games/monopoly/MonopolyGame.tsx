@@ -3,6 +3,7 @@ import {
   MONOPOLY_GROUP_COLORS,
   MONOPOLY_SQUARES,
   type MonopolyCoreState,
+  advanceMonopolyTurn,
   applyMonopolyBuild,
   applyMonopolyBuy,
   applyMonopolyDeclineBuy,
@@ -20,6 +21,8 @@ import type {
   MonopolySquareOwnershipDTO,
 } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -97,6 +100,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
   const localCount = mode === 'ai-4p' ? 4 : 2;
   const [local, setLocal] = useState<MonopolyCoreState>(() => createLocalMonopoly(localCount));
   const [inspectIdx, setInspectIdx] = useState<number>(1);
+  const [roundNonce, setRoundNonce] = useState(0);
   const statsRecordedRef = useRef(false);
 
   const onlineState: MonopolyPublicState | null =
@@ -250,6 +254,58 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
       };
 
   const isMyTurn = viewState.phase !== 'finished' && viewState.turnSeat === mySeat;
+
+  const monopolyTimer = useTurnTimer({
+    enabled: !isOnline && local.phase !== 'finished',
+    isTurnActive:
+      !isOnline &&
+      local.phase !== 'finished' &&
+      (mode === 'local-2p' || local.turnSeat === 0),
+    turnKey: `${local.turnSeat}-${local.phase}-${local.players.get(local.turnSeat)?.pos ?? 0}-${local.doublesCount}-${local.players.get(local.turnSeat)?.money ?? 0}`,
+    strikeKey: mode === 'local-2p' ? local.turnSeat : 0,
+    durationSec: 45,
+    resetKey: `${mode}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (isOnline || local.phase === 'finished') return;
+      const seat = local.turnSeat;
+      if (mode !== 'local-2p' && seat !== 0) return;
+      soundService.step();
+      setLocal((prev) => {
+        if (prev.phase === 'finished' || prev.turnSeat !== seat) return prev;
+        const next = cloneCore(prev);
+        if (next.phase === 'awaiting_buy') {
+          applyMonopolyDeclineBuy(next, seat);
+        }
+        advanceMonopolyTurn(next);
+        next.lastEventText = `Tiempo agotado (${mode === 'local-2p' ? `J${seat + 1}` : 'Tú'}) · Turno cedido.`;
+        return next;
+      });
+    },
+    onForfeit: () => {
+      if (isOnline || local.phase === 'finished') return;
+      const seat = local.turnSeat;
+      if (mode !== 'local-2p' && seat !== 0) return;
+      soundService.error();
+      setLocal((prev) => {
+        if (prev.phase === 'finished') return prev;
+        const next = cloneCore(prev);
+        const p = next.players.get(seat);
+        if (p) {
+          p.bankrupt = true;
+          p.money = 0;
+        }
+        const alive = next.activeSeats.filter((s) => !next.players.get(s)?.bankrupt);
+        const winner =
+          mode !== 'local-2p'
+            ? next.activeSeats.find((s) => s !== 0 && !next.players.get(s)?.bankrupt) ?? 1
+            : alive[0] ?? (seat === 0 ? 1 : 0);
+        next.phase = 'finished';
+        next.winnerSeat = winner;
+        next.lastEventText = `2 turnos sin jugar (${mode === 'local-2p' ? `J${seat + 1}` : 'Tú'}) · Gana ${mode === 'local-2p' ? `J${winner + 1}` : 'la IA'}.`;
+        return next;
+      });
+    },
+  });
   const activePlayer = viewState.players.find((p) => p.seat === viewState.turnSeat);
   const currentSquare = activePlayer ? MONOPOLY_SQUARES[activePlayer.pos] : MONOPOLY_SQUARES[0];
   const inspectedSq = MONOPOLY_SQUARES[inspectIdx];
@@ -369,6 +425,14 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
         ))}
       </div>
 
+      {!isOnline && (
+        <TurnTimerBar
+          timer={monopolyTimer}
+          label={mode === 'local-2p' ? `Turno J${local.turnSeat + 1}` : 'Tu turno'}
+          compact
+        />
+      )}
+
       {/* 11x11 Perimeter Board */}
       <div className="w-full max-w-[520px] aspect-square mx-auto rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-emerald-50/70 dark:bg-neutral-900 p-1 grid grid-cols-11 grid-rows-11 gap-0.5 relative">
         {MONOPOLY_SQUARES.map((sq) => {
@@ -467,7 +531,11 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
             !isOnline && (
               <button
                 type="button"
-                onClick={() => setLocal(createLocalMonopoly(localCount))}
+                onClick={() => {
+                  statsRecordedRef.current = false;
+                  setRoundNonce((n) => n + 1);
+                  setLocal(createLocalMonopoly(localCount));
+                }}
                 className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-[11px] sm:text-xs font-bold cursor-pointer"
               >
                 Nueva partida

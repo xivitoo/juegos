@@ -567,7 +567,7 @@ function validateBattleshipFleet(
   return validated;
 }
 
-function advanceParchisTurn(game: ParchisInternal): void {
+export function advanceParchisTurn(game: ParchisInternal): void {
   const active = game.players.filter((p) => p.active && p.finishedCount < 4);
   if (active.length === 0) return;
   for (let offset = 1; offset <= 4; offset++) {

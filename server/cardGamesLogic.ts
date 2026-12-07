@@ -272,7 +272,7 @@ export function startPresidenteMatch(game: PresidenteInternal, activeSeats: numb
   game.rematchVotes.clear();
 }
 
-function nextActivePresidenteSeat(game: PresidenteInternal, fromSeat: number, ignorePassed = false): number {
+export function nextActivePresidenteSeat(game: PresidenteInternal, fromSeat: number, ignorePassed = false): number {
   const idx = game.activeSeats.indexOf(fromSeat);
   for (let offset = 1; offset <= game.activeSeats.length; offset++) {
     const s = game.activeSeats[(idx + offset) % game.activeSeats.length];
@@ -284,7 +284,7 @@ function nextActivePresidenteSeat(game: PresidenteInternal, fromSeat: number, ig
   return fromSeat;
 }
 
-function checkPresidenteRoundEnd(game: PresidenteInternal): void {
+export function checkPresidenteRoundEnd(game: PresidenteInternal): void {
   const stillPlaying = game.activeSeats.filter((s) => (game.hands.get(s)?.length ?? 0) > 0);
   if (stillPlaying.length <= 1) {
     for (const s of stillPlaying) {
@@ -503,7 +503,7 @@ export function startMentirosoMatch(game: MentirosoInternal, activeSeats: number
   game.rematchVotes.clear();
 }
 
-function nextMentirosoSeat(game: MentirosoInternal, current: number): number {
+export function nextMentirosoSeat(game: MentirosoInternal, current: number): number {
   const idx = game.activeSeats.indexOf(current);
   return game.activeSeats[(idx + 1) % game.activeSeats.length];
 }
@@ -763,7 +763,7 @@ function drawUnoCards(game: UnoInternal, targetSeat: number, count: number): Uno
   return drawn;
 }
 
-function stepUnoSeat(game: UnoInternal, fromSeat: number, steps = 1): number {
+export function stepUnoSeat(game: UnoInternal, fromSeat: number, steps = 1): number {
   const n = game.activeSeats.length;
   const idx = game.activeSeats.indexOf(fromSeat);
   const nextIdx = (((idx + game.direction * steps) % n) + n) % n;
@@ -1090,7 +1090,7 @@ export function resolveRondaPlay(
   };
 }
 
-function rondaPlayerTotalPoints(game: RondaInternal, seat: number): number {
+export function rondaPlayerTotalPoints(game: RondaInternal, seat: number): number {
   const threshold = Math.floor(40 / Math.max(1, game.activeSeats.length));
   const cap = game.capturedCount.get(seat) ?? 0;
   const cardBonus = Math.max(0, cap - threshold);
@@ -1297,7 +1297,7 @@ export function startChinchonMatch(game: ChinchonInternal, activeSeats: number[]
   startChinchonRound(game);
 }
 
-function nextChinchonSeat(game: ChinchonInternal, current: number): number {
+export function nextChinchonSeat(game: ChinchonInternal, current: number): number {
   const alive = game.activeSeats.filter((s) => !game.eliminated.has(s));
   if (alive.length === 0) return current;
   const idx = alive.indexOf(current);

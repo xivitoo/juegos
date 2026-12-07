@@ -830,7 +830,7 @@ export function createInitialPoker(): PokerInternal {
   };
 }
 
-function nextPokerSeatMatching(
+export function nextPokerSeatMatching(
   game: PokerInternal,
   fromSeat: number,
   pred: (st: PokerSeatState) => boolean
@@ -921,21 +921,21 @@ function startPokerHand(game: PokerInternal): void {
   }
 }
 
-function countInHandPoker(game: PokerInternal): number {
+export function countInHandPoker(game: PokerInternal): number {
   return game.activeSeats.filter((s) => {
     const st = game.seatMap.get(s);
     return st && !st.folded && !st.busted;
   }).length;
 }
 
-function countCanActPoker(game: PokerInternal): number {
+export function countCanActPoker(game: PokerInternal): number {
   return game.activeSeats.filter((s) => {
     const st = game.seatMap.get(s);
     return st && !st.folded && !st.busted && !st.allIn;
   }).length;
 }
 
-function everyoneMatchedPoker(game: PokerInternal): boolean {
+export function everyoneMatchedPoker(game: PokerInternal): boolean {
   for (const s of game.activeSeats) {
     const st = game.seatMap.get(s);
     if (!st || st.folded || st.busted || st.allIn) continue;
@@ -944,7 +944,7 @@ function everyoneMatchedPoker(game: PokerInternal): boolean {
   return true;
 }
 
-function settlePokerShowdown(game: PokerInternal, uncontestedWinner: number | null = null): void {
+export function settlePokerShowdown(game: PokerInternal, uncontestedWinner: number | null = null): void {
   game.phase = 'showdown';
   game.turnSeat = null;
 
@@ -1029,7 +1029,7 @@ function settlePokerShowdown(game: PokerInternal, uncontestedWinner: number | nu
   }
 }
 
-function advancePokerStreetOrShowdown(game: PokerInternal): void {
+export function advancePokerStreetOrShowdown(game: PokerInternal): void {
   const remaining = game.activeSeats.filter((s) => {
     const st = game.seatMap.get(s)!;
     return !st.folded && !st.busted;

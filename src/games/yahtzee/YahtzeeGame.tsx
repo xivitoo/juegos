@@ -18,6 +18,8 @@ import type {
   YahtzeePublicState,
 } from '../../../server/types';
 import { OnlineRoomBar, OnlineRoomLobby } from '../../components/OnlineRoomUI';
+import { TurnTimerBar } from '../../components/TurnTimerBar';
+import { useTurnTimer } from '../../hooks/useTurnTimer';
 import { useOnlineRoom } from '../../services/onlineClient';
 import { soundService } from '../../services/soundService';
 import { SuiteStats, storageService } from '../../services/storageService';
@@ -90,6 +92,7 @@ interface LocalYahtzeeState {
   held: boolean[];
   rollsLeft: number;
   lastEventText: string;
+  forfeited?: boolean;
 }
 
 function defaultDice(diceCount: YahtzeeDiceCount): number[] {
@@ -136,6 +139,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
   const [local, setLocal] = useState<LocalYahtzeeState>(() =>
     createLocalYahtzee(mode === 'ai', diceCount)
   );
+  const [roundNonce, setRoundNonce] = useState(0);
   const statsRecordedRef = useRef(false);
 
   const onlineState: YahtzeePublicState | null =
@@ -214,8 +218,14 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
       const botTot = local.vsAi
         ? computeYahtzeeTotals(local.scores[1], local.yahtzeeBonus[1], local.diceCount).totalScore
         : 0;
-      const won = local.vsAi ? myTot >= botTot : myTot >= (local.diceCount === 6 ? 220 : 150);
-      const reward = local.vsAi
+      const won = local.forfeited
+        ? false
+        : local.vsAi
+        ? myTot >= botTot
+        : myTot >= (local.diceCount === 6 ? 220 : 150);
+      const reward = local.forfeited
+        ? 0
+        : local.vsAi
         ? myTot > botTot
           ? 20
           : myTot === botTot
@@ -346,6 +356,56 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
     }, 550);
     return () => window.clearTimeout(timer);
   }, [local, mode]);
+
+  const yahtzeeTimer = useTurnTimer({
+    enabled: mode === 'ai' && local.phase === 'playing',
+    isTurnActive: local.phase === 'playing' && local.turnSeat === 0,
+    turnKey: `${local.turnSeat}-${local.rollsLeft}-${Object.keys(local.scores[0]).length}-${local.held.join('')}`,
+    durationSec: 30,
+    resetKey: `${mode}-${diceCount}-${restartNonce}-${roundNonce}`,
+    onTimeout: () => {
+      if (mode !== 'ai' || local.phase !== 'playing' || local.turnSeat !== 0) return;
+      soundService.step();
+      setLocal((prev) => {
+        if (prev.phase !== 'playing' || prev.turnSeat !== 0) return prev;
+        const cats = getYahtzeeCategories(prev.diceCount);
+        const openCat = cats.find((c) => prev.scores[0][c.id] === undefined);
+        if (!openCat) return prev;
+        const scores = prev.scores.map((s) => ({ ...s }));
+        const yahtzeeBonus = [...prev.yahtzeeBonus];
+        const pts =
+          prev.rollsLeft < 3
+            ? computeYahtzeeCategoryScore(prev.dice, openCat.id, prev.diceCount, scores[0])
+            : 0;
+        scores[0][openCat.id] = pts;
+        const allDone = scores.every((s) => Object.keys(s).length === cats.length);
+        return {
+          ...prev,
+          phase: allDone ? 'finished' : 'playing',
+          scores,
+          yahtzeeBonus,
+          turnSeat: 1,
+          rollsLeft: 3,
+          held: defaultHeld(prev.diceCount),
+          lastEventText: `Tiempo agotado · Anotado ${pts} en ${openCat.label}.`,
+        };
+      });
+    },
+    onForfeit: () => {
+      if (mode !== 'ai' || local.phase !== 'playing') return;
+      soundService.error();
+      setLocal((prev) =>
+        prev.phase !== 'playing'
+          ? prev
+          : {
+              ...prev,
+              phase: 'finished',
+              forfeited: true,
+              lastEventText: '2 turnos sin jugar · Victoria para el Bot.',
+            }
+      );
+    },
+  });
 
   // Helper to render scorecard rows in exact order:
   // Upper (1..6) -> Bonus sup. (between Seises & Trío) -> Lower (Trío..Suerte) -> Reyahtzee -> TOTAL
@@ -625,6 +685,8 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
 
   return (
     <div className="w-full max-w-2xl mx-auto flex flex-col gap-3 pb-4">
+      {mode === 'ai' && <TurnTimerBar timer={yahtzeeTimer} label="Tu turno" compact />}
+
       <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-3 flex flex-col items-center gap-2.5">
         <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
           {local.lastEventText}
@@ -675,7 +737,11 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
         ) : (
           <button
             type="button"
-            onClick={() => setLocal(createLocalYahtzee(mode === 'ai', diceCount))}
+            onClick={() => {
+              statsRecordedRef.current = false;
+              setRoundNonce((n) => n + 1);
+              setLocal(createLocalYahtzee(mode === 'ai', diceCount));
+            }}
             className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
           >
             Nueva partida
