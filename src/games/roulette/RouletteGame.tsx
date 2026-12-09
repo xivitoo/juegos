@@ -703,10 +703,17 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
               payout += evaluateBet(key, amount, winNum);
             }
 
+            let finalPayout = payout;
             if (payout > 0) {
               soundService.win();
-              onChipsChange(sp.bankAfterBet + payout);
-              storageService.recordGameXoin('roulette', payout, 0);
+              const res = storageService.settleBetReturn(
+                'roulette',
+                sp.committedTotal,
+                payout,
+                'Premio Ruleta'
+              );
+              finalPayout = res.finalReturn;
+              onChipsChange(res.nextChips);
             } else {
               soundService.error();
             }
@@ -715,7 +722,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             setSoloLastResult({
               number: winNum,
               color: winColor,
-              payout,
+              payout: finalPayout,
               totalBet: sp.committedTotal,
             });
             setSoloLastRoundBets(sp.committedBets);
@@ -818,10 +825,20 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       if (winNum !== null && myOnlinePlayer) {
         onChipsChange(myOnlinePlayer.chips);
         const staked = Math.max(0, myOnlinePlayer.lastReturned - myOnlinePlayer.lastNet);
+        let displayPayout = myOnlinePlayer.lastReturned;
+        if (myOnlinePlayer.lastNet > 0) {
+          const bonus = storageService.syncOnlineBetBonus(
+            'roulette',
+            myOnlinePlayer.lastNet,
+            'Premio Ruleta Online'
+          );
+          displayPayout += bonus.extraBonus;
+          onChipsChange(bonus.nextChips);
+        }
         setOnlineLastResult({
           number: winNum,
           color: getPocketColor(winNum),
-          payout: myOnlinePlayer.lastReturned,
+          payout: displayPayout,
           totalBet: staked,
         });
         if (myOnlinePlayer.lastReturned > 0) {
@@ -830,7 +847,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           soundService.error();
         }
         if (staked > 0) {
-          storageService.recordGameXoin('roulette', myOnlinePlayer.lastReturned, staked);
+          storageService.recordGameXoin('roulette', displayPayout, staked);
           const updated = storageService.updateStats((prev) => ({
             ...prev,
             roulette: {
@@ -1016,9 +1033,12 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       return;
     }
 
-    const bankAfterBet = chips - totalBet;
+    if (!storageService.spendXoin(totalBet, 'Apuesta Ruleta', 'roulette')) {
+      soundService.error();
+      return;
+    }
+    const bankAfterBet = storageService.getChips();
     onChipsChange(bankAfterBet);
-    storageService.recordGameXoin('roulette', 0, totalBet);
     setSoloSpinning(true);
     setSplitFirst(null);
     setMobileView('wheel');
@@ -1037,10 +1057,12 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       for (const [key, amount] of Object.entries(soloBets)) {
         payout += evaluateBet(key, amount, winningNumber);
       }
+      let finalPayout = payout;
       if (payout > 0) {
         soundService.win();
-        onChipsChange(bankAfterBet + payout);
-        storageService.recordGameXoin('roulette', payout, 0);
+        const res = storageService.settleBetReturn('roulette', totalBet, payout, 'Premio Ruleta');
+        finalPayout = res.finalReturn;
+        onChipsChange(res.nextChips);
       } else {
         soundService.error();
       }
@@ -1052,7 +1074,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       setSoloLastResult({
         number: winningNumber,
         color: getPocketColor(winningNumber),
-        payout,
+        payout: finalPayout,
         totalBet,
       });
       setSoloLastRoundBets({ ...soloBets });
@@ -1473,7 +1495,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             type="button"
             onClick={() => {
               soundService.win();
-              storageService.addXoin(50, 'Rescate Ruleta');
+              onChipsChange(storageService.claimRescueXoin('Rescate Ruleta'));
               if (isOnline) {
                 send({ type: 'roulette:reload' });
               }

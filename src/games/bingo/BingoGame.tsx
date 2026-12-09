@@ -909,7 +909,7 @@ export const BingoGame: React.FC<BingoGameProps> = ({
                 type="button"
                 onClick={() => {
                   soundService.win();
-                  onChipsChange(storageService.addXoin(50, 'Rescate Bingo'));
+                  onChipsChange(storageService.claimRescueXoin('Rescate Bingo'));
                 }}
                 className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-bold"
               >
@@ -1180,7 +1180,7 @@ export const BingoGame: React.FC<BingoGameProps> = ({
                   type="button"
                   onClick={() => {
                     soundService.win();
-                    onChipsChange(storageService.addXoin(50, 'Rescate Bingo'));
+                    onChipsChange(storageService.claimRescueXoin('Rescate Bingo'));
                   }}
                   className="min-h-[40px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-bold text-neutral-900 dark:text-white"
                 >
@@ -1342,7 +1342,7 @@ export const BingoGame: React.FC<BingoGameProps> = ({
                   type="button"
                   onClick={() => {
                     soundService.win();
-                    onChipsChange(storageService.addXoin(50, 'Rescate Bingo'));
+                    onChipsChange(storageService.claimRescueXoin('Rescate Bingo'));
                   }}
                   className="min-h-[34px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
                 >

@@ -313,8 +313,13 @@ export const PokerGame: React.FC<PokerGameProps> = ({
       if (!cashedOutLocalRef.current) {
         cashedOutLocalRef.current = true;
         if (myStack > 0) {
-          const next = storageService.addXoin(myStack, 'Mesa Póker ganada');
-          onChipsChange(next);
+          const { nextChips } = storageService.settleBetReturn(
+            'poker',
+            local.buyIn,
+            myStack,
+            'Mesa Póker ganada'
+          );
+          onChipsChange(nextChips);
         }
       }
       recordWin(local.winnerSeat === 0, myStack);
@@ -349,8 +354,13 @@ export const PokerGame: React.FC<PokerGameProps> = ({
       if (settledOnlineMatchRef.current !== matchKey) {
         settledOnlineMatchRef.current = matchKey;
         if (me.chips > 0) {
-          const next = storageService.addXoin(me.chips, 'Premio mesa Póker Online');
-          onChipsChange(next);
+          const { nextChips } = storageService.settleBetReturn(
+            'poker',
+            onlineState.buyIn,
+            me.chips,
+            'Premio mesa Póker Online'
+          );
+          onChipsChange(nextChips);
         }
       }
       recordWin(onlineState.winnerSeat === online.room.mySeat, me.chips);
@@ -376,8 +386,13 @@ export const PokerGame: React.FC<PokerGameProps> = ({
     const myStack = local.seats[0]?.chips ?? 0;
     if (!cashedOutLocalRef.current && myStack > 0) {
       cashedOutLocalRef.current = true;
-      const next = storageService.addXoin(myStack, 'Cobro mesa Póker');
-      onChipsChange(next);
+      const { nextChips } = storageService.settleBetReturn(
+        'poker',
+        local.buyIn,
+        myStack,
+        'Cobro mesa Póker'
+      );
+      onChipsChange(nextChips);
     }
     recordWin(myStack >= local.buyIn, myStack);
     soundService.win();
@@ -392,8 +407,13 @@ export const PokerGame: React.FC<PokerGameProps> = ({
     if (settledOnlineMatchRef.current !== matchKey) {
       settledOnlineMatchRef.current = matchKey;
       if (myStack > 0) {
-        const next = storageService.addXoin(myStack, 'Cobro mesa Póker Online');
-        onChipsChange(next);
+        const { nextChips } = storageService.settleBetReturn(
+          'poker',
+          onlineState.buyIn,
+          myStack,
+          'Cobro mesa Póker Online'
+        );
+        onChipsChange(nextChips);
       }
     }
     recordWin(myStack >= onlineState.buyIn, myStack);
@@ -671,7 +691,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                   type="button"
                   onClick={() => {
                     soundService.win();
-                    onChipsChange(storageService.addXoin(50, 'Rescate Póker'));
+                    onChipsChange(storageService.claimRescueXoin('Rescate Póker'));
                   }}
                   className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-bold"
                 >
@@ -969,7 +989,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                   type="button"
                   onClick={() => {
                     soundService.win();
-                    onChipsChange(storageService.addXoin(50, 'Rescate Póker'));
+                    onChipsChange(storageService.claimRescueXoin('Rescate Póker'));
                   }}
                   className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-bold shrink-0"
                 >

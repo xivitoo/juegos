@@ -302,9 +302,12 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
       return;
     }
 
-    const afterBet = chips - bet;
+    if (!storageService.spendXoin(bet, 'Apuesta Tragaperras', 'slots')) {
+      soundService.error();
+      return;
+    }
+    const afterBet = storageService.getChips();
     onChipsChange(afterBet);
-    storageService.recordGameXoin('slots', 0, bet);
     setSpinning(true);
     setLastWin(null);
     setWinningCells(new Set());
@@ -329,9 +332,17 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
       setWinningCells(cells);
       if (payout > 0) {
         soundService.win();
-        onChipsChange(afterBet + payout);
-        storageService.recordGameXoin('slots', payout, 0);
-        setLastWin({ amount: payout, text });
+        const { finalReturn, nextChips } = storageService.settleBetReturn(
+          'slots',
+          bet,
+          payout,
+          'Premio Tragaperras'
+        );
+        onChipsChange(nextChips);
+        setLastWin({
+          amount: finalReturn,
+          text: finalReturn > payout ? `${text} (potenciado)` : text,
+        });
       } else {
         soundService.step();
         setLastWin({ amount: 0, text });
@@ -471,7 +482,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
             type="button"
             onClick={() => {
               soundService.win();
-              storageService.addXoin(50, 'Rescate Tragaperras');
+              storageService.claimRescueXoin('Rescate Tragaperras');
             }}
             className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
           >

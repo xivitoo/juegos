@@ -1,4 +1,21 @@
 import { GameId } from '../types/games';
+import {
+  computeFinalGameXoin,
+  createEmptyBoosters,
+  createEmptyCollection,
+  type EconomyProfileDTO,
+} from '../../server/gachaCatalog';
+import {
+  exportEconomyBackupApi,
+  getEconomyAdjustedNow,
+  importEconomyBackupApi,
+  type SignedEconomyBackup,
+  syncDailyApi,
+  syncGameRewardApi,
+  syncRescueApi,
+  syncSpendApi,
+} from './gachaClient';
+import { idbBackupService } from './idbBackupService';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -186,6 +203,9 @@ export interface DailyClaimResult {
 
 export interface XoinEventDetail {
   delta: number;
+  baseDelta?: number;
+  cardBonusPct?: number;
+  tempMultiplier?: number;
   reason?: string;
   insufficient?: boolean;
   required?: number;
@@ -209,8 +229,54 @@ const KEYS = {
   LOYALTY: 'xiviot_loyalty_v1',
   STATS: 'xiviot_stats_v1',
   CHALLENGES: 'xiviot_challenges_v1',
+  GACHA_CACHE: 'xiviot_gacha_cache_v1',
   STATE_PREFIX: 'xiviot_state_',
 } as const;
+
+const STATIC_KEY_SET = new Set<string>([
+  KEYS.THEME,
+  KEYS.SOUND_MUTED,
+  KEYS.PRESERVE_ENIE,
+  KEYS.ACTIVE_GAME,
+  KEYS.CHIPS,
+  KEYS.PLAYER_NAME,
+  KEYS.LOYALTY,
+  KEYS.STATS,
+  KEYS.CHALLENGES,
+  KEYS.GACHA_CACHE,
+]);
+
+const VALID_GAME_STATE_KEY_RE = /^xiviot_state_[a-zA-Z0-9_-]{1,40}$/;
+
+function isAllowedStorageKey(key: string): boolean {
+  return STATIC_KEY_SET.has(key) || VALID_GAME_STATE_KEY_RE.test(key);
+}
+
+export interface XiviotBackupBundle {
+  format: 'xiviot-juegos-backup';
+  version: 1;
+  exportedAt: string;
+  originHost: string;
+  local: {
+    theme: ThemeMode;
+    muted: boolean;
+    preserveEnie: boolean;
+    activeGame: GameId;
+    playerName: string;
+    chips: number;
+    loyalty: DailyLoyaltyState;
+    stats: SuiteStats;
+    challengeTelemetry: ChallengeTelemetry;
+    gameStates: Record<string, string>;
+  };
+  economy:
+    | SignedEconomyBackup
+    | {
+        profile: EconomyProfileDTO;
+        economySignature?: string;
+        recoveryKey?: string;
+      };
+}
 
 function getLocalDateKey(date: Date = new Date()): string {
   const y = date.getFullYear();
@@ -312,6 +378,7 @@ class StorageService {
   public setTheme(theme: ThemeMode): void {
     try {
       localStorage.setItem(KEYS.THEME, theme);
+      void idbBackupService.setItem(KEYS.THEME, theme);
     } catch {
       // Ignore
     }
@@ -326,8 +393,10 @@ class StorageService {
   }
 
   public setMuted(muted: boolean): void {
+    const val = muted ? '1' : '0';
     try {
-      localStorage.setItem(KEYS.SOUND_MUTED, muted ? '1' : '0');
+      localStorage.setItem(KEYS.SOUND_MUTED, val);
+      void idbBackupService.setItem(KEYS.SOUND_MUTED, val);
     } catch {
       // Ignore
     }
@@ -343,8 +412,10 @@ class StorageService {
   }
 
   public setPreserveEnie(preserve: boolean): void {
+    const val = preserve ? '1' : '0';
     try {
-      localStorage.setItem(KEYS.PRESERVE_ENIE, preserve ? '1' : '0');
+      localStorage.setItem(KEYS.PRESERVE_ENIE, val);
+      void idbBackupService.setItem(KEYS.PRESERVE_ENIE, val);
     } catch {
       // Ignore
     }
@@ -405,6 +476,7 @@ class StorageService {
   public setActiveGame(id: GameId): void {
     try {
       localStorage.setItem(KEYS.ACTIVE_GAME, id);
+      void idbBackupService.setItem(KEYS.ACTIVE_GAME, id);
       if (window.location.hash !== `#${id}`) {
         window.history.replaceState(null, '', `#${id}`);
       }
@@ -426,8 +498,13 @@ class StorageService {
   public setPlayerName(name: string): string {
     const clean = name.replace(/[\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 18);
     try {
-      if (clean) localStorage.setItem(KEYS.PLAYER_NAME, clean);
-      else localStorage.removeItem(KEYS.PLAYER_NAME);
+      if (clean) {
+        localStorage.setItem(KEYS.PLAYER_NAME, clean);
+        void idbBackupService.setItem(KEYS.PLAYER_NAME, clean);
+      } else {
+        localStorage.removeItem(KEYS.PLAYER_NAME);
+        void idbBackupService.removeItem(KEYS.PLAYER_NAME);
+      }
     } catch {
       // Ignore
     }
@@ -449,8 +526,10 @@ class StorageService {
 
   public setChips(amount: number): number {
     const clean = Math.max(0, Math.floor(amount));
+    const serialized = String(clean);
     try {
-      localStorage.setItem(KEYS.CHIPS, String(clean));
+      localStorage.setItem(KEYS.CHIPS, serialized);
+      void idbBackupService.setItem(KEYS.CHIPS, serialized);
       window.dispatchEvent(new CustomEvent('xiviot-chips-updated', { detail: clean }));
     } catch {
       // Ignore
@@ -466,19 +545,213 @@ class StorageService {
     }
   }
 
+  public getCachedEconomyProfile(): EconomyProfileDTO {
+    try {
+      const raw = localStorage.getItem(KEYS.GACHA_CACHE);
+      if (raw) {
+        const parsed = JSON.parse(raw) as EconomyProfileDTO;
+        if (parsed && parsed.collection) {
+          const now = getEconomyAdjustedNow();
+          const activeBooster =
+            parsed.activeBooster && parsed.activeBooster.expiresAt > now
+              ? parsed.activeBooster
+              : null;
+          return {
+            ...parsed,
+            xoins: this.getChips(),
+            activeBooster,
+          };
+        }
+      }
+    } catch {
+      // Ignore
+    }
+    return {
+      playerId: 'local',
+      xoins: this.getChips(),
+      collection: createEmptyCollection(),
+      boosters: createEmptyBoosters(),
+      activeBooster: null,
+      packsOpened: { basic: 0, epic: 0, legendary: 0 },
+      totalPacksOpened: 0,
+      totalJackpots: 0,
+      lastDailyClaimDate: null,
+      dailyStreak: 0,
+      claimedChallenges: {},
+      serverNow: Date.now(),
+    };
+  }
+
+  public applyEconomyProfile(profile: EconomyProfileDTO, syncChips = true): EconomyProfileDTO {
+    try {
+      const serialized = JSON.stringify(profile);
+      localStorage.setItem(KEYS.GACHA_CACHE, serialized);
+      void idbBackupService.setItem(KEYS.GACHA_CACHE, serialized);
+      if (syncChips) {
+        this.setChips(profile.xoins);
+      }
+      window.dispatchEvent(new CustomEvent('xiviot-gacha-updated', { detail: profile }));
+    } catch {
+      // Ignore
+    }
+    return profile;
+  }
+
+  public computeGameReward(
+    baseAmount: number,
+    gameId?: GameId
+  ): { finalAmount: number; baseAmount: number; cardBonusPct: number; tempMultiplier: number } {
+    const clean = Math.max(0, Math.floor(baseAmount));
+    const targetGame = gameId ?? this.getActiveGame();
+    const prof = this.getCachedEconomyProfile();
+    const entry = prof.collection?.[targetGame];
+    const highestTier = entry?.highestTier ?? 'none';
+    const now = getEconomyAdjustedNow();
+    const tempMult =
+      prof.activeBooster && prof.activeBooster.expiresAt > now
+        ? prof.activeBooster.multiplier
+        : 1;
+    const calc = computeFinalGameXoin(clean, highestTier, tempMult);
+    return {
+      baseAmount: clean,
+      finalAmount: calc.finalAmount,
+      cardBonusPct: calc.cardBonusPct,
+      tempMultiplier: calc.tempMultiplier,
+    };
+  }
+
   public addXoin(amount: number, reason?: string, gameId?: GameId): number {
     const clean = Math.floor(amount);
     if (clean <= 0) return this.getChips();
-    const next = this.setChips(this.getChips() + clean);
-    this.dispatchXoinEvent({ delta: clean, reason });
-    const skipTelemetry =
+    const targetGame = gameId ?? this.getActiveGame();
+    const isExempt =
       reason === 'Regalo diario' ||
       reason === '¡10 días seguidos!' ||
       reason === 'Reto completado' ||
-      (reason ? reason.startsWith('Rescate') : false);
-    if (!skipTelemetry) {
-      this.recordGameXoin(gameId ?? this.getActiveGame(), clean, 0);
+      reason === 'Bolsa de Xoin' ||
+      reason === '¡JACKPOT Xoin!' ||
+      (reason ? reason.startsWith('Rescate') : false) ||
+      (reason ? reason.startsWith('Cobro mesa Póker') : false);
+
+    let finalCredit = clean;
+    let cardBonusPct = 0;
+    let tempMultiplier = 1;
+
+    if (!isExempt) {
+      const calc = this.computeGameReward(clean, targetGame);
+      finalCredit = calc.finalAmount;
+      cardBonusPct = calc.cardBonusPct;
+      tempMultiplier = calc.tempMultiplier;
     }
+
+    const next = this.setChips(this.getChips() + finalCredit);
+    this.dispatchXoinEvent({
+      delta: finalCredit,
+      baseDelta: clean,
+      cardBonusPct,
+      tempMultiplier,
+      reason,
+    });
+
+    if (!isExempt) {
+      this.recordGameXoin(targetGame, finalCredit, 0);
+      void syncGameRewardApi(targetGame, clean, true).then((res) => {
+        if (res.ok && res.profile) {
+          this.applyEconomyProfile(res.profile);
+        }
+      });
+    }
+    return next;
+  }
+
+  public settleBetReturn(
+    gameId: GameId,
+    totalStaked: number,
+    baseGrossReturn: number,
+    reason?: string
+  ): { finalReturn: number; netProfitBoosted: number; nextChips: number } {
+    const stake = Math.max(0, Math.floor(totalStaked));
+    const gross = Math.max(0, Math.floor(baseGrossReturn));
+    if (gross <= 0) {
+      return { finalReturn: 0, netProfitBoosted: 0, nextChips: this.getChips() };
+    }
+    const netProfit = Math.max(0, gross - stake);
+    const returnedPrincipal = Math.min(stake, gross);
+
+    let boostedProfit = 0;
+    let cardBonusPct = 0;
+    let tempMultiplier = 1;
+    if (netProfit > 0) {
+      const calc = this.computeGameReward(netProfit, gameId);
+      boostedProfit = calc.finalAmount;
+      cardBonusPct = calc.cardBonusPct;
+      tempMultiplier = calc.tempMultiplier;
+    }
+
+    const finalReturn = returnedPrincipal + boostedProfit;
+    const nextChips = this.setChips(this.getChips() + finalReturn);
+
+    if (netProfit > 0 && (cardBonusPct > 0 || tempMultiplier > 1)) {
+      this.dispatchXoinEvent({
+        delta: finalReturn,
+        baseDelta: gross,
+        cardBonusPct,
+        tempMultiplier,
+        reason: reason || 'Premio potenciado',
+      });
+    }
+
+    this.recordGameXoin(gameId, finalReturn, 0);
+    void (async () => {
+      if (returnedPrincipal > 0) {
+        const r1 = await syncGameRewardApi(gameId, returnedPrincipal, false);
+        if (netProfit <= 0 && r1.ok && r1.profile) {
+          this.applyEconomyProfile(r1.profile);
+        }
+      }
+      if (netProfit > 0) {
+        const r2 = await syncGameRewardApi(gameId, netProfit, true);
+        if (r2.ok && r2.profile) {
+          this.applyEconomyProfile(r2.profile);
+        }
+      }
+    })();
+
+    return { finalReturn, netProfitBoosted: boostedProfit, nextChips };
+  }
+
+  public syncOnlineBetBonus(
+    gameId: GameId,
+    netProfit: number,
+    reason?: string
+  ): { extraBonus: number; nextChips: number } {
+    const cleanNet = Math.max(0, Math.floor(netProfit));
+    if (cleanNet <= 0) return { extraBonus: 0, nextChips: this.getChips() };
+    const calc = this.computeGameReward(cleanNet, gameId);
+    const extraBonus = Math.max(0, calc.finalAmount - cleanNet);
+    if (extraBonus > 0) {
+      const next = this.setChips(this.getChips() + extraBonus);
+      this.dispatchXoinEvent({
+        delta: extraBonus,
+        cardBonusPct: calc.cardBonusPct,
+        tempMultiplier: calc.tempMultiplier,
+        reason: reason || 'Bonus carta/potenciador',
+      });
+      void syncGameRewardApi(gameId, extraBonus, false).then((res) => {
+        if (res.ok && res.profile) this.applyEconomyProfile(res.profile);
+      });
+      return { extraBonus, nextChips: next };
+    }
+    return { extraBonus: 0, nextChips: this.getChips() };
+  }
+
+  public claimRescueXoin(reason: string): number {
+    if (this.getChips() >= 50) return this.getChips();
+    const next = this.setChips(this.getChips() + 50);
+    this.dispatchXoinEvent({ delta: 50, reason });
+    void syncRescueApi().then((res) => {
+      if (res.ok && res.profile) this.applyEconomyProfile(res.profile);
+    });
     return next;
   }
 
@@ -501,6 +774,11 @@ class StorageService {
     ) {
       this.recordGameXoin(targetGame, 0, cost);
     }
+    void syncSpendApi(cost).then((res) => {
+      if (res.ok && res.profile) {
+        this.applyEconomyProfile(res.profile);
+      }
+    });
     return true;
   }
 
@@ -531,7 +809,9 @@ class StorageService {
 
   private saveChallengeTelemetry(next: ChallengeTelemetry): void {
     try {
-      localStorage.setItem(KEYS.CHALLENGES, JSON.stringify(next));
+      const serialized = JSON.stringify(next);
+      localStorage.setItem(KEYS.CHALLENGES, serialized);
+      void idbBackupService.setItem(KEYS.CHALLENGES, serialized);
       window.dispatchEvent(new CustomEvent('xiviot-challenges-updated', { detail: next }));
     } catch {
       // Ignore
@@ -629,7 +909,9 @@ class StorageService {
     };
 
     try {
-      localStorage.setItem(KEYS.LOYALTY, JSON.stringify(nextLoyalty));
+      const serialized = JSON.stringify(nextLoyalty);
+      localStorage.setItem(KEYS.LOYALTY, serialized);
+      void idbBackupService.setItem(KEYS.LOYALTY, serialized);
       window.dispatchEvent(new CustomEvent('xiviot-loyalty-updated', { detail: nextLoyalty }));
     } catch {
       // Ignore
@@ -639,6 +921,12 @@ class StorageService {
     this.dispatchXoinEvent({
       delta: reward,
       reason: isMilestone10 ? '¡10 días seguidos!' : 'Regalo diario',
+    });
+
+    void syncDailyApi(today, yesterday).then((res) => {
+      if (res.ok && res.profile) {
+        this.applyEconomyProfile(res.profile);
+      }
     });
 
     return {
@@ -705,7 +993,9 @@ class StorageService {
     const current = this.getStats();
     const next = updater(current);
     try {
-      localStorage.setItem(KEYS.STATS, JSON.stringify(next));
+      const serialized = JSON.stringify(next);
+      localStorage.setItem(KEYS.STATS, serialized);
+      void idbBackupService.setItem(KEYS.STATS, serialized);
       window.dispatchEvent(new CustomEvent('xiviot-stats-updated', { detail: next }));
     } catch {
       // Ignore
@@ -723,8 +1013,14 @@ class StorageService {
       claimedTiers: {},
     };
     try {
-      localStorage.setItem(KEYS.STATS, JSON.stringify(fresh));
-      localStorage.setItem(KEYS.CHALLENGES, JSON.stringify(freshChallenges));
+      const sStats = JSON.stringify(fresh);
+      const sChal = JSON.stringify(freshChallenges);
+      localStorage.setItem(KEYS.STATS, sStats);
+      localStorage.setItem(KEYS.CHALLENGES, sChal);
+      void idbBackupService.setMany([
+        [KEYS.STATS, sStats],
+        [KEYS.CHALLENGES, sChal],
+      ]);
       window.dispatchEvent(new CustomEvent('xiviot-stats-updated', { detail: fresh }));
       window.dispatchEvent(new CustomEvent('xiviot-challenges-updated', { detail: freshChallenges }));
     } catch {
@@ -744,19 +1040,301 @@ class StorageService {
   }
 
   public saveGameState<T>(key: string, value: T): void {
+    const fullKey = `${KEYS.STATE_PREFIX}${key}`;
     try {
-      localStorage.setItem(`${KEYS.STATE_PREFIX}${key}`, JSON.stringify(value));
+      const serialized = JSON.stringify(value);
+      localStorage.setItem(fullKey, serialized);
+      if (isAllowedStorageKey(fullKey)) {
+        void idbBackupService.setItem(fullKey, serialized);
+      }
     } catch {
       // Ignore
     }
   }
 
   public clearGameState(key: string): void {
+    const fullKey = `${KEYS.STATE_PREFIX}${key}`;
     try {
-      localStorage.removeItem(`${KEYS.STATE_PREFIX}${key}`);
+      localStorage.removeItem(fullKey);
+      void idbBackupService.removeItem(fullKey);
     } catch {
       // Ignore
     }
+  }
+
+  public async hydrateFromIndexedDB(): Promise<boolean> {
+    if (typeof window === 'undefined') return false;
+    try {
+      const idbEntries = await idbBackupService.getAll();
+      const idbKeys = Object.keys(idbEntries).filter(isAllowedStorageKey);
+      const toSeed: Array<[string, string]> = [];
+      let restored = false;
+
+      // Restore any keys present in IndexedDB that are missing from localStorage
+      for (const key of idbKeys) {
+        if (localStorage.getItem(key) === null) {
+          localStorage.setItem(key, idbEntries[key]);
+          restored = true;
+        }
+      }
+
+      // Mirror any existing localStorage keys missing from IndexedDB
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !isAllowedStorageKey(k)) continue;
+        const v = localStorage.getItem(k);
+        if (v !== null && idbEntries[k] !== v) {
+          toSeed.push([k, v]);
+        }
+      }
+      if (toSeed.length > 0) {
+        void idbBackupService.setMany(toSeed);
+      }
+
+      if (restored) {
+        window.dispatchEvent(new CustomEvent('xiviot-chips-updated', { detail: this.getChips() }));
+        window.dispatchEvent(
+          new CustomEvent('xiviot-loyalty-updated', { detail: this.getLoyaltyState() })
+        );
+        window.dispatchEvent(new CustomEvent('xiviot-stats-updated', { detail: this.getStats() }));
+        window.dispatchEvent(
+          new CustomEvent('xiviot-challenges-updated', { detail: this.getChallengeTelemetry() })
+        );
+        window.dispatchEvent(
+          new CustomEvent('xiviot-gacha-updated', { detail: this.getCachedEconomyProfile() })
+        );
+      }
+      return restored;
+    } catch {
+      return false;
+    }
+  }
+
+  public async exportFullBackup(): Promise<{
+    filename: string;
+    jsonText: string;
+    includesServerSignature: boolean;
+  }> {
+    const gameStates: Record<string, string> = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !VALID_GAME_STATE_KEY_RE.test(k)) continue;
+        const v = localStorage.getItem(k);
+        if (v !== null) gameStates[k] = v;
+      }
+    } catch {
+      // Ignore
+    }
+
+    const serverRes = await exportEconomyBackupApi();
+    const economy: XiviotBackupBundle['economy'] = serverRes.ok
+      ? serverRes.backup
+      : { profile: this.getCachedEconomyProfile() };
+
+    const bundle: XiviotBackupBundle = {
+      format: 'xiviot-juegos-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      originHost: typeof window !== 'undefined' ? window.location.host : 'xiviot.com',
+      local: {
+        theme: this.getTheme(),
+        muted: this.getMuted(),
+        preserveEnie: this.getPreserveEnie(),
+        activeGame: this.getActiveGame(),
+        playerName: this.getPlayerName(),
+        chips: serverRes.ok ? serverRes.backup.profile.xoins : this.getChips(),
+        loyalty: this.getLoyaltyState(),
+        stats: this.getStats(),
+        challengeTelemetry: this.getChallengeTelemetry(),
+        gameStates,
+      },
+      economy,
+    };
+
+    const today = getLocalDateKey();
+    return {
+      filename: `xiviot-juegos-copia-${today}.json`,
+      jsonText: JSON.stringify(bundle, null, 2),
+      includesServerSignature: serverRes.ok,
+    };
+  }
+
+  public async importFullBackup(rawText: string): Promise<
+    | { ok: true; xoins: number; unlockedCards: number; theme: ThemeMode; muted: boolean; preserveEnie: boolean }
+    | { ok: false; error: string }
+  > {
+    if (!rawText || rawText.length > 2 * 1024 * 1024) {
+      return { ok: false, error: 'El archivo está vacío o supera el tamaño máximo permitido (2 MB).' };
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      return { ok: false, error: 'El archivo seleccionado no es un JSON válido.' };
+    }
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: 'Estructura de copia de seguridad inválida.' };
+    }
+
+    const obj = parsed as Record<string, unknown>;
+    if (obj.format !== 'xiviot-juegos-backup' || obj.version !== 1) {
+      return {
+        ok: false,
+        error: 'Este archivo no pertenece a una copia válida de Juegos by XivIoT.',
+      };
+    }
+
+    if (!obj.economy || typeof obj.economy !== 'object' || Array.isArray(obj.economy)) {
+      return { ok: false, error: 'Falta el bloque económico (Xoins, cartas y mochila) en el archivo.' };
+    }
+
+    const ecoRaw = obj.economy as Record<string, unknown>;
+    const serverImport = await importEconomyBackupApi({
+      profile: ecoRaw.profile,
+      economySignature:
+        typeof ecoRaw.economySignature === 'string' ? ecoRaw.economySignature : undefined,
+      recoveryKey: typeof ecoRaw.recoveryKey === 'string' ? ecoRaw.recoveryKey : undefined,
+    });
+
+    if (!serverImport.ok) {
+      return { ok: false, error: serverImport.error };
+    }
+
+    const verifiedProfile = serverImport.profile;
+    const localRaw =
+      obj.local && typeof obj.local === 'object' && !Array.isArray(obj.local)
+        ? (obj.local as Record<string, unknown>)
+        : {};
+
+    const cleanTheme: ThemeMode = localRaw.theme === 'dark' ? 'dark' : 'light';
+    const cleanMuted = Boolean(localRaw.muted);
+    const cleanPreserveEnie =
+      typeof localRaw.preserveEnie === 'boolean' ? localRaw.preserveEnie : true;
+
+    this.setTheme(cleanTheme);
+    this.setMuted(cleanMuted);
+    this.setPreserveEnie(cleanPreserveEnie);
+
+    if (typeof localRaw.playerName === 'string') {
+      this.setPlayerName(localRaw.playerName);
+    }
+
+    // Validate & apply loyalty
+    const rawLoyalty =
+      localRaw.loyalty && typeof localRaw.loyalty === 'object' && !Array.isArray(localRaw.loyalty)
+        ? (localRaw.loyalty as Record<string, unknown>)
+        : {};
+    const cleanLoyalty: DailyLoyaltyState = {
+      lastClaimDate:
+        typeof rawLoyalty.lastClaimDate === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(rawLoyalty.lastClaimDate)
+          ? rawLoyalty.lastClaimDate
+          : verifiedProfile.lastDailyClaimDate,
+      streak:
+        typeof rawLoyalty.streak === 'number' && Number.isFinite(rawLoyalty.streak)
+          ? Math.max(0, Math.floor(rawLoyalty.streak))
+          : verifiedProfile.dailyStreak,
+      totalClaimed:
+        typeof rawLoyalty.totalClaimed === 'number' && Number.isFinite(rawLoyalty.totalClaimed)
+          ? Math.max(0, Math.floor(rawLoyalty.totalClaimed))
+          : 0,
+    };
+
+    // Validate & apply stats (merged cleanly with defaults)
+    const defaults = getDefaultStats();
+    const rawStats =
+      localRaw.stats && typeof localRaw.stats === 'object' && !Array.isArray(localRaw.stats)
+        ? (localRaw.stats as Partial<SuiteStats>)
+        : {};
+    const mergedStats: SuiteStats = {
+      ...defaults,
+      ...rawStats,
+      wordle: { ...defaults.wordle, ...(rawStats.wordle || {}) },
+    };
+
+    // Validate & apply challenge telemetry
+    const rawChallenges =
+      localRaw.challengeTelemetry &&
+      typeof localRaw.challengeTelemetry === 'object' &&
+      !Array.isArray(localRaw.challengeTelemetry)
+        ? (localRaw.challengeTelemetry as Partial<ChallengeTelemetry>)
+        : {};
+    const cleanTelemetry: ChallengeTelemetry = {
+      xoinEarnedByGame: rawChallenges.xoinEarnedByGame || {},
+      xoinBetByGame: rawChallenges.xoinBetByGame || {},
+      hintsUsed:
+        typeof rawChallenges.hintsUsed === 'number' && Number.isFinite(rawChallenges.hintsUsed)
+          ? Math.max(0, Math.floor(rawChallenges.hintsUsed))
+          : 0,
+      hintsUsedByGame: rawChallenges.hintsUsedByGame || {},
+      claimedTiers: {
+        ...(rawChallenges.claimedTiers || {}),
+        ...(verifiedProfile.claimedChallenges || {}),
+      },
+    };
+
+    const idbBatch: Array<[string, string]> = [];
+    try {
+      const sLoyalty = JSON.stringify(cleanLoyalty);
+      const sStats = JSON.stringify(mergedStats);
+      const sChal = JSON.stringify(cleanTelemetry);
+
+      localStorage.setItem(KEYS.LOYALTY, sLoyalty);
+      localStorage.setItem(KEYS.STATS, sStats);
+      localStorage.setItem(KEYS.CHALLENGES, sChal);
+
+      idbBatch.push([KEYS.LOYALTY, sLoyalty], [KEYS.STATS, sStats], [KEYS.CHALLENGES, sChal]);
+
+      // Restore saved in-progress game states cleanly
+      if (
+        localRaw.gameStates &&
+        typeof localRaw.gameStates === 'object' &&
+        !Array.isArray(localRaw.gameStates)
+      ) {
+        const statesMap = localRaw.gameStates as Record<string, unknown>;
+        for (const [k, v] of Object.entries(statesMap).slice(0, 60)) {
+          if (!VALID_GAME_STATE_KEY_RE.test(k) || typeof v !== 'string' || v.length > 250000) {
+            continue;
+          }
+          localStorage.setItem(k, v);
+          idbBatch.push([k, v]);
+        }
+      }
+    } catch {
+      // Ignore local quota errors
+    }
+
+    await idbBackupService.setMany(idbBatch);
+    this.applyEconomyProfile(verifiedProfile, true);
+
+    window.dispatchEvent(new CustomEvent('xiviot-loyalty-updated', { detail: cleanLoyalty }));
+    window.dispatchEvent(new CustomEvent('xiviot-stats-updated', { detail: mergedStats }));
+    window.dispatchEvent(new CustomEvent('xiviot-challenges-updated', { detail: cleanTelemetry }));
+    window.dispatchEvent(
+      new CustomEvent('xiviot-backup-imported', {
+        detail: {
+          theme: cleanTheme,
+          muted: cleanMuted,
+          preserveEnie: cleanPreserveEnie,
+        },
+      })
+    );
+
+    const unlockedCards = Object.values(verifiedProfile.collection).filter(
+      (c) => c.highestTier !== 'none'
+    ).length;
+
+    return {
+      ok: true,
+      xoins: verifiedProfile.xoins,
+      unlockedCards,
+      theme: cleanTheme,
+      muted: cleanMuted,
+      preserveEnie: cleanPreserveEnie,
+    };
   }
 }
 

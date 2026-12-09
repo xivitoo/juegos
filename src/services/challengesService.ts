@@ -1,4 +1,5 @@
 import { GAME_CATALOG, GameId } from '../types/games';
+import { syncChallengeClaimApi } from './gachaClient';
 import {
   ChallengeTelemetry,
   DailyLoyaltyState,
@@ -1022,6 +1023,11 @@ export function claimChallengeTier(
   const nextTierCount = evaluated.claimedCount + 1;
   const nextTelemetry = storageService.setClaimedTier(challengeId, nextTierCount);
   storageService.addXoin(evaluated.currentReward, 'Reto completado');
+  void syncChallengeClaimApi([
+    { challengeId, tierCount: nextTierCount, reward: evaluated.currentReward },
+  ]).then((res) => {
+    if (res.ok && res.profile) storageService.applyEconomyProfile(res.profile);
+  });
   return { claimedReward: evaluated.currentReward, nextTelemetry };
 }
 
@@ -1031,6 +1037,7 @@ export function claimAllReadyChallenges(
   let currentCtx = { ...ctx };
   let totalReward = 0;
   let count = 0;
+  const serverClaims: Array<{ challengeId: string; tierCount: number; reward: number }> = [];
 
   // Claim iteratively so if someone surpassed multiple ascending tiers in a single challenge, they get all completed tiers cleanly
   let guard = 0;
@@ -1044,6 +1051,11 @@ export function claimAllReadyChallenges(
         ...currentCtx,
         telemetry: storageService.setClaimedTier(item.def.id, nextCount),
       };
+      serverClaims.push({
+        challengeId: item.def.id,
+        tierCount: nextCount,
+        reward: item.currentReward,
+      });
       totalReward += item.currentReward;
       count++;
     }
@@ -1051,6 +1063,9 @@ export function claimAllReadyChallenges(
 
   if (totalReward > 0) {
     storageService.addXoin(totalReward, 'Reto completado');
+    void syncChallengeClaimApi(serverClaims).then((res) => {
+      if (res.ok && res.profile) storageService.applyEconomyProfile(res.profile);
+    });
   }
 
   return {

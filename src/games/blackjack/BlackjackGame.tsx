@@ -237,7 +237,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
     const mySeatIdx: 0 | 1 = online.room.mySeat === 1 ? 1 : 0;
     const me = onlineState.seats[mySeatIdx];
     const currentBank = storageService.getChips();
-    const finalBank = Math.max(0, currentBank + me.netDelta);
+    let finalBank = Math.max(0, currentBank + me.netDelta);
     onChipsChange(finalBank);
 
     if (me.netDelta > 0) soundService.win();
@@ -248,6 +248,13 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
     const bjWin = me.isBlackjack && me.returned > me.bet;
     if (me.bet > 0 || won) {
       storageService.recordGameXoin('blackjack', won ? me.returned : 0, me.bet);
+    }
+    if (me.netDelta > 0) {
+      const bonus = storageService.syncOnlineBetBonus('blackjack', me.netDelta, 'Victoria Blackjack Online');
+      finalBank = bonus.nextChips;
+      onChipsChange(finalBank);
+    } else if (me.netDelta < 0) {
+      storageService.spendXoin(0);
     }
     const updated = storageService.updateStats((prev) => ({
       ...prev,
@@ -328,7 +335,17 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
         return { ...h, outcome };
       });
 
-      const finalBank = baseChips + returnedChips;
+      const totalStaked = settledHands.reduce((acc, h) => acc + h.bet, 0);
+      let finalBank = baseChips;
+      if (returnedChips > 0) {
+        const res = storageService.settleBetReturn(
+          'blackjack',
+          totalStaked,
+          returnedChips,
+          'Premio Blackjack'
+        );
+        finalBank = res.nextChips;
+      }
       onChipsChange(finalBank);
       setDeck(dDeck);
       setDealerCards(dCards);
@@ -337,7 +354,6 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
 
       if (wonCount > 0) {
         soundService.win();
-        storageService.recordGameXoin('blackjack', returnedChips, 0);
       } else if (returnedChips === 0) {
         soundService.error();
       } else {
@@ -379,9 +395,12 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
     }
 
     clearTimers();
-    const afterBetChips = chips - bet;
+    if (!storageService.spendXoin(bet, 'Apuesta Blackjack', 'blackjack')) {
+      soundService.error();
+      return;
+    }
+    const afterBetChips = storageService.getChips();
     onChipsChange(afterBetChips);
-    storageService.recordGameXoin('blackjack', 0, bet);
 
     const needsShuffle = deck.length < 15;
     const working = needsShuffle ? createShuffledDeck() : [...deck];
@@ -512,10 +531,13 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
   const doubleDown = () => {
     const cur = hands[activeHandIdx];
     if (phase !== 'playing' || !cur || cur.cards.length !== 2 || chips < cur.bet) return;
+    if (!storageService.spendXoin(cur.bet, 'Apuesta Doble Blackjack', 'blackjack')) {
+      soundService.error();
+      return;
+    }
     soundService.tap();
-    const afterDoubleChips = chips - cur.bet;
+    const afterDoubleChips = storageService.getChips();
     onChipsChange(afterDoubleChips);
-    storageService.recordGameXoin('blackjack', 0, cur.bet);
 
     const [card, nextDeck] = drawCard(deck);
     const nextHands = hands.map((h, i) => {
@@ -540,10 +562,13 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
     ) {
       return;
     }
+    if (!storageService.spendXoin(cur.bet, 'Apuesta Split Blackjack', 'blackjack')) {
+      soundService.error();
+      return;
+    }
     soundService.tap();
-    const afterSplitChips = chips - cur.bet;
+    const afterSplitChips = storageService.getChips();
     onChipsChange(afterSplitChips);
-    storageService.recordGameXoin('blackjack', 0, cur.bet);
 
     let working = deck.length < 15 ? createShuffledDeck() : [...deck];
     const c1 = working.pop()!;
@@ -642,7 +667,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               type="button"
               onClick={() => {
                 soundService.win();
-                storageService.addXoin(50, 'Rescate Blackjack');
+                onChipsChange(storageService.claimRescueXoin('Rescate Blackjack'));
               }}
               className="min-h-[36px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold shrink-0"
             >
@@ -924,7 +949,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               type="button"
               onClick={() => {
                 soundService.win();
-                storageService.addXoin(50, 'Rescate Blackjack');
+                onChipsChange(storageService.claimRescueXoin('Rescate Blackjack'));
               }}
               className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
             >

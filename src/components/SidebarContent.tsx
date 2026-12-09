@@ -1,10 +1,31 @@
 import React, { useEffect, useState } from 'react';
+import {
+  CARD_CATALOG,
+  EconomyProfileDTO,
+  getCardBonusPct,
+  PACK_CATALOG,
+  RARITY_CONFIG,
+} from '../../server/gachaCatalog';
 import { GAME_CATALOG, GameId, SidebarTab } from '../types/games';
 import { DailyLoyaltyState, SuiteStats } from '../services/storageService';
 import { EvaluatedChallenge } from '../services/challengesService';
 import { buildRecordsShareText, buildWhatsAppHref, getPublicAppUrl } from '../services/shareService';
 import { soundService } from '../services/soundService';
-import { GameIcon, IconCheck, IconChevronRight, IconWhatsApp } from './Icons';
+import {
+  GameIcon,
+  IconBackpack,
+  IconBolt,
+  IconCards,
+  IconCheck,
+  IconChevronRight,
+  IconWhatsApp,
+} from './Icons';
+import {
+  countAllReadyFusions,
+  formatDurationMMSS,
+  GachaHubTab,
+} from './GachaHubModal';
+import { BackupControlsCard } from './BackupControlsCard';
 
 interface SidebarContentProps {
   tab: SidebarTab;
@@ -12,6 +33,8 @@ interface SidebarContentProps {
   stats: SuiteStats;
   chips: number;
   loyalty: DailyLoyaltyState;
+  economyProfile: EconomyProfileDTO;
+  remainingBoosterSec: number;
   challenges: EvaluatedChallenge[];
   wordCount: number;
   preserveEnie: boolean;
@@ -21,6 +44,7 @@ interface SidebarContentProps {
   onClaimChallenge: (id: string) => void;
   onClaimAllChallenges: () => void;
   onOpenChallengesModal: () => void;
+  onOpenGachaHub: (tab: GachaHubTab) => void;
   onResetStats: () => void;
 }
 
@@ -45,6 +69,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   stats,
   chips,
   loyalty,
+  economyProfile,
+  remainingBoosterSec,
   challenges,
   wordCount,
   preserveEnie,
@@ -54,6 +80,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   onClaimChallenge,
   onClaimAllChallenges,
   onOpenChallengesModal,
+  onOpenGachaHub,
   onResetStats,
 }) => {
   const [countdown, setCountdown] = useState('00:00:00');
@@ -255,6 +282,163 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
               {preserveEnie ? 'Conservar Ñ' : 'Convertir Ñ → N'}
             </button>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (tab === 'gacha') {
+    const unlockedCount = CARD_CATALOG.filter(
+      (c) => (economyProfile.collection[c.gameId]?.highestTier ?? 'none') !== 'none'
+    ).length;
+    const readyFusions = countAllReadyFusions(economyProfile);
+    const totalBoosters =
+      (economyProfile.boosters.boost_basic || 0) +
+      (economyProfile.boosters.boost_epic || 0) +
+      (economyProfile.boosters.boost_legendary || 0);
+    const activeEntry = economyProfile.collection[activeGame];
+    const activeTier = activeEntry?.highestTier ?? 'none';
+    const activeBonusPct = getCardBonusPct(activeTier);
+    const activeGameTitle = GAME_CATALOG.find((g) => g.id === activeGame)?.name || 'Juego actual';
+
+    return (
+      <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+        <div className="px-5 pt-4 pb-3 flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
+              Colección y Sobres
+            </h2>
+            <p className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+              {unlockedCount}/38 cartas · {chips.toLocaleString('es-ES')} Xoin
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              soundService.tap();
+              onOpenGachaHub('store');
+            }}
+            className="min-h-[38px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold whitespace-nowrap"
+          >
+            Abrir tienda
+          </button>
+        </div>
+
+        {/* Active Game Bonus + Active Temp Booster */}
+        <div className="px-5 py-3.5 space-y-2.5">
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/75 dark:bg-neutral-900/50 p-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                Bonus en {activeGameTitle}
+              </div>
+              <div className="text-xs font-bold text-neutral-950 dark:text-white truncate">
+                {activeTier === 'none'
+                  ? 'Carta sin desbloquear'
+                  : `Carta ${RARITY_CONFIG[activeTier].label}`}
+              </div>
+            </div>
+            <span className="font-mono-tabular text-sm font-extrabold text-emerald-700 dark:text-emerald-400 shrink-0">
+              +{activeBonusPct}%
+            </span>
+          </div>
+
+          {remainingBoosterSec > 0 && economyProfile.activeBooster ? (
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                onOpenGachaHub('backpack');
+              }}
+              className="w-full rounded-xl border border-amber-400/80 bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5 flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200"
+            >
+              <span className="flex items-center gap-1.5">
+                <IconBolt className="w-4 h-4" />
+                {economyProfile.activeBooster.name}
+              </span>
+              <span className="font-mono-tabular">{formatDurationMMSS(remainingBoosterSec)}</span>
+            </button>
+          ) : (
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+              Potenciador activo: Ninguno · Actívalos en Mochila antes de jugar.
+            </div>
+          )}
+        </div>
+
+        {/* Direct 3 Sections */}
+        <div className="px-5 py-3.5 space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              soundService.tap();
+              onOpenGachaHub('store');
+            }}
+            className="w-full min-h-[54px] px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] hover:bg-neutral-50 dark:hover:bg-neutral-900 flex items-center justify-between gap-3 text-left"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <IconCards className="w-5 h-5 shrink-0 text-neutral-800 dark:text-neutral-200" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-neutral-950 dark:text-white">
+                  Tienda de Sobres
+                </div>
+                <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                  Básico ({PACK_CATALOG.basic.price}) · Épico ({PACK_CATALOG.epic.price}) · Legendario ({PACK_CATALOG.legendary.price})
+                </div>
+              </div>
+            </div>
+            <IconChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundService.tap();
+              onOpenGachaHub('album');
+            }}
+            className="w-full min-h-[54px] px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] hover:bg-neutral-50 dark:hover:bg-neutral-900 flex items-center justify-between gap-3 text-left"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <IconCheck className="w-5 h-5 shrink-0 text-neutral-800 dark:text-neutral-200" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-neutral-950 dark:text-white">
+                  Álbum de los 38 Juegos
+                </div>
+                <div className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                  {unlockedCount}/38 desbloqueadas{readyFusions > 0 ? ` · ${readyFusions} listas para fusionar` : ''}
+                </div>
+              </div>
+            </div>
+            <IconChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundService.tap();
+              onOpenGachaHub('backpack');
+            }}
+            className="w-full min-h-[54px] px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] hover:bg-neutral-50 dark:hover:bg-neutral-900 flex items-center justify-between gap-3 text-left"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <IconBackpack className="w-5 h-5 shrink-0 text-neutral-800 dark:text-neutral-200" />
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-neutral-950 dark:text-white">
+                  Mochila / Inventario
+                </div>
+                <div className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                  {totalBoosters} {totalBoosters === 1 ? 'potenciador disponible' : 'potenciadores disponibles'}
+                </div>
+              </div>
+            </div>
+            <IconChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+          </button>
+        </div>
+
+        <div className="px-5 py-3 text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
+          Fusión: 10 Normales → 1 Plata (+5%), 25 Plata → 1 Oro (+12%), 50 Oro → 1 Holográfica (+25%). Tu bonus máximo alcanzado nunca baja al fusionar.
+        </div>
+
+        <div className="px-5 py-3.5">
+          <BackupControlsCard compact />
         </div>
       </div>
     );
@@ -795,7 +979,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         ))}
       </div>
 
-      <div className="px-5 py-4 border-t border-neutral-100 dark:border-neutral-800 space-y-2">
+      <div className="px-5 py-4 border-t border-neutral-100 dark:border-neutral-800 space-y-3">
+        <BackupControlsCard compact />
         <a
           href={buildWhatsAppHref(buildRecordsShareText(stats, chips))}
           target="_blank"

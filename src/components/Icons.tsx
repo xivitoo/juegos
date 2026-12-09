@@ -457,6 +457,14 @@ export const IconDownload: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => 
   </svg>
 );
 
+export const IconUpload: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg {...baseSvg} className={className}>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="17 8 12 3 7 8" />
+    <line x1="12" y1="3" x2="12" y2="15" />
+  </svg>
+);
+
 export const IconVolume: React.FC<{ muted: boolean; className?: string }> = ({ muted, className = 'w-5 h-5' }) =>
   muted ? (
     <svg {...baseSvg} className={className}>
@@ -651,3 +659,33 @@ export const BackToSuiteLink: React.FC<BackToSuiteLinkProps> = ({
   </a>
 );
 
+export const IconCards: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg {...baseSvg} className={className} aria-hidden="true">
+    <rect x="6" y="4" width="13" height="17" rx="2" />
+    <path d="M4 8v10a2 2 0 0 0 2 2h9" />
+    <path d="M12.5 9.5 14 12.5l-1.5 3-1.5-3 1.5-3Z" />
+  </svg>
+);
+
+export const IconBackpack: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg {...baseSvg} className={className} aria-hidden="true">
+    <path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9Z" />
+    <path d="M9 6V4a3 3 0 0 1 6 0v2" />
+    <path d="M8 14h8" />
+    <path d="M8 10h8" />
+  </svg>
+);
+
+export const IconInfo: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg {...baseSvg} className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" y1="16" x2="12" y2="12" />
+    <line x1="12" y1="8" x2="12.01" y2="8" />
+  </svg>
+);
+
+export const IconBolt: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg {...baseSvg} className={className} aria-hidden="true">
+    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+  </svg>
+);

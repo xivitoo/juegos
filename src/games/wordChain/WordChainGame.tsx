@@ -127,8 +127,10 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
     flushSync(() => {
       startSession();
     });
-    focusInput();
-  }, [startSession, focusInput]);
+    if (!isCompactViewport) {
+      focusInput();
+    }
+  }, [startSession, focusInput, isCompactViewport]);
 
   useEffect(() => {
     if (mode !== 'online') {
@@ -137,13 +139,13 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
   }, [startSession, mode, restartNonce]);
 
   useEffect(() => {
-    if (mode !== 'online' && dictionary && gameOver === 'none') {
+    if (!isCompactViewport && mode !== 'online' && dictionary && gameOver === 'none') {
       const id = window.requestAnimationFrame(() => focusInput());
       return () => window.cancelAnimationFrame(id);
     }
-  }, [mode, dictionary, gameOver, restartNonce, focusInput]);
+  }, [isCompactViewport, mode, dictionary, gameOver, restartNonce, focusInput]);
 
-  // Auto-focus when it becomes my turn online
+  // Auto-focus when it becomes my turn online (desktop only)
   const isOnlinePlaying =
     mode === 'online' &&
     online.room !== null &&
@@ -157,10 +159,12 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
   useEffect(() => {
     if (isMyOnlineTurn) {
       setErrorMsg(null);
-      const id = window.requestAnimationFrame(() => focusInput());
-      return () => window.cancelAnimationFrame(id);
+      if (!isCompactViewport) {
+        const id = window.requestAnimationFrame(() => focusInput());
+        return () => window.cancelAnimationFrame(id);
+      }
     }
-  }, [isMyOnlineTurn, onlineState?.chain.length, focusInput]);
+  }, [isMyOnlineTurn, onlineState?.chain.length, focusInput, isCompactViewport]);
 
   // Clear input after valid chain growth online
   const prevOnlineChainLenRef = useRef(0);
@@ -748,7 +752,6 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
                 ref={inputRef}
                 data-wordchain-input="true"
                 type="text"
-                autoFocus
                 inputMode="text"
                 enterKeyHint="send"
                 value={input}

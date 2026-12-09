@@ -38,7 +38,7 @@ export type GameId =
   | 'cluedo'
   | 'billiards';
 
-export type SidebarTab = 'games' | 'daily' | 'records';
+export type SidebarTab = 'games' | 'gacha' | 'daily' | 'records';
 
 export interface GameCatalogItem {
   id: GameId;

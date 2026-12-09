@@ -108,6 +108,68 @@ class SoundService {
   public error(): void {
     this.tone(180, 0.11, 'sawtooth', 0.035);
   }
+
+  public packTick(progress = 0): void {
+    const freq = 320 + Math.min(1, Math.max(0, progress)) * 440;
+    this.tone(freq, 0.028, 'triangle', 0.028);
+  }
+
+  public packTear(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    try {
+      const dur = 0.18;
+      const sampleRate = ctx.sampleRate;
+      const buffer = ctx.createBuffer(1, Math.floor(sampleRate * dur), sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        const env = 1 - i / data.length;
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1800, ctx.currentTime);
+      filter.Q.setValueAtTime(1.4, ctx.currentTime);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+    } catch {
+      this.tone(680, 0.08, 'triangle', 0.04);
+    }
+  }
+
+  public cardReveal(rarity: 'normal' | 'silver' | 'gold' | 'holo', isJackpot = false): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    if (isJackpot || rarity === 'holo') {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((n, idx) => {
+        setTimeout(() => this.tone(n, 0.14, 'triangle', 0.05), idx * 55);
+      });
+      return;
+    }
+    if (rarity === 'gold') {
+      setTimeout(() => this.tone(587.33, 0.1, 'triangle', 0.048), 0);
+      setTimeout(() => this.tone(739.99, 0.11, 'triangle', 0.048), 65);
+      setTimeout(() => this.tone(880, 0.16, 'sine', 0.05), 130);
+      return;
+    }
+    if (rarity === 'silver') {
+      setTimeout(() => this.tone(523.25, 0.08, 'sine', 0.045), 0);
+      setTimeout(() => this.tone(783.99, 0.13, 'sine', 0.045), 65);
+      return;
+    }
+    this.tone(480, 0.065, 'sine', 0.04);
+  }
 }
 
 export const soundService = new SoundService();

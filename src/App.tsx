@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { YahtzeeDiceCount } from '../server/types';
+import { EconomyProfileDTO } from '../server/gachaCatalog';
 import { GAME_CATALOG, GameId, SidebarTab } from './types/games';
 import { DictionaryData, dictionaryService } from './services/dictionaryService';
 import {
@@ -13,6 +14,10 @@ import {
   XoinEventDetail,
 } from './services/storageService';
 import {
+  bootstrapEconomySession,
+  getEconomyAdjustedNow,
+} from './services/gachaClient';
+import {
   claimAllReadyChallenges,
   claimChallengeTier,
   evaluateAllChallenges,
@@ -23,7 +28,9 @@ import {
   BackToSuiteLink,
   BrandLogo,
   GameIcon,
+  IconBolt,
   IconCalendar,
+  IconCards,
   IconChevronDown,
   IconDownload,
   IconGamepad,
@@ -40,6 +47,12 @@ import { SidebarContent } from './components/SidebarContent';
 import { MobileBottomSheet, SheetHeight } from './components/MobileBottomSheet';
 import { GameSelectorModal, IOSInstallModal, RulesModal } from './components/Modals';
 import { ChallengesModal } from './components/ChallengesModal';
+import {
+  countAllReadyFusions,
+  formatDurationMMSS,
+  GachaHubModal,
+  GachaHubTab,
+} from './components/GachaHubModal';
 import { KOFI_DONATION_URL, KofiDonationToast } from './components/KofiDonationToast';
 import { WordleGame, WordleLength, WordleMode } from './games/wordle/WordleGame';
 import { WordChainGame, WordChainMode } from './games/wordChain/WordChainGame';
@@ -125,6 +138,10 @@ export default function App() {
   const [stats, setStats] = useState<SuiteStats>(() => storageService.getStats());
   const [chips, setChips] = useState<number>(() => storageService.getChips());
   const [loyalty, setLoyalty] = useState<DailyLoyaltyState>(() => storageService.getLoyaltyState());
+  const [economyProfile, setEconomyProfile] = useState<EconomyProfileDTO>(() =>
+    storageService.getCachedEconomyProfile()
+  );
+  const [nowTickMs, setNowTickMs] = useState<number>(() => getEconomyAdjustedNow());
   const [challengeTelemetry, setChallengeTelemetry] = useState<ChallengeTelemetry>(() =>
     storageService.getChallengeTelemetry()
   );
@@ -182,6 +199,8 @@ export default function App() {
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [challengesOpen, setChallengesOpen] = useState(false);
+  const [gachaOpen, setGachaOpen] = useState(false);
+  const [gachaTab, setGachaTab] = useState<GachaHubTab>('store');
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [isMobileKeyboardOpen, setIsMobileKeyboardOpen] = useState(false);
 
@@ -223,7 +242,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Unified Xoin wallet & daily loyalty bonus sync
+  // Unified Xoin wallet, server gacha profile & daily loyalty bonus sync
   useEffect(() => {
     let toastTimer: number | null = null;
     const checkDaily = () => {
@@ -234,11 +253,37 @@ export default function App() {
         setLoyalty(storageService.getLoyaltyState());
       }
     };
-    checkDaily();
+    let cancelled = false;
+    void (async () => {
+      const restoredFromIdb = await storageService.hydrateFromIndexedDB();
+      if (cancelled) return;
+      if (restoredFromIdb) {
+        setTheme(storageService.getTheme());
+        const restoredMuted = storageService.getMuted();
+        soundService.setMuted(restoredMuted);
+        setMuted(restoredMuted);
+        setPreserveEnie(storageService.getPreserveEnie());
+        setStats(storageService.getStats());
+        setChips(storageService.getChips());
+        setLoyalty(storageService.getLoyaltyState());
+        setChallengeTelemetry(storageService.getChallengeTelemetry());
+        setEconomyProfile(storageService.getCachedEconomyProfile());
+      }
+      const profile = await bootstrapEconomySession(storageService.getChips());
+      if (cancelled) return;
+      if (profile) {
+        const applied = storageService.applyEconomyProfile(profile);
+        setEconomyProfile(applied);
+        setChips(applied.xoins);
+        setNowTickMs(getEconomyAdjustedNow());
+      }
+      checkDaily();
+    })();
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         checkDaily();
+        setNowTickMs(getEconomyAdjustedNow());
       }
     };
     const onChipsUpdated = (e: Event) => {
@@ -248,6 +293,33 @@ export default function App() {
     const onLoyaltyUpdated = (e: Event) => {
       const detail = (e as CustomEvent<DailyLoyaltyState>).detail;
       if (detail) setLoyalty(detail);
+    };
+    const onStatsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<SuiteStats>).detail;
+      if (detail) setStats(detail);
+    };
+    const onBackupImported = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ theme?: ThemeMode; muted?: boolean; preserveEnie?: boolean }>
+      ).detail;
+      if (!detail) return;
+      if (detail.theme === 'dark' || detail.theme === 'light') {
+        setTheme(detail.theme);
+      }
+      if (typeof detail.muted === 'boolean') {
+        soundService.setMuted(detail.muted);
+        setMuted(detail.muted);
+      }
+      if (typeof detail.preserveEnie === 'boolean') {
+        setPreserveEnie(detail.preserveEnie);
+      }
+    };
+    const onGachaUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<EconomyProfileDTO>).detail;
+      if (detail) {
+        setEconomyProfile(detail);
+        setNowTickMs(getEconomyAdjustedNow());
+      }
     };
     const onXoinEvent = (e: Event) => {
       const detail = (e as CustomEvent<XoinEventDetail>).detail;
@@ -266,16 +338,49 @@ export default function App() {
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('xiviot-chips-updated', onChipsUpdated);
     window.addEventListener('xiviot-loyalty-updated', onLoyaltyUpdated);
+    window.addEventListener('xiviot-stats-updated', onStatsUpdated);
+    window.addEventListener('xiviot-backup-imported', onBackupImported);
+    window.addEventListener('xiviot-gacha-updated', onGachaUpdated);
     window.addEventListener('xiviot-xoin-event', onXoinEvent);
     window.addEventListener('xiviot-challenges-updated', onChallengesUpdated);
     return () => {
+      cancelled = true;
       if (toastTimer) window.clearTimeout(toastTimer);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('xiviot-chips-updated', onChipsUpdated);
       window.removeEventListener('xiviot-loyalty-updated', onLoyaltyUpdated);
+      window.removeEventListener('xiviot-stats-updated', onStatsUpdated);
+      window.removeEventListener('xiviot-backup-imported', onBackupImported);
+      window.removeEventListener('xiviot-gacha-updated', onGachaUpdated);
       window.removeEventListener('xiviot-xoin-event', onXoinEvent);
       window.removeEventListener('xiviot-challenges-updated', onChallengesUpdated);
     };
+  }, []);
+
+  // 1-second timer while a temporary booster is active
+  const activeBoosterExpiresAt = economyProfile.activeBooster?.expiresAt ?? 0;
+  useEffect(() => {
+    if (!activeBoosterExpiresAt || activeBoosterExpiresAt <= getEconomyAdjustedNow()) return;
+    const id = window.setInterval(() => {
+      setNowTickMs(getEconomyAdjustedNow());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [activeBoosterExpiresAt]);
+
+  const remainingBoosterSec = useMemo(() => {
+    if (!economyProfile.activeBooster) return 0;
+    return Math.max(0, Math.ceil((economyProfile.activeBooster.expiresAt - nowTickMs) / 1000));
+  }, [economyProfile.activeBooster, nowTickMs]);
+
+  const readyFusionsCount = useMemo(
+    () => countAllReadyFusions(economyProfile),
+    [economyProfile]
+  );
+
+  const openGachaHub = useCallback((tab: GachaHubTab = 'store') => {
+    soundService.tap();
+    setGachaTab(tab);
+    setGachaOpen(true);
   }, []);
 
   // Parse ?sala=XXXXXX invite link and route straight into Online mode
@@ -404,8 +509,8 @@ export default function App() {
       }
       const activeIsInput = isTextField(document.activeElement);
       const vv = window.visualViewport;
-      const viewportShrunk = vv ? vv.height < window.innerHeight * 0.78 : false;
-      setIsMobileKeyboardOpen(activeIsInput || viewportShrunk);
+      const keyboardVisible = vv ? vv.height < window.innerHeight * 0.80 : activeIsInput;
+      setIsMobileKeyboardOpen(keyboardVisible);
     };
 
     const onFocusIn = (e: FocusEvent) => {
@@ -452,7 +557,9 @@ export default function App() {
           storageService.setActiveGame(id);
           setSheetHeight('min');
         });
-        focusWordChainInput();
+        if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+          focusWordChainInput();
+        }
       } else {
         setActiveGame(id);
         storageService.setActiveGame(id);
@@ -577,7 +684,7 @@ export default function App() {
         onClick={() => {
           soundService.tap();
           onClick();
-          if (activeGame === 'wordChain') {
+          if (activeGame === 'wordChain' && typeof window !== 'undefined' && window.innerWidth >= 1024) {
             window.requestAnimationFrame(() => focusWordChainInput());
           }
         }}
@@ -1428,6 +1535,8 @@ export default function App() {
             stats={stats}
             chips={chips}
             loyalty={loyalty}
+            economyProfile={economyProfile}
+            remainingBoosterSec={remainingBoosterSec}
             challenges={evaluatedChallenges}
             wordCount={dictionary?.totalCount ?? 0}
             preserveEnie={preserveEnie}
@@ -1437,17 +1546,23 @@ export default function App() {
             onClaimChallenge={handleClaimChallenge}
             onClaimAllChallenges={handleClaimAllChallenges}
             onOpenChallengesModal={() => setChallengesOpen(true)}
+            onOpenGachaHub={openGachaHub}
             onResetStats={handleResetStats}
           />
         </div>
 
         <nav
           aria-label="Navegación lateral"
-          className="shrink-0 border-t border-neutral-200 dark:border-neutral-800 grid grid-cols-3 gap-1 p-1.5"
+          className="shrink-0 border-t border-neutral-200 dark:border-neutral-800 grid grid-cols-4 gap-1 p-1.5"
         >
           {(
             [
               { id: 'games', label: 'Juegos', icon: IconGamepad },
+              {
+                id: 'gacha',
+                label: readyFusionsCount > 0 ? `Sobres (${readyFusionsCount})` : 'Sobres',
+                icon: IconCards,
+              },
               {
                 id: 'daily',
                 label: readyChallengesCount > 0 ? `Retos (${readyChallengesCount})` : 'Retos',
@@ -1466,14 +1581,16 @@ export default function App() {
                   soundService.tap();
                   setSidebarTab(item.id);
                 }}
-                className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors px-1 ${
                   active
                     ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
                     : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800/60'
                 }`}
               >
                 <Icon className="w-4 h-4" />
-                <span className="font-mono-tabular text-[11px] font-semibold leading-none">{item.label}</span>
+                <span className="font-mono-tabular text-[11px] font-semibold leading-none truncate max-w-full">
+                  {item.label}
+                </span>
               </button>
             );
           })}
@@ -1537,6 +1654,36 @@ export default function App() {
 
             {/* Quick Square Action Buttons */}
             <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              {remainingBoosterSec > 0 && economyProfile.activeBooster && (
+                <button
+                  type="button"
+                  onClick={() => openGachaHub('backpack')}
+                  title={`${economyProfile.activeBooster.name} activo (${formatDurationMMSS(remainingBoosterSec)})`}
+                  className="hidden sm:flex min-h-[44px] px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 backdrop-blur-md shadow-md ring-1 ring-amber-400/60 items-center gap-1 font-mono-tabular text-xs font-extrabold text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors shrink-0"
+                >
+                  <IconBolt className="w-3.5 h-3.5" />
+                  <span>x{economyProfile.activeBooster.multiplier}</span>
+                  <span>·</span>
+                  <span>{formatDurationMMSS(remainingBoosterSec)}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => openGachaHub('store')}
+                aria-label="Abrir tienda de sobres y álbum"
+                title="Tienda de sobres, álbum y mochila"
+                className="relative min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1.5 text-xs font-bold text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
+              >
+                <IconCards className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">Sobres</span>
+                {readyFusionsCount > 0 && (
+                  <span className="font-mono-tabular px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] leading-none">
+                    {readyFusionsCount}
+                  </span>
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -1547,7 +1694,7 @@ export default function App() {
                   }
                 }}
                 title={`Cartera única: ${chips.toLocaleString('es-ES')} Xoin · Racha ${loyalty.streak}/10`}
-                className="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1.5 text-xs font-bold text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
+                className="min-h-[40px] sm:min-h-[44px] px-2 sm:px-3 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 text-xs font-bold text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
               >
                 <span className="font-mono-tabular">{chips.toLocaleString('es-ES')}</span>
                 <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
@@ -1601,6 +1748,20 @@ export default function App() {
             </div>
           </div>
 
+          {remainingBoosterSec > 0 && economyProfile.activeBooster && (
+            <button
+              type="button"
+              onClick={() => openGachaHub('backpack')}
+              className="sm:hidden w-full min-h-[30px] px-3 rounded-xl bg-amber-50/95 dark:bg-amber-950/60 ring-1 ring-amber-400/60 flex items-center justify-between text-[11px] font-bold text-amber-900 dark:text-amber-200"
+            >
+              <span className="flex items-center gap-1.5">
+                <IconBolt className="w-3.5 h-3.5" />
+                {economyProfile.activeBooster.name} activo
+              </span>
+              <span className="font-mono-tabular">{formatDurationMMSS(remainingBoosterSec)}</span>
+            </button>
+          )}
+
           {/* Row 2: Contextual Mode / Difficulty Selector */}
           {segmented && <div className="flex justify-start sm:justify-center">{segmented}</div>}
         </header>
@@ -1645,6 +1806,8 @@ export default function App() {
         title={
           sidebarTab === 'games'
             ? currentCatalogGame.name
+            : sidebarTab === 'gacha'
+            ? 'Sobres y Álbum'
             : sidebarTab === 'daily'
             ? 'Retos diarios'
             : 'Récords'
@@ -1657,6 +1820,8 @@ export default function App() {
           stats={stats}
           chips={chips}
           loyalty={loyalty}
+          economyProfile={economyProfile}
+          remainingBoosterSec={remainingBoosterSec}
           challenges={evaluatedChallenges}
           wordCount={dictionary?.totalCount ?? 0}
           preserveEnie={preserveEnie}
@@ -1666,6 +1831,7 @@ export default function App() {
           onClaimChallenge={handleClaimChallenge}
           onClaimAllChallenges={handleClaimAllChallenges}
           onOpenChallengesModal={() => setChallengesOpen(true)}
+          onOpenGachaHub={openGachaHub}
           onResetStats={handleResetStats}
         />
       </MobileBottomSheet>
@@ -1678,10 +1844,15 @@ export default function App() {
           isMobileKeyboardOpen ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
         }`}
       >
-        <nav aria-label="Navegación principal móvil" className="grid grid-cols-4 h-full">
+        <nav aria-label="Navegación principal móvil" className="grid grid-cols-5 h-full">
           {(
             [
               { id: 'games', label: 'Juegos', icon: IconGamepad },
+              {
+                id: 'gacha',
+                label: readyFusionsCount > 0 ? `Sobres (${readyFusionsCount})` : 'Sobres',
+                icon: IconCards,
+              },
               {
                 id: 'daily',
                 label: readyChallengesCount > 0 ? `Retos (${readyChallengesCount})` : 'Retos',
@@ -1697,14 +1868,16 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => handleMobileTabClick(item.id)}
-                className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors ${
+                className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors px-0.5 ${
                   active
                     ? 'text-neutral-950 dark:text-white'
                     : 'text-neutral-400 dark:text-neutral-500'
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="font-mono-tabular text-[11px] font-semibold leading-none">{item.label}</span>
+                <span className="font-mono-tabular text-[10px] font-semibold leading-none truncate max-w-full">
+                  {item.label}
+                </span>
               </button>
             );
           })}
@@ -1715,10 +1888,10 @@ export default function App() {
             rel="noopener noreferrer"
             onClick={() => soundService.tap()}
             aria-label="Donación en Ko-fi (se abre en una nueva pestaña)"
-            className="min-h-[44px] flex flex-col items-center justify-center gap-1 text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white transition-colors active:scale-[0.97]"
+            className="min-h-[44px] flex flex-col items-center justify-center gap-1 text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white transition-colors active:scale-[0.97] px-0.5"
           >
             <IconKofiCup className="w-5 h-5" />
-            <span className="text-[11px] font-semibold leading-none">Donación</span>
+            <span className="text-[10px] font-semibold leading-none truncate max-w-full">Donación</span>
           </a>
         </nav>
       </footer>
@@ -1728,9 +1901,9 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed z-40 left-1/2 -translate-x-1/2 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] lg:bottom-6 pointer-events-none px-3.5 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-lg text-xs font-bold flex items-center gap-2 border border-white/10 dark:border-black/10"
+          className="fixed z-40 left-1/2 -translate-x-1/2 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] lg:bottom-6 pointer-events-none px-3.5 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-lg text-xs font-bold flex items-center gap-2 border border-white/10 dark:border-black/10 max-w-[92vw]"
         >
-          <span className="font-mono-tabular">
+          <span className="font-mono-tabular shrink-0">
             {xoinToast.insufficient
               ? `Necesitas ${xoinToast.required ?? 10} Xoin`
               : xoinToast.delta > 0
@@ -1738,7 +1911,17 @@ export default function App() {
               : `${xoinToast.delta} Xoin`}
           </span>
           {xoinToast.reason && (
-            <span className="font-normal opacity-80">· {xoinToast.reason}</span>
+            <span className="font-normal opacity-80 truncate">· {xoinToast.reason}</span>
+          )}
+          {((xoinToast.cardBonusPct ?? 0) > 0 || (xoinToast.tempMultiplier ?? 1) > 1) && (
+            <span className="font-mono-tabular text-[11px] font-bold text-emerald-300 dark:text-emerald-700 shrink-0">
+              ({[
+                (xoinToast.cardBonusPct ?? 0) > 0 ? `+${xoinToast.cardBonusPct}%` : null,
+                (xoinToast.tempMultiplier ?? 1) > 1 ? `x${xoinToast.tempMultiplier}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')})
+            </span>
           )}
         </div>
       )}
@@ -1832,6 +2015,17 @@ export default function App() {
         onClaimAll={handleClaimAllChallenges}
         onSelectGame={selectGame}
         onClose={() => setChallengesOpen(false)}
+      />
+      <GachaHubModal
+        open={gachaOpen}
+        tab={gachaTab}
+        onTabChange={setGachaTab}
+        profile={economyProfile}
+        isOnline={isOnline}
+        activeGame={activeGame}
+        remainingBoosterSec={remainingBoosterSec}
+        onSelectGame={selectGame}
+        onClose={() => setGachaOpen(false)}
       />
       <IOSInstallModal open={iosGuideOpen} onClose={() => setIosGuideOpen(false)} />
     </div>
