@@ -67,7 +67,7 @@ export const BackupControlsCard: React.FC<BackupControlsCardProps> = ({ compact 
       soundService.win();
       setFeedback({
         type: 'ok',
-        text: `Datos restaurados: ${res.xoins.toLocaleString('es-ES')} Xoin y ${res.unlockedCards}/38 cartas.`,
+        text: `Datos restaurados: ${res.xoins.toLocaleString('es-ES')} Xoin y ${res.unlockedCards}/40 cartas.`,
       });
     } catch {
       soundService.error();

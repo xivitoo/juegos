@@ -182,6 +182,10 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         return `${stats.cluedo.won}/${stats.cluedo.played} ganadas · Solo Online 2–6J`;
       case 'billiards':
         return `${stats.billiards.won}V · ${stats.billiards.lost}D · Vs IA y Online 2J`;
+      case 'rummy':
+        return `${stats.rummy.won}/${stats.rummy.played} ganadas · Online 2–4J`;
+      case 'humanidad':
+        return `${stats.humanidad.won}/${stats.humanidad.played} ganadas · 3–8J`;
     }
   };
 
@@ -309,7 +313,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
               Colección y Sobres
             </h2>
             <p className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
-              {unlockedCount}/38 cartas · {chips.toLocaleString('es-ES')} Xoin
+              {unlockedCount}/40 cartas · {chips.toLocaleString('es-ES')} Xoin
             </p>
           </div>
           <button
@@ -400,10 +404,10 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
               <IconCheck className="w-5 h-5 shrink-0 text-neutral-800 dark:text-neutral-200" />
               <div className="min-w-0">
                 <div className="text-xs font-bold text-neutral-950 dark:text-white">
-                  Álbum de los 38 Juegos
+                  Álbum de los 40 Juegos
                 </div>
                 <div className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
-                  {unlockedCount}/38 desbloqueadas{readyFusions > 0 ? ` · ${readyFusions} listas para fusionar` : ''}
+                  {unlockedCount}/40 desbloqueadas{readyFusions > 0 ? ` · ${readyFusions} listas para fusionar` : ''}
                 </div>
               </div>
             </div>
@@ -965,6 +969,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
             { name: 'Bingo 90', sub: '1–4 cartones · Online 2–10J', val: `${stats.bingo.won} / ${stats.bingo.played}` },
             { name: 'Cluedo', sub: 'Solo Online 2–6J', val: `${stats.cluedo.won} / ${stats.cluedo.played}` },
             { name: 'Billar 2D', sub: 'Vs IA y Online 2J', val: `${stats.billiards.won}V · ${stats.billiards.lost}D` },
+            { name: 'Rummy de Fichas', sub: 'Vs IA y Online 2–4J', val: `${stats.rummy.won} / ${stats.rummy.played}` },
+            { name: 'Cartas contra la Humanidad', sub: 'IA, Local y Online 3–8J', val: `${stats.humanidad.won} / ${stats.humanidad.played}` },
           ] as const
         ).map((row) => (
           <div key={row.name} className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">

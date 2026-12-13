@@ -93,6 +93,8 @@ import { ChessGame, ChessMode } from './games/chess/ChessGame';
 import { BingoGame } from './games/bingo/BingoGame';
 import { CluedoGame } from './games/cluedo/CluedoGame';
 import { BilliardsGame, BilliardsMode } from './games/billiards/BilliardsGame';
+import { RummyGame, RummyMode } from './games/rummy/RummyGame';
+import { HumanidadGame, HumanidadMode } from './games/humanidad/HumanidadGame';
 
 const ONLINE_GAMES: ReadonlySet<GameId> = new Set([
   'blackjack',
@@ -125,6 +127,8 @@ const ONLINE_GAMES: ReadonlySet<GameId> = new Set([
   'bingo',
   'cluedo',
   'billiards',
+  'rummy',
+  'humanidad',
 ]);
 
 export default function App() {
@@ -193,6 +197,8 @@ export default function App() {
   const [rouletteMode, setRouletteMode] = useState<'solo' | 'online'>('solo');
   const [bingoMode, setBingoMode] = useState<'solo' | 'local' | 'online'>('solo');
   const [billiardsMode, setBilliardsMode] = useState<BilliardsMode>('ai-hard');
+  const [rummyMode, setRummyMode] = useState<RummyMode>('ai-2p');
+  const [humanidadMode, setHumanidadMode] = useState<HumanidadMode>('ai');
   const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(null);
 
   // Modals
@@ -427,6 +433,8 @@ export default function App() {
     else if (targetGame === 'roulette') setRouletteMode('online');
     else if (targetGame === 'bingo') setBingoMode('online');
     else if (targetGame === 'billiards') setBilliardsMode('online');
+    else if (targetGame === 'rummy') setRummyMode('online');
+    else if (targetGame === 'humanidad') setHumanidadMode('online');
 
     setPendingRoomCode(code);
   }, []); // run once on initial page load
@@ -445,7 +453,7 @@ export default function App() {
     const game = GAME_CATALOG.find((g) => g.id === activeGame);
     const defaultTitle = `Juegos by XivIoT – ${GAME_CATALOG.length} Juegos Clásicos Gratis y Online`;
     const defaultDesc =
-      'Juega gratis sin registro a 38 juegos clásicos online y offline: Ajedrez, Parchís, Billar 2D, Cluedo, Bingo, Póker, Wordle, Monopoly, Catan, Sudoku y más.';
+      'Juega gratis sin registro a 40 juegos clásicos online y offline: Ajedrez, Rummy de Fichas, Cartas contra la Humanidad, Parchís, Billar 2D, Cluedo, Bingo, Póker, Wordle, Monopoly, Catan, Sudoku y más.';
 
     const pageTitle = game ? `${game.name} · Juegos by XivIoT` : defaultTitle;
     const pageDesc = game
@@ -1019,6 +1027,22 @@ export default function App() {
             {pillBtn(billiardsMode === 'online', 'Online (2J)', () => setBilliardsMode('online'), 'bao')}
           </div>
         );
+      case 'rummy':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(rummyMode === 'ai-2p', 'IA (2J)', () => setRummyMode('ai-2p'), 'rum2')}
+            {pillBtn(rummyMode === 'ai-4p', 'IA (4J)', () => setRummyMode('ai-4p'), 'rum4')}
+            {pillBtn(rummyMode === 'online', 'Online (2–4J)', () => setRummyMode('online'), 'rumo')}
+          </div>
+        );
+      case 'humanidad':
+        return (
+          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+            {pillBtn(humanidadMode === 'ai', 'Vs Bots IA', () => setHumanidadMode('ai'), 'humai')}
+            {pillBtn(humanidadMode === 'local', 'Fiesta Local (3–8J)', () => setHumanidadMode('local'), 'humloc')}
+            {pillBtn(humanidadMode === 'online', 'Online (3–8J)', () => setHumanidadMode('online'), 'humon')}
+          </div>
+        );
     }
   };
 
@@ -1501,6 +1525,30 @@ export default function App() {
             onStatsChange={setStats}
             onMetaChange={setGameMeta}
             initialRoomCode={activeGame === 'billiards' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'rummy':
+        return (
+          <RummyGame
+            mode={rummyMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'rummy' ? pendingRoomCode : null}
+            onInitialRoomConsumed={consumePendingRoom}
+          />
+        );
+      case 'humanidad':
+        return (
+          <HumanidadGame
+            mode={humanidadMode}
+            restartNonce={restartNonce}
+            stats={stats}
+            onStatsChange={setStats}
+            onMetaChange={setGameMeta}
+            initialRoomCode={activeGame === 'humanidad' ? pendingRoomCode : null}
             onInitialRoomConsumed={consumePendingRoom}
           />
         );

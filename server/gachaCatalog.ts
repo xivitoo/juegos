@@ -149,6 +149,8 @@ export const CARD_CATALOG: CardDefinition[] = [
   { gameId: 'chess', number: 36, name: 'Ajedrez', category: 'Estrategia', tagline: 'Jaque mate en octava fila' },
   { gameId: 'cluedo', number: 37, name: 'Cluedo', category: 'Estrategia', tagline: 'Misterio resuelto en la mansión' },
   { gameId: 'billiards', number: 38, name: 'Billar 2D', category: 'Arcade', tagline: 'Bola 8 limpia en tronera' },
+  { gameId: 'rummy', number: 39, name: 'Rummy de Fichas', category: 'Tablero', tagline: 'Apertura de treinta y mesa limpia' },
+  { gameId: 'humanidad', number: 40, name: 'Cartas contra la Humanidad', category: 'Social', tagline: 'Combo brutal aprobado por el Zar' },
 ];
 
 export const VALID_GAME_IDS = new Set<GameId>(CARD_CATALOG.map((c) => c.gameId));
@@ -185,7 +187,7 @@ export const PACK_CATALOG: Record<PackId, PackDefinition> = {
     subtitle: 'Cartas iniciales, potenciadores x1.5 y bolsas pequeñas.',
     guarantee: 'Incluye 1 carta garantizada (Normal o Plata).',
     odds: [
-      { label: 'Carta Normal (38 juegos)', chancePct: '74,0 %', rarity: 'normal' },
+      { label: 'Carta Normal (40 juegos)', chancePct: '74,0 %', rarity: 'normal' },
       { label: 'Bolsa de Xoin pequeña (150–350)', chancePct: '11,7 %', rarity: 'normal' },
       { label: 'Potenciador x1.5 (5 min)', chancePct: '7,3 %', rarity: 'normal' },
       { label: 'Carta de Plata', chancePct: '6,7 %', rarity: 'silver' },
@@ -200,7 +202,7 @@ export const PACK_CATALOG: Record<PackId, PackDefinition> = {
     subtitle: 'Gran salto de rareza con Plata asegurada o x2.',
     guarantee: 'Asegura al menos 1 Carta de Plata (o superior) o Potenciador x2.',
     odds: [
-      { label: 'Carta Normal (38 juegos)', chancePct: '34,5 %', rarity: 'normal' },
+      { label: 'Carta Normal (40 juegos)', chancePct: '34,5 %', rarity: 'normal' },
       { label: 'Carta de Plata', chancePct: '32,0 %', rarity: 'silver' },
       { label: 'Potenciador x2 (10 min)', chancePct: '13,8 %', rarity: 'silver' },
       { label: 'Bolsa de Xoin mediana (500–1.800)', chancePct: '11,7 %', rarity: 'silver' },

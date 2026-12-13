@@ -149,6 +149,10 @@ function getGameWins(stats: SuiteStats, id: GameId): number {
       return stats.cluedo.won;
     case 'billiards':
       return stats.billiards.won;
+    case 'rummy':
+      return stats.rummy.won;
+    case 'humanidad':
+      return stats.humanidad.won;
   }
 }
 
@@ -238,6 +242,10 @@ function getGamePlayed(stats: SuiteStats, id: GameId): number {
       return stats.cluedo.played;
     case 'billiards':
       return stats.billiards.won + stats.billiards.drawn + stats.billiards.lost;
+    case 'rummy':
+      return stats.rummy.played;
+    case 'humanidad':
+      return stats.humanidad.played;
   }
 }
 
@@ -881,6 +889,10 @@ export const CHALLENGES_CATALOG: ChallengeDefinition[] = [
   playedChallenge('cluedo', 'played', 'Noches de investigación', [3, 10, 30, 80], [30, 100, 300, 820]),
   xoinChallenge('cluedo', 'xoin', 'Honorarios del caso', [60, 300, 1200, 3600], [40, 140, 450, 1250]),
 
+  winsChallenge('rummy', 'wins', 'Maestro del Rummy', [1, 5, 20, 60], [40, 145, 450, 1200]),
+  playedChallenge('rummy', 'played', 'Tríos y escaleras', [3, 15, 45, 120], [25, 85, 250, 680]),
+  xoinChallenge('rummy', 'xoin', 'Botín de fichas', [50, 250, 1000, 3000], [35, 125, 400, 1100]),
+
   // ========================
   // CARTAS ESPAÑOLAS Y MODERNAS
   // ========================
@@ -952,6 +964,10 @@ export const CHALLENGES_CATALOG: ChallengeDefinition[] = [
     getValue: (ctx) => ctx.stats.pinturillo.bestScore,
   },
   playedChallenge('pinturillo', 'played', 'Adivinos y pinceles', [3, 15, 45, 120], [20, 75, 225, 600]),
+
+  winsChallenge('humanidad', 'wins', 'Favorito del Zar', [1, 5, 20, 50], [40, 145, 440, 1200], (t) => `Gana ${fmt(t)} partidas de Cartas contra la Humanidad`),
+  playedChallenge('humanidad', 'played', 'Sin filtros ni piedad', [3, 15, 45, 120], [25, 85, 250, 680]),
+  xoinChallenge('humanidad', 'xoin', 'Comedia en Xoin', [50, 250, 1000, 3000], [35, 125, 400, 1100]),
 ];
 
 export function evaluateChallenge(

@@ -71,6 +71,17 @@ import {
   type PokerInternal,
   type YahtzeeInternal,
 } from './tableGamesLogic.ts';
+import {
+  finishRummyByLowestPenalty,
+  nextActiveRummySeat,
+  type RummyInternal,
+} from './rummyLogic.ts';
+import {
+  autoJudgeHumanidad,
+  autoSubmitHumanidadForSeat,
+  handleHumanidadPlayerDrop,
+  type HumanidadInternal,
+} from './humanidadLogic.ts';
 import type { BattleshipShipDTO, CatanResource, RoomTurnTimerDTO } from './types.ts';
 
 export const MAX_MISSED_TURNS = 2 as const;
@@ -393,6 +404,37 @@ export function getActiveTurnSpec(
         subKey: `bill:${g.turnSeat}:${g.shotCount}`,
         totalSec: 45,
       };
+    }
+    case 'rummy': {
+      const g = game as RummyInternal;
+      if (g.phase !== 'playing') return null;
+      return {
+        turnSeat: g.turnSeat,
+        subKey: `rummy:${g.turnSeat}:${g.table.length}:${g.pool.length}`,
+        totalSec: 50,
+      };
+    }
+    case 'humanidad': {
+      const g = game as HumanidadInternal;
+      if (g.phase === 'submitting') {
+        const pendingSeat = g.activeSeats.find(
+          (s) => s !== g.czarSeat && !g.submissions.has(s)
+        );
+        if (pendingSeat === undefined) return null;
+        return {
+          turnSeat: pendingSeat,
+          subKey: `cah:sub:${g.round}:${pendingSeat}`,
+          totalSec: 45,
+        };
+      }
+      if (g.phase === 'judging') {
+        return {
+          turnSeat: g.czarSeat,
+          subKey: `cah:judge:${g.round}:${g.czarSeat}`,
+          totalSec: 45,
+        };
+      }
+      return null;
     }
     default:
       return null;
@@ -1088,6 +1130,50 @@ function applyTimeoutOrForfeit(
       } else {
         g.turnSeat = opp;
         g.lastEventText = `${label} perdió su turno por tiempo (${missedCount}/${MAX_MISSED_TURNS}). Turno de ${cb.seatName(opp)}.`;
+      }
+      return;
+    }
+    case 'rummy': {
+      const g = game as RummyInternal;
+      if (isForfeit) {
+        g.activeSeats = g.activeSeats.filter((s) => s !== seat);
+        if (g.activeSeats.length <= 1) {
+          finishRummyByLowestPenalty(g, cb.extraCtx, `${label} perdió 2 turnos por tiempo.`);
+        } else {
+          g.turnSeat = g.activeSeats[0];
+          g.lastEventText = `${label} eliminado por 2 turnos sin jugar. Turno de ${cb.seatName(g.turnSeat)}.`;
+        }
+      } else {
+        const myRack = g.racks.get(seat) ?? [];
+        if (g.pool.length > 0) {
+          const drawn = g.pool.pop()!;
+          g.racks.set(seat, [...myRack, drawn]);
+          g.consecutivePasses = 0;
+        } else {
+          g.consecutivePasses += 1;
+        }
+        if (g.pool.length === 0 && g.consecutivePasses >= g.activeSeats.length) {
+          finishRummyByLowestPenalty(g, cb.extraCtx, 'Pozo agotado sin jugadas.');
+        } else {
+          const nxt = nextActiveRummySeat(g, seat);
+          g.turnSeat = nxt;
+          g.lastEventText = `${label} robó/pasó por tiempo (${missedCount}/${MAX_MISSED_TURNS}). Turno de ${cb.seatName(nxt)}.`;
+        }
+      }
+      return;
+    }
+    case 'humanidad': {
+      const g = game as HumanidadInternal;
+      if (isForfeit) {
+        g.activeSeats = g.activeSeats.filter((s) => s !== seat);
+        handleHumanidadPlayerDrop(g, seat, cb.extraCtx);
+        g.lastEventText = `${label} salió por 2 turnos sin jugar.`;
+      } else if (g.phase === 'submitting') {
+        autoSubmitHumanidadForSeat(g, seat, cb.extraCtx);
+        g.lastEventText = `${label} jugó carta automática por tiempo (${missedCount}/${MAX_MISSED_TURNS}).`;
+      } else if (g.phase === 'judging') {
+        autoJudgeHumanidad(g, cb.extraCtx);
+        g.lastEventText = `${label} eligió carta automática por tiempo (${missedCount}/${MAX_MISSED_TURNS}).`;
       }
       return;
     }

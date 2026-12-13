@@ -36,7 +36,9 @@ export type GameId =
   | 'chess'
   | 'bingo'
   | 'cluedo'
-  | 'billiards';
+  | 'billiards'
+  | 'rummy'
+  | 'humanidad';
 
 export type SidebarTab = 'games' | 'gacha' | 'daily' | 'records';
 
@@ -542,5 +544,31 @@ export const GAME_CATALOG: GameCatalogItem[] = [
       'Disponible contra la IA (Fácil o Difícil) y en sala Online sincronizada (2J).'
     ],
     controls: 'Toca o arrastra sobre la mesa para apuntar el taco, ajusta la potencia y pulsa Golpear.'
+  },
+  {
+    id: 'rummy',
+    name: 'Rummy de Fichas',
+    shortDesc: 'Combina tríos y escaleras de fichas 1–13 con comodines (IA y Online)',
+    category: 'Tablero',
+    rules: [
+      'Cada jugador recibe 14 fichas numeradas del 1 al 13 en 4 colores (106 fichas totales, incluidos 2 Comodines).',
+      'Para tu jugada de apertura debes bajar combinaciones válidas desde tu atril que sumen al menos 30 puntos.',
+      'Combinaciones válidas: Tríos/Cuartetos del mismo número en colores distintos, o Escaleras de 3+ números consecutivos del mismo color.',
+      'Una vez hayas abierto puedes añadir fichas o reorganizar los grupos de la mesa, pero todas las series sobre el tapete deben ser válidas al confirmar.'
+    ],
+    controls: 'Toca fichas de tu atril para seleccionarlas y pulsa Bajar grupo o Añadir a mesa; usa Deshacer turno si quieres corregir.'
+  },
+  {
+    id: 'humanidad',
+    name: 'Cartas contra la Humanidad',
+    shortDesc: 'Humor negro, memes españoles y +18 con Zar rotatorio (IA, Fiesta y Online)',
+    category: 'Social',
+    rules: [
+      'En cada ronda un jugador hace de Zar y lee en alto la Carta Negra con huecos en blanco.',
+      'El resto elige de su mano la Carta Blanca (o 2 cartas si la frase tiene 2 huecos) más loca, absurda o +18 para completarla en secreto.',
+      'Las respuestas se mezclan de forma anónima y el Zar corona la combinación más graciosa (+1 punto). Gana quien llegue primero a 5 o 7 puntos.',
+      'Incluye modo Vs Bots IA, Fiesta Local pasando el móvil (3–8J) y salas Online (3–8J) con filtro opcional de cartas +18.'
+    ],
+    controls: 'Toca 1 o 2 cartas blancas de tu mano para previsualizar el combo y pulsa Enviar jugada secreta.'
   }
 ];

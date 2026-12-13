@@ -89,6 +89,8 @@ export function buildRecordsShareText(stats: SuiteStats, chips: number): string 
     `- Bingo 90: ${stats.bingo.won}/${stats.bingo.played} · Máx ${stats.bingo.bestScore}`,
     `- Cluedo: ${stats.cluedo.won}/${stats.cluedo.played} ganadas`,
     `- Billar 2D: ${stats.billiards.won}V · ${stats.billiards.lost}D`,
+    `- Rummy de Fichas: ${stats.rummy.won}/${stats.rummy.played} ganadas`,
+    `- Cartas contra la Humanidad: ${stats.humanidad.won}/${stats.humanidad.played} ganadas`,
     '',
     `Juega aquí: ${getPublicAppUrl()}`,
   ];

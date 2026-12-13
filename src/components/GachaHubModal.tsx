@@ -255,7 +255,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                 Sobres, Álbum y Mochila
               </h2>
               <p className="text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 truncate">
-                Colecciona cartas de los 38 juegos · Bonus permanentes y potenciadores globales
+                Colecciona cartas de los 40 juegos · Bonus permanentes y potenciadores globales
               </p>
             </div>
 
@@ -306,7 +306,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                 },
                 {
                   id: 'album' as const,
-                  label: `Álbum (${albumStats.unlocked}/38)`,
+                  label: `Álbum (${albumStats.unlocked}/40)`,
                   icon: IconCheck,
                   badge: albumStats.fusibleGames > 0 ? `${albumStats.fusibleGames}` : null,
                 },
@@ -501,7 +501,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-3 text-xs">
                     <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
-                      {albumStats.unlocked}/38 desbloqueadas
+                      {albumStats.unlocked}/40 desbloqueadas
                     </span>
                     <span className="text-neutral-400">·</span>
                     <span className="font-mono-tabular font-semibold text-neutral-600 dark:text-neutral-300">
@@ -528,9 +528,9 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                 <div className="flex flex-wrap gap-1.5">
                   {(
                     [
-                      { id: 'all' as const, label: 'Todas (38)' },
+                      { id: 'all' as const, label: 'Todas (40)' },
                       { id: 'unlocked' as const, label: `Desbloqueadas (${albumStats.unlocked})` },
-                      { id: 'locked' as const, label: `Pendientes (${38 - albumStats.unlocked})` },
+                      { id: 'locked' as const, label: `Pendientes (${40 - albumStats.unlocked})` },
                       { id: 'fusible' as const, label: `Fusionables (${albumStats.fusibleGames})` },
                     ]
                   ).map((f) => (
@@ -552,7 +552,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                   ))}
                 </div>
 
-                {/* 38 Cards Grid */}
+                {/* 40 Cards Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {filteredCards.map((card) => {
                     const entry = profile.collection[card.gameId] || {

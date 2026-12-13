@@ -119,6 +119,23 @@ import {
   startBilliardsMatch,
   startCluedoMatch,
 } from './cluedoBilliardsLogic.ts';
+import {
+  type RummyInternal,
+  buildRummySnapshot,
+  createInitialRummy,
+  finishRummyByLowestPenalty,
+  handleRummyMessage,
+  nextActiveRummySeat,
+  startRummyMatch,
+} from './rummyLogic.ts';
+import {
+  type HumanidadInternal,
+  buildHumanidadSnapshot,
+  createInitialHumanidad,
+  handleHumanidadMessage,
+  handleHumanidadPlayerDrop,
+  startHumanidadMatch,
+} from './humanidadLogic.ts';
 
 export type ExtraInternalGame =
   | ImpostorInternal
@@ -140,7 +157,9 @@ export type ExtraInternalGame =
   | RouletteInternal
   | BingoInternal
   | CluedoInternal
-  | BilliardsInternal;
+  | BilliardsInternal
+  | RummyInternal
+  | HumanidadInternal;
 
 export const EXTRA_ONLINE_GAME_IDS: ReadonlySet<ExtraOnlineGameId> = new Set([
   'impostor',
@@ -163,6 +182,8 @@ export const EXTRA_ONLINE_GAME_IDS: ReadonlySet<ExtraOnlineGameId> = new Set([
   'bingo',
   'cluedo',
   'billiards',
+  'rummy',
+  'humanidad',
 ]);
 
 export function isExtraOnlineGameId(gameId: OnlineGameId): gameId is ExtraOnlineGameId {
@@ -172,6 +193,7 @@ export function isExtraOnlineGameId(gameId: OnlineGameId): gameId is ExtraOnline
 export function getExtraRoomLimits(gameId: ExtraOnlineGameId): { min: number; max: number } {
   switch (gameId) {
     case 'impostor':
+    case 'humanidad':
       return { min: 3, max: 8 };
     case 'pinturillo':
       return { min: 2, max: 8 };
@@ -190,6 +212,7 @@ export function getExtraRoomLimits(gameId: ExtraOnlineGameId): { min: number; ma
     case 'monopoly':
     case 'catan':
     case 'roulette':
+    case 'rummy':
       return { min: 2, max: 4 };
     case 'bingo':
       return { min: 2, max: 10 };
@@ -243,6 +266,10 @@ export function createInitialExtraGame(gameId: OnlineGameId): ExtraInternalGame 
       return createInitialCluedo();
     case 'billiards':
       return createInitialBilliards();
+    case 'rummy':
+      return createInitialRummy();
+    case 'humanidad':
+      return createInitialHumanidad();
     default:
       return null;
   }
@@ -315,6 +342,12 @@ export function startExtraGameMatch(
     case 'billiards':
       startBilliardsMatch(game, activeSeats);
       break;
+    case 'rummy':
+      startRummyMatch(game, activeSeats);
+      break;
+    case 'humanidad':
+      startHumanidadMatch(game, activeSeats, ctx);
+      break;
   }
 }
 
@@ -364,6 +397,10 @@ export function buildExtraGameSnapshot(
       return buildCluedoSnapshot(game, seat, ctx);
     case 'billiards':
       return buildBilliardsSnapshot(game, seat);
+    case 'rummy':
+      return buildRummySnapshot(game, seat, ctx);
+    case 'humanidad':
+      return buildHumanidadSnapshot(game, seat, ctx);
   }
 }
 
@@ -414,6 +451,10 @@ export function handleExtraGameMessage(
       return handleCluedoMessage(game, seat, msg, ctx);
     case 'billiards':
       return handleBilliardsMessage(game, seat, msg, ctx);
+    case 'rummy':
+      return handleRummyMessage(game, seat, msg, ctx);
+    case 'humanidad':
+      return handleHumanidadMessage(game, seat, msg, ctx);
   }
 }
 
@@ -450,7 +491,12 @@ export function handleExtraPlayerDrop(
   }
 
   // If fewer than minimum players remain in active match, conclude cleanly
-  const minRequired = game.kind === 'impostor' ? 3 : game.kind === 'pueblo' ? 4 : 2;
+  const minRequired =
+    game.kind === 'impostor' || game.kind === 'humanidad'
+      ? 3
+      : game.kind === 'pueblo'
+      ? 4
+      : 2;
   if (remainingSeats.length < minRequired && game.phase !== 'finished') {
     ctx.clearLoops();
     if (remainingSeats.length === 1) {
@@ -498,6 +544,15 @@ export function handleExtraPlayerDrop(
       game.subPhase = 'draw';
       game.turnSeat = game.activeSeats[0] ?? 0;
     }
+  } else if (game.kind === 'rummy') {
+    if (game.activeSeats.length <= 1) {
+      const droppedName = ctx.seats[droppedSeat]?.name?.trim() || `J${droppedSeat + 1}`;
+      finishRummyByLowestPenalty(game, ctx, `Abandono de ${droppedName}.`);
+    } else if (game.turnSeat === droppedSeat) {
+      game.turnSeat = nextActiveRummySeat(game, droppedSeat);
+    }
+  } else if (game.kind === 'humanidad') {
+    handleHumanidadPlayerDrop(game, droppedSeat, ctx);
   } else if (
     (game.kind === 'presidente' ||
       game.kind === 'mentiroso' ||

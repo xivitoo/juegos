@@ -20,7 +20,9 @@ export type ExtraOnlineGameId =
   | 'roulette'
   | 'bingo'
   | 'cluedo'
-  | 'billiards';
+  | 'billiards'
+  | 'rummy'
+  | 'humanidad';
 
 // 1. EL IMPOSTOR / EL ESPÍA (3-8P)
 export interface ImpostorPlayerDTO {
@@ -667,7 +669,9 @@ export type ExtraRoomSnapshot =
   | { gameId: 'roulette'; state: RouletteOnlinePublicState }
   | { gameId: 'bingo'; state: BingoPublicState }
   | { gameId: 'cluedo'; state: CluedoPublicState }
-  | { gameId: 'billiards'; state: BilliardsPublicState };
+  | { gameId: 'billiards'; state: BilliardsPublicState }
+  | { gameId: 'rummy'; state: RummyPublicState }
+  | { gameId: 'humanidad'; state: HumanidadPublicState };
 
 // 18. RULETA ONLINE (2-4P)
 export interface RouletteOnlinePlayerDTO {
@@ -852,7 +856,13 @@ export type ExtraClientMessage =
       power: number;
       cueX?: number;
       cueY?: number;
-    };
+    }
+  | { type: 'rummy:commit'; table: RummyMeldDTO[] }
+  | { type: 'rummy:draw_pass' }
+  | { type: 'humanidad:set_options'; targetScore?: 5 | 7; includeSpicy?: boolean }
+  | { type: 'humanidad:submit'; cardIds: string[] }
+  | { type: 'humanidad:pick_winner'; submissionId: string }
+  | { type: 'humanidad:next_round' };
 
 // 20. CLUEDO ONLINE (2-6P)
 export type CluedoSuspectId = 'scarlett' | 'mustard' | 'white' | 'green' | 'peacock' | 'plum';
@@ -967,6 +977,95 @@ export interface BilliardsPublicState {
   lastShot: BilliardsShotRecord | null;
   winnerSeat: 0 | 1 | null;
   winReason: string | null;
+  lastEventText: string;
+  rematchVotes: number;
+  myRematchVoted: boolean;
+}
+
+// 22. RUMMY DE FICHAS (2-4P)
+export type RummyColor = 'red' | 'blue' | 'amber' | 'black';
+
+export interface RummyTileDTO {
+  id: string;
+  color: RummyColor;
+  num: number; // 1..13, 0 for joker
+  isJoker: boolean;
+}
+
+export interface RummyMeldDTO {
+  id: string;
+  tiles: RummyTileDTO[];
+}
+
+export interface RummyPlayerDTO {
+  seat: number;
+  name: string;
+  connected: boolean;
+  tileCount: number;
+  hasOpened: boolean;
+  penaltyPoints: number | null;
+}
+
+export interface RummyPublicState {
+  phase: 'waiting' | 'playing' | 'finished';
+  mySeat: number;
+  turnSeat: number;
+  poolCount: number;
+  table: RummyMeldDTO[];
+  myRack: RummyTileDTO[];
+  myHasOpened: boolean;
+  players: RummyPlayerDTO[];
+  lastEventText: string;
+  winnerSeat: number | null;
+  rematchVotes: number;
+  myRematchVoted: boolean;
+}
+
+// 23. CARTAS CONTRA LA HUMANIDAD (3-8P)
+export interface HumanidadBlackCardDTO {
+  id: string;
+  text: string;
+  pick: 1 | 2;
+  spice: 'normal' | 'picante';
+}
+
+export interface HumanidadWhiteCardDTO {
+  id: string;
+  text: string;
+  spice: 'normal' | 'picante';
+}
+
+export interface HumanidadPlayerDTO {
+  seat: number;
+  name: string;
+  connected: boolean;
+  score: number;
+  isCzar: boolean;
+  hasSubmitted: boolean;
+}
+
+export interface HumanidadSubmissionDTO {
+  id: string;
+  ownerSeat: number | null; // null while judging
+  cards: HumanidadWhiteCardDTO[];
+  isWinner: boolean;
+}
+
+export interface HumanidadPublicState {
+  phase: 'waiting' | 'submitting' | 'judging' | 'round_end' | 'finished';
+  mySeat: number;
+  hostSeat: number;
+  round: number;
+  targetScore: 5 | 7;
+  includeSpicy: boolean;
+  czarSeat: number;
+  currentBlack: HumanidadBlackCardDTO;
+  myHand: HumanidadWhiteCardDTO[];
+  mySubmittedCards: HumanidadWhiteCardDTO[];
+  players: HumanidadPlayerDTO[];
+  submissions: HumanidadSubmissionDTO[];
+  roundWinnerSeat: number | null;
+  winnerSeat: number | null;
   lastEventText: string;
   rematchVotes: number;
   myRematchVoted: boolean;

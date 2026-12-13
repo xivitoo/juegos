@@ -388,6 +388,27 @@ export const GameIcon: React.FC<{ id: GameId; className?: string }> = ({ id, cla
           <circle cx="12" cy="13.5" r="0.8" fill="currentColor" stroke="none" />
         </svg>
       );
+    case 'rummy':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="4" y="3.5" width="9" height="14" rx="1.8" />
+          <rect x="11" y="6.5" width="9" height="14" rx="1.8" />
+          <circle cx="8.5" cy="9" r="1.1" fill="currentColor" stroke="none" />
+          <path d="M14 11.5h3M15.5 10v3" />
+          <circle cx="15.5" cy="16.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'humanidad':
+      return (
+        <svg {...baseSvg} className={className}>
+          <rect x="3.5" y="4.5" width="10" height="14" rx="2" fill="currentColor" stroke="none" />
+          <line x1="6" y1="9" x2="11" y2="9" stroke="#ffffff" strokeWidth="1.6" />
+          <line x1="6" y1="12.5" x2="9.5" y2="12.5" stroke="#ffffff" strokeWidth="1.6" />
+          <rect x="11" y="6" width="9.5" height="13.5" rx="2" />
+          <line x1="13.5" y1="11" x2="18" y2="11" />
+          <line x1="13.5" y1="14.5" x2="17" y2="14.5" />
+        </svg>
+      );
   }
 };
 

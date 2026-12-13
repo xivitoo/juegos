@@ -89,7 +89,7 @@ function getPackVisualClasses(packId: PackId): {
       'border-neutral-700 bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-800 text-white shadow-xl',
     accent: 'text-neutral-300',
     seal: 'bg-white/10 border-white/25 text-neutral-100',
-    badgeText: '3 RECOMPENSAS · COLECCIÓN 38 JUEGOS',
+    badgeText: '3 RECOMPENSAS · COLECCIÓN 40 JUEGOS',
   };
 }
 

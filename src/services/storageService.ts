@@ -181,6 +181,8 @@ export interface SuiteStats {
   bingo: ScoreGameStats;
   cluedo: SimpleGameStats;
   billiards: TicTacToeStats;
+  rummy: SimpleGameStats;
+  humanidad: SimpleGameStats;
 }
 
 export const HINT_COST_XOIN = 10;
@@ -358,6 +360,8 @@ export function getDefaultStats(): SuiteStats {
     bingo: { played: 0, won: 0, bestScore: 0 },
     cluedo: { played: 0, won: 0 },
     billiards: { won: 0, drawn: 0, lost: 0 },
+    rummy: { played: 0, won: 0 },
+    humanidad: { played: 0, won: 0 },
   };
 }
 
@@ -463,6 +467,8 @@ class StorageService {
         'bingo',
         'cluedo',
         'billiards',
+        'rummy',
+        'humanidad',
       ];
       if (valid.includes(hash)) return hash;
       const saved = localStorage.getItem(KEYS.ACTIVE_GAME) as GameId;
@@ -983,6 +989,8 @@ class StorageService {
         bingo: { ...defaults.bingo, ...(parsed.bingo || {}) },
         cluedo: { ...defaults.cluedo, ...(parsed.cluedo || {}) },
         billiards: { ...defaults.billiards, ...(parsed.billiards || {}) },
+        rummy: { ...defaults.rummy, ...(parsed.rummy || {}) },
+        humanidad: { ...defaults.humanidad, ...(parsed.humanidad || {}) },
       };
     } catch {
       return defaults;
