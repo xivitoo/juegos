@@ -344,7 +344,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
     isTurnActive: winner === null && (mode === 'local' || turn === 0),
     turnKey: `${turn}-${localPieceCount}`,
     strikeKey: isAIMode ? 'human' : turn,
-    durationSec: 30,
+    durationSec: 60,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (winner !== null) return;
@@ -476,7 +476,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
   })();
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-start sm:justify-center px-3 sm:px-6 py-2 gap-2 sm:gap-3.5 max-w-lg mx-auto overflow-y-auto native-scroll">
+    <div className="w-full h-full flex flex-col items-center justify-between px-3 sm:px-6 py-1.5 sm:py-2 gap-1.5 sm:gap-2.5 max-w-lg mx-auto overflow-hidden">
       {mode === 'online' && online.room && (
         <div className="w-full">
           <OnlineRoomBar
@@ -537,8 +537,12 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
       </div>
 
       {/* 6x7 Board */}
-      <div className="w-full max-w-[min(92vw,54dvh,430px)] rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-900 dark:bg-[#1b1b1b] p-2 sm:p-3 shadow-md shrink-0">
-        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+      <div className="flex-1 min-h-0 w-full flex items-center justify-center" style={{ containerType: 'size' }}>
+        <div
+          className="rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-900 dark:bg-[#1b1b1b] p-2 sm:p-3 shadow-md shrink-0"
+          style={{ width: 'min(100cqw, calc(100cqh * 7 / 6.3), 460px)' }}
+        >
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
           {Array.from({ length: COLS }, (_, col) => {
             const colFull = activeBoard[0][col] !== null;
             return (
@@ -579,6 +583,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
               </button>
             );
           })}
+          </div>
         </div>
       </div>
 

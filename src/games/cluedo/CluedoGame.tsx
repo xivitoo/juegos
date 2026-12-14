@@ -248,100 +248,106 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
   };
 
   return (
-    <div className="h-full w-full overflow-y-auto native-scroll px-2.5 sm:px-6 py-2">
-      <div className="w-full max-w-6xl mx-auto space-y-2.5">
+    <div className="h-full w-full overflow-hidden px-2.5 sm:px-5 py-1 flex flex-col max-w-6xl mx-auto gap-1.5">
+      <div className="shrink-0">
         <OnlineRoomBar
           gameId="cluedo"
           gameName="Cluedo"
           room={online.room}
           onLeaveRoom={online.leaveRoom}
         />
+      </div>
 
-        {errorToast && (
-          <div className="rounded-xl bg-red-600 text-white px-3 py-2 text-xs font-semibold shadow-sm">
-            {errorToast}
+      {errorToast && (
+        <div className="shrink-0 rounded-xl bg-red-600 text-white px-3 py-1.5 text-xs font-semibold shadow-sm">
+          {errorToast}
+        </div>
+      )}
+
+      {/* Players + Turn Status Strip */}
+      <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 px-2.5 py-1.5 space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {mySuspectMeta && (
+              <span
+                className="h-3 w-3 rounded-full ring-2 ring-black/20 dark:ring-white/30 shrink-0"
+                style={{ backgroundColor: mySuspectMeta.color }}
+                title={mySuspectMeta.name}
+              />
+            )}
+            <div className="text-xs font-bold text-neutral-950 dark:text-white truncate">
+              {state.phase === 'finished'
+                ? state.winnerSeat !== null
+                  ? `¡Caso resuelto por ${
+                      state.players.find((p) => p.seat === state.winnerSeat)?.name || 'Detective'
+                    }!`
+                  : 'Caso cerrado sin ganador'
+                : isMyTurn
+                ? `Tu turno (${mySuspectMeta?.name || ''})`
+                : `Turno de ${turnPlayer?.name || 'Detective'}`}
+            </div>
           </div>
-        )}
 
-        {/* Players + Turn Status Strip */}
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 p-2.5 sm:p-3 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              {mySuspectMeta && (
-                <span
-                  className="h-3.5 w-3.5 rounded-full ring-2 ring-black/20 dark:ring-white/30 shrink-0"
-                  style={{ backgroundColor: mySuspectMeta.color }}
-                  title={mySuspectMeta.name}
-                />
-              )}
-              <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white truncate">
-                {state.phase === 'finished'
-                  ? state.winnerSeat !== null
-                    ? `¡Caso resuelto por ${
-                        state.players.find((p) => p.seat === state.winnerSeat)?.name || 'Detective'
-                      }!`
-                    : 'Caso cerrado sin ganador'
-                  : isMyTurn
-                  ? `Tu turno (${mySuspectMeta?.name || ''})`
-                  : `Turno de ${turnPlayer?.name || 'Detective'}`}
+          <div className="flex items-center gap-2 shrink-0">
+            {state.dice && (
+              <div className="flex items-center gap-1 font-mono-tabular text-[11px] font-bold px-2 py-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100">
+                <span>🎲 {state.dice[0]}+{state.dice[1]}</span>
+                <span className="text-neutral-500 dark:text-neutral-400">
+                  = {state.dice[0] + state.dice[1]}
+                </span>
               </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {state.dice && (
-                <div className="flex items-center gap-1 font-mono-tabular text-xs font-bold px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100">
-                  <span>🎲 {state.dice[0]}</span>
-                  <span>+</span>
-                  <span>{state.dice[1]}</span>
-                  <span className="text-neutral-500 dark:text-neutral-400">
-                    = {state.dice[0] + state.dice[1]}
-                  </span>
-                </div>
-              )}
-              <span className="font-mono-tabular text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-                Ronda {state.round}
-              </span>
-            </div>
+            )}
+            <span className="font-mono-tabular text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+              R{state.round}
+            </span>
           </div>
+        </div>
 
-          <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <p className="text-[11px] text-neutral-600 dark:text-neutral-300 truncate max-w-full sm:max-w-[52%]">
             {state.lastEventText}
           </p>
-
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1">
             {state.players.map((p) => {
               const sus = CLUEDO_SUSPECTS.find((s) => s.id === p.suspectId);
               const active = state.phase !== 'finished' && state.turnSeat === p.seat;
               return (
                 <div
                   key={p.seat}
-                  className={`px-2 py-1 rounded-lg border text-[11px] flex items-center gap-1.5 ${
+                  className={`px-1.5 py-0.5 rounded-md border text-[10px] flex items-center gap-1 ${
                     active
                       ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 font-bold'
                       : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 text-neutral-700 dark:text-neutral-300'
                   } ${p.eliminated ? 'opacity-50 line-through' : ''}`}
                 >
                   <span
-                    className="h-2.5 w-2.5 rounded-full ring-1 ring-black/25 shrink-0"
+                    className="h-2 w-2 rounded-full ring-1 ring-black/25 shrink-0"
                     style={{ backgroundColor: sus?.color || '#737373' }}
                   />
-                  <span className="truncate max-w-[110px]">
+                  <span className="truncate max-w-[78px]">
                     {p.name}
-                    {p.seat === state.mySeat ? ' (Tú)' : ''}
+                    {p.seat === state.mySeat ? '*' : ''}
                   </span>
-                  <span className="font-mono-tabular opacity-75">· {p.cardCount}c</span>
+                  <span className="font-mono-tabular opacity-75">{p.cardCount}c</span>
                 </div>
               );
             })}
           </div>
         </div>
+      </div>
 
-        {/* Main Workspace: Mansion Board + Right Controls/Notebook */}
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_370px] gap-3 items-start">
-          {/* Left: Mansion Grid + Action Controls */}
-          <div className="space-y-2.5 min-w-0">
-            <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 p-2.5 sm:p-4">
-              <div className="relative aspect-square w-full max-w-[440px] mx-auto grid grid-cols-11 grid-rows-11 gap-[2px] rounded-xl bg-neutral-200 dark:bg-neutral-800 p-1.5 select-none">
+      {/* Main Workspace: Mansion Board + Right Controls/Notebook */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[minmax(0,1fr)_350px] gap-2 overflow-hidden">
+        {/* Left: Mansion Grid + Action Controls */}
+        <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
+          <div
+            className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 p-1.5 sm:p-2 flex items-center justify-center overflow-hidden"
+            style={{ containerType: 'size' }}
+          >
+            <div
+              className="relative aspect-square grid grid-cols-11 grid-rows-11 gap-[2px] rounded-xl bg-neutral-200 dark:bg-neutral-800 p-1 select-none"
+              style={{ width: 'min(100cqw, 100cqh)' }}
+            >
                 {Array.from({ length: CLUEDO_BOARD_SIZE * CLUEDO_BOARD_SIZE }, (_, idx) => {
                   const r = Math.floor(idx / CLUEDO_BOARD_SIZE);
                   const c = idx % CLUEDO_BOARD_SIZE;
@@ -430,24 +436,6 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                         </div>
                       )}
                     </button>
-                  );
-                })}
-              </div>
-
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-neutral-500 dark:text-neutral-400">
-                {CLUEDO_SUSPECTS.map((s) => {
-                  const owner = state.players.find((p) => p.suspectId === s.id);
-                  return (
-                    <span key={s.id} className="inline-flex items-center gap-1">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full ring-1 ring-black/25"
-                        style={{ backgroundColor: s.color }}
-                      />
-                      <span className={owner?.seat === state.mySeat ? 'font-bold text-neutral-900 dark:text-white' : ''}>
-                        {s.name}
-                        {owner ? ` (${owner.name})` : ''}
-                      </span>
-                    </span>
                   );
                 })}
               </div>
@@ -730,8 +718,8 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
           </div>
 
           {/* Right: Private Cards + Detective Notebook + Log */}
-          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 overflow-hidden">
-            <div className="grid grid-cols-3 border-b border-neutral-200 dark:border-neutral-800 p-1 gap-1 bg-neutral-50 dark:bg-neutral-900/60">
+          <div className="min-h-0 max-h-[190px] md:max-h-none md:h-full flex flex-col rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 overflow-hidden">
+            <div className="shrink-0 grid grid-cols-3 border-b border-neutral-200 dark:border-neutral-800 p-1 gap-1 bg-neutral-50 dark:bg-neutral-900/60">
               {(
                 [
                   { id: 'clues', label: `Pistas (${state.myCards.length + state.mySecretClues.length})` },
@@ -746,7 +734,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                     soundService.tap();
                     setSideTab(t.id);
                   }}
-                  className={`min-h-[40px] rounded-xl text-xs font-bold transition-colors ${
+                  className={`min-h-[34px] rounded-xl text-xs font-bold transition-colors ${
                     sideTab === t.id
                       ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
                       : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white'
@@ -758,7 +746,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
             </div>
 
             {sideTab === 'clues' && (
-              <div className="p-3.5 space-y-3.5 max-h-[520px] overflow-y-auto native-scroll">
+              <div className="flex-1 min-h-0 p-2.5 space-y-2 overflow-y-auto native-scroll">
                 <div className="space-y-2">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                     Tus cartas secretas ({state.myCards.length})
@@ -816,7 +804,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
             )}
 
             {sideTab === 'notebook' && (
-              <div className="p-3 space-y-3 max-h-[520px] overflow-y-auto native-scroll">
+              <div className="flex-1 min-h-0 p-2.5 space-y-2 overflow-y-auto native-scroll">
                 <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
                   <span>Toca para marcar: ? → ✕ → ✓</span>
                   <button
@@ -839,10 +827,10 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                   ] as const
                 ).map((group) => (
                   <div key={group.title} className="space-y-1">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                       {group.title}
                     </div>
-                    <div className="divide-y divide-neutral-100 dark:divide-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+                    <div className="grid grid-cols-2 md:grid-cols-1 gap-1">
                       {group.items.map((item) => {
                         const mark = getNoteMark(item.id);
                         const locked = autoKnownIds.has(item.id);
@@ -852,7 +840,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                             type="button"
                             disabled={locked}
                             onClick={() => toggleNote(item.id)}
-                            className={`w-full min-h-[38px] px-3 py-1.5 flex items-center justify-between text-xs text-left transition-colors ${
+                            className={`w-full min-h-[30px] px-2 py-1 rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-[11px] text-left transition-colors ${
                               mark === 'ruled_out'
                                 ? 'bg-neutral-50 dark:bg-neutral-900/50 text-neutral-400 dark:text-neutral-500 line-through'
                                 : mark === 'suspect'
@@ -861,8 +849,8 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                             }`}
                           >
                             <span className="truncate">{item.name}</span>
-                            <span className="font-mono-tabular text-xs font-bold shrink-0 ml-2">
-                              {mark === 'ruled_out' ? (locked ? '✕ (Tuya)' : '✕') : mark === 'suspect' ? '✓' : '?'}
+                            <span className="font-mono-tabular text-[11px] font-bold shrink-0 ml-1.5">
+                              {mark === 'ruled_out' ? (locked ? '✕*' : '✕') : mark === 'suspect' ? '✓' : '?'}
                             </span>
                           </button>
                         );
@@ -874,11 +862,11 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
             )}
 
             {sideTab === 'log' && (
-              <div className="p-3.5 space-y-2 max-h-[520px] overflow-y-auto native-scroll">
+              <div className="flex-1 min-h-0 p-2.5 space-y-1.5 overflow-y-auto native-scroll">
                 {state.log.map((entry, i) => (
                   <div
                     key={i}
-                    className="text-xs text-neutral-700 dark:text-neutral-300 pb-2 border-b border-neutral-100 dark:border-neutral-800 last:border-none"
+                    className="text-[11px] text-neutral-700 dark:text-neutral-300 pb-1.5 border-b border-neutral-100 dark:border-neutral-800 last:border-none"
                   >
                     {entry}
                   </div>
@@ -887,7 +875,6 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
             )}
           </div>
         </div>
-      </div>
     </div>
   );
 };

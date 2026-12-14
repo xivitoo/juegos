@@ -208,7 +208,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
   };
 
   return (
-    <div className="w-full h-full max-w-lg mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6">
+    <div className="w-full h-full max-w-lg mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 overflow-hidden">
       {/* Secret header / Reveal */}
       <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center gap-1.5 sm:gap-2">
@@ -239,17 +239,17 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
         {rows.map((row, idx) => (
           <div
             key={idx}
-            className="flex items-center justify-between gap-3 px-3 py-2 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800"
+            className="flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800"
           >
             <span className="font-mono-tabular text-xs text-neutral-400 w-5">
               {String(idx + 1).padStart(2, '0')}
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               {row.guess.map((sym, sIdx) => (
                 <div
                   key={sIdx}
-                  className="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-[#222] text-neutral-950 dark:text-white flex items-center justify-center gap-0.5"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-neutral-100 dark:bg-[#222] text-neutral-950 dark:text-white flex items-center justify-center gap-0.5"
                 >
                   <SymbolGlyph id={sym} className="w-3.5 h-3.5" />
                   <span className="font-mono-tabular text-[10px] font-bold">{sym}</span>
@@ -286,18 +286,18 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
         ))}
 
         {status === 'playing' && (
-          <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl bg-neutral-50 dark:bg-[#1c1c1c] border-2 border-neutral-900 dark:border-white">
+          <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-2xl bg-neutral-50 dark:bg-[#1c1c1c] border-2 border-neutral-900 dark:border-white">
             <span className="font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white w-5">
               {String(rows.length + 1).padStart(2, '0')}
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               {current.map((sym, sIdx) => (
                 <button
                   key={sIdx}
                   type="button"
                   onClick={() => setActiveSlot(sIdx)}
-                  className={`w-10 h-10 rounded-xl flex items-center justify-center gap-0.5 transition-all ${
+                  className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center gap-0.5 transition-all ${
                     activeSlot === sIdx
                       ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 ring-2 ring-neutral-900/20 dark:ring-white/20'
                       : 'bg-white dark:bg-[#171717] border border-neutral-300 dark:border-neutral-700 text-neutral-950 dark:text-white'

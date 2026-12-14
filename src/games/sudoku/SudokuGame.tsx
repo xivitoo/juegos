@@ -291,11 +291,11 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
 
   const boardPx =
     boardBoxSize.width > 0 && boardBoxSize.height > 0
-      ? Math.max(176, Math.min(410, Math.floor(Math.min(boardBoxSize.width, boardBoxSize.height) - 4)))
+      ? Math.max(160, Math.min(410, Math.floor(Math.min(boardBoxSize.width, boardBoxSize.height) - 4)))
       : 280;
 
   return (
-    <div className="w-full h-full max-w-lg mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-4 overflow-y-auto native-scroll">
+    <div className="w-full h-full max-w-lg mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-4 overflow-hidden">
       {/* Timer & conflict toggle */}
       <div className="shrink-0 flex items-center justify-between py-1 px-1">
         <div className="font-mono-tabular text-sm font-bold text-neutral-950 dark:text-white">

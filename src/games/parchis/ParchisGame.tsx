@@ -485,7 +485,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
     enabled: mode !== 'online' && soloPhase !== 'finished',
     isTurnActive: soloPhase !== 'finished' && soloTurn === 0,
     turnKey: `${soloPhase}-${soloTurn}-${soloDice ?? 'n'}-${soloPlayers[0]?.pieces.map((p) => p.pos).join(',') ?? ''}-${soloBonusSteps}`,
-    durationSec: 30,
+    durationSec: 60,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (mode === 'online' || soloPhase === 'finished' || soloTurn !== 0) return;
@@ -882,10 +882,10 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
       : null;
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-between px-2.5 sm:px-4 py-1 max-w-2xl mx-auto gap-1.5 overflow-y-auto native-scroll">
+    <div className="w-full h-full flex flex-col overflow-hidden px-2.5 sm:px-5 py-1 max-w-5xl mx-auto gap-1.5">
       {/* Online Room Bar */}
       {mode === 'online' && online.room && (
-        <div className="w-full max-w-md shrink-0">
+        <div className="w-full shrink-0">
           <OnlineRoomBar
             gameId="parchis"
             gameName="Parchís"
@@ -895,63 +895,18 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
         </div>
       )}
 
-      {/* Active Players Strip */}
-      <div className="w-full max-w-lg grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
-        {activePlayers
-          .filter((pl) => pl.active)
-          .map((pl) => {
-            const isTurn = activeTurnSeat === pl.seat && activePhase !== 'finished';
-            const style = COLOR_STYLES[pl.color];
-            const isMe = pl.seat === mySeat;
-            return (
-              <div
-                key={pl.seat}
-                className={`px-2.5 py-1 rounded-xl border text-[11px] flex items-center justify-between transition-all ${
-                  isTurn
-                    ? `border-neutral-900 dark:border-white bg-white dark:bg-[#1a1a1a] shadow-xs ring-2 ${style.ringClass}`
-                    : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70 opacity-80'
-                }`}
-              >
-                <span className="flex items-center gap-1.5 min-w-0 font-semibold text-neutral-900 dark:text-white truncate">
-                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${style.dotClass}`} />
-                  <span className="truncate">
-                    {PARCHIS_COLOR_LABELS[pl.color]}
-                    {mode === 'online'
-                      ? isMe
-                        ? ' (Tú)'
-                        : ''
-                      : pl.seat === 0
-                      ? ' (Tú)'
-                      : ' (IA)'}
-                  </span>
-                </span>
-                <span className="font-mono-tabular font-bold text-neutral-600 dark:text-neutral-300 shrink-0 ml-1">
-                  {pl.finishedCount}/4
-                </span>
-              </div>
-            );
-          })}
-      </div>
-
-      {mode !== 'online' && (
-        <div className="w-full max-w-lg shrink-0">
-          <TurnTimerBar timer={soloTurnTimer} label="Tu turno" compact />
-        </div>
-      )}
-
-      {/* Event / Turn Status */}
-      <div className="w-full max-w-lg text-center text-[11px] sm:text-xs font-medium text-neutral-700 dark:text-neutral-300 truncate px-2 shrink-0">
-        {online.actionError ? (
-          <span className="text-red-600 dark:text-red-400 font-semibold">{online.actionError}</span>
-        ) : (
-          activeEventText
-        )}
-      </div>
-
-      {/* 68-Square Spanish Parchís SVG Board */}
-      <div className="flex-1 min-h-0 w-full flex items-center justify-center">
-        <div className="w-[min(92vw,420px,46dvh)] sm:w-[min(90vw,490px,58dvh)] aspect-square rounded-2xl overflow-hidden border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#161616] shadow-sm">
-          <svg viewBox="0 0 600 600" className="w-full h-full select-none block">
+      {/* Split Workspace: Board + Side Controls */}
+      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_270px] gap-2 overflow-hidden">
+        {/* 68-Square Spanish Parchís SVG Board */}
+        <div
+          className="flex-1 min-h-0 w-full flex items-center justify-center"
+          style={{ containerType: 'size' }}
+        >
+          <div
+            className="aspect-square rounded-2xl overflow-hidden border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#161616] shadow-sm"
+            style={{ width: 'min(100cqw, 100cqh)' }}
+          >
+            <svg viewBox="0 0 600 600" className="w-full h-full select-none block">
             {/* Corner Casas */}
             {(
               [
@@ -1164,101 +1119,155 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                 </g>
               );
             })}
-          </svg>
-        </div>
-      </div>
-
-      {/* Bottom Controls: Dice / Move Shortcut / Finish */}
-      <div className="w-full max-w-lg shrink-0 pb-1">
-        {activePhase === 'finished' ? (
-          <div className="flex flex-col sm:flex-row items-center gap-2">
-            <div className="flex-1 w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-center text-xs font-bold text-neutral-950 dark:text-white">
-              {winnerPlayer
-                ? winnerPlayer.seat === mySeat
-                  ? '¡Victoria! Has ganado la partida'
-                  : `Ganó ${PARCHIS_COLOR_LABELS[winnerPlayer.color]}`
-                : 'Partida finalizada'}
-            </div>
-            {mode === 'online' && onlineState ? (
-              <button
-                type="button"
-                disabled={onlineState.myRematchVoted}
-                onClick={() => {
-                  soundService.tap();
-                  online.sendAction({ type: 'room:rematch' });
-                }}
-                className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
-              >
-                {onlineState.myRematchVoted
-                  ? `Revancha (${onlineState.rematchVotes}/${activePlayers.filter((p) => p.active).length})...`
-                  : `Revancha (${onlineState.rematchVotes}/${activePlayers.filter((p) => p.active).length})`}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.tap();
-                  resetSolo();
-                }}
-                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
-              >
-                Nueva partida
-              </button>
-            )}
+            </svg>
           </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-[#171717]/90 shadow-xs">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <DiceFace value={activeDice} rolling={rollingAnim} />
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-neutral-950 dark:text-white truncate">
-                  {activePhase === 'rolling'
-                    ? isMyTurn
-                      ? 'Tu turno · Tira el dado'
-                      : `Turno de ${
-                          activePlayers[activeTurnSeat]
-                            ? PARCHIS_COLOR_LABELS[activePlayers[activeTurnSeat].color]
-                            : 'rival'
-                        }`
-                    : isMyTurn
-                    ? activeBonusSteps > 0
-                      ? `Bono +${activeBonusSteps} · Elige ficha`
-                      : `Avanza ${activeEffectiveSteps} · Toca ficha`
-                    : 'El rival está eligiendo ficha...'}
-                </div>
-                <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
-                  {isMyTurn && activePhase === 'moving'
-                    ? `${activeMovableIds.length} ${
-                        activeMovableIds.length === 1 ? 'ficha disponible' : 'fichas disponibles'
-                      }`
-                    : '5 saca de casa · 6 repite · +20 al comer'}
-                </div>
-              </div>
+        </div>
+
+        {/* HUD & Bottom/Side Controls */}
+        <div className="shrink-0 md:h-full flex flex-col justify-between gap-1.5">
+          <div className="space-y-1.5">
+            {/* Active Players Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 gap-1">
+              {activePlayers
+                .filter((pl) => pl.active)
+                .map((pl) => {
+                  const isTurn = activeTurnSeat === pl.seat && activePhase !== 'finished';
+                  const style = COLOR_STYLES[pl.color];
+                  const isMe = pl.seat === mySeat;
+                  return (
+                    <div
+                      key={pl.seat}
+                      className={`px-2 py-1 rounded-xl border text-[11px] flex items-center justify-between transition-all ${
+                        isTurn
+                          ? `border-neutral-900 dark:border-white bg-white dark:bg-[#1a1a1a] shadow-xs ring-2 ${style.ringClass}`
+                          : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70 opacity-80'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1 min-w-0 font-semibold text-neutral-900 dark:text-white truncate">
+                        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${style.dotClass}`} />
+                        <span className="truncate">
+                          {PARCHIS_COLOR_LABELS[pl.color]}
+                          {mode === 'online'
+                            ? isMe
+                              ? ' (Tú)'
+                              : ''
+                            : pl.seat === 0
+                            ? ' (Tú)'
+                            : ''}
+                        </span>
+                      </span>
+                      <span className="font-mono-tabular font-bold text-neutral-600 dark:text-neutral-300 shrink-0 ml-1">
+                        {pl.finishedCount}/4
+                      </span>
+                    </div>
+                  );
+                })}
             </div>
 
-            {activePhase === 'rolling' ? (
-              <button
-                type="button"
-                disabled={!isMyTurn}
-                onClick={handleRollClick}
-                className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40 active:scale-[0.97] shrink-0"
-              >
-                Tirar dado
-              </button>
-            ) : (
-              isMyTurn &&
-              activeMovableIds.length > 0 && (
+            {mode !== 'online' && (
+              <TurnTimerBar timer={soloTurnTimer} label="Tu turno" compact />
+            )}
+
+            {/* Event / Turn Status */}
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 px-2.5 py-1 text-center text-[11px] font-medium text-neutral-700 dark:text-neutral-300 truncate">
+              {online.actionError ? (
+                <span className="text-red-600 dark:text-red-400 font-semibold">{online.actionError}</span>
+              ) : (
+                activeEventText
+              )}
+            </div>
+          </div>
+
+          {activePhase === 'finished' ? (
+            <div className="flex flex-col gap-1.5">
+              <div className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-center text-xs font-bold text-neutral-950 dark:text-white">
+                {winnerPlayer
+                  ? winnerPlayer.seat === mySeat
+                    ? '¡Victoria! Has ganado la partida'
+                    : `Ganó ${PARCHIS_COLOR_LABELS[winnerPlayer.color]}`
+                  : 'Partida finalizada'}
+              </div>
+              {mode === 'online' && onlineState ? (
                 <button
                   type="button"
-                  onClick={() => handlePieceClick(activeMovableIds[0])}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold active:scale-[0.97] shrink-0"
+                  disabled={onlineState.myRematchVoted}
+                  onClick={() => {
+                    soundService.tap();
+                    online.sendAction({ type: 'room:rematch' });
+                  }}
+                  className="w-full min-h-[40px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
                 >
-                  {activeMovableIds.length === 1 ? 'Mover ficha' : 'Mover auto'}
+                  {onlineState.myRematchVoted
+                    ? `Revancha (${onlineState.rematchVotes}/${activePlayers.filter((p) => p.active).length})...`
+                    : `Revancha (${onlineState.rematchVotes}/${activePlayers.filter((p) => p.active).length})`}
                 </button>
-              )
-            )}
-          </div>
-        )}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.tap();
+                    resetSolo();
+                  }}
+                  className="w-full min-h-[40px] px-5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+                >
+                  Nueva partida
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-[#171717]/90 shadow-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <DiceFace value={activeDice} rolling={rollingAnim} />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-neutral-950 dark:text-white truncate">
+                    {activePhase === 'rolling'
+                      ? isMyTurn
+                        ? 'Tu turno · Dado'
+                        : `Turno de ${
+                            activePlayers[activeTurnSeat]
+                              ? PARCHIS_COLOR_LABELS[activePlayers[activeTurnSeat].color]
+                              : 'rival'
+                          }`
+                      : isMyTurn
+                      ? activeBonusSteps > 0
+                        ? `Bono +${activeBonusSteps}`
+                        : `Avanza ${activeEffectiveSteps}`
+                      : 'Rival eligiendo...'}
+                  </div>
+                  <div className="text-[10px] text-neutral-500 dark:text-neutral-400 truncate">
+                    {isMyTurn && activePhase === 'moving'
+                      ? `${activeMovableIds.length} ${
+                          activeMovableIds.length === 1 ? 'ficha' : 'fichas'
+                        }`
+                      : '5 saca · 6 repite'}
+                  </div>
+                </div>
+              </div>
+
+              {activePhase === 'rolling' ? (
+                <button
+                  type="button"
+                  disabled={!isMyTurn}
+                  onClick={handleRollClick}
+                  className="min-h-[40px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40 active:scale-[0.97] shrink-0"
+                >
+                  Tirar dado
+                </button>
+              ) : (
+                isMyTurn &&
+                activeMovableIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => handlePieceClick(activeMovableIds[0])}
+                    className="min-h-[40px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold active:scale-[0.97] shrink-0"
+                  >
+                    {activeMovableIds.length === 1 ? 'Mover' : 'Auto'}
+                  </button>
+                )
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

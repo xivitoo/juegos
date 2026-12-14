@@ -315,7 +315,7 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
     enabled: mode === 'ai-4p' && local.phase === 'playing',
     isTurnActive: local.phase === 'playing' && local.turnSeat === 0,
     turnKey: `${local.turnSeat}-${local.hands[0]?.length ?? 0}-${local.tableRank ?? 'n'}-${local.tableCount}-${local.passed.join(',')}`,
-    durationSec: 30,
+    durationSec: 70,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (mode !== 'ai-4p' || local.phase !== 'playing' || local.turnSeat !== 0) return;
@@ -388,42 +388,28 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
     };
 
     return (
-      <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
+      <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between gap-1.5 sm:gap-2 p-1.5 sm:p-3 overflow-hidden">
         <OnlineRoomBar
           gameId="presidente"
           gameName="El Presidente"
           room={online.room}
           onLeaveRoom={online.leaveRoom}
         />
-        {onlineState.phase === 'finished' && (
-          <div className="flex justify-center">
-            <button
-              type="button"
-              disabled={onlineState.myRematchVoted}
-              onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[42px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
-            >
-              {onlineState.myRematchVoted
-                ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
-                : `Revancha (${onlineState.rematchVotes}/${onlineState.players.length})`}
-            </button>
-          </div>
-        )}
 
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 shrink-0">
           {onlineState.players.map((p) => (
             <div
               key={p.seat}
-              className={`rounded-xl border p-2 text-center text-xs ${
+              className={`rounded-xl border p-1.5 text-center text-[11px] ${
                 onlineState.turnSeat === p.seat && onlineState.phase === 'playing'
                   ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
                   : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
               }`}
             >
-              <div className="font-bold text-neutral-900 dark:text-white">
+              <div className="font-bold text-neutral-900 dark:text-white leading-tight">
                 J{p.seat + 1} {p.seat === mySeat ? '(Tú)' : ''}
               </div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              <div className="text-[10px] text-neutral-500 dark:text-neutral-400">
                 {p.finishOrder !== null
                   ? roleTitle(p.finishOrder, onlineState.players.length)
                   : p.passedThisTrick
@@ -434,30 +420,43 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
           ))}
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3">
-          <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+        <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
+          <div className="text-[11px] sm:text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
             {onlineState.lastEventText}
           </div>
           {onlineState.tableCards.length > 0 ? (
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
               {onlineState.tableCards.map((c) => (
-                <SpanishCardView key={c.id} card={c} />
+                <SpanishCardView key={c.id} card={c} compact />
               ))}
             </div>
           ) : (
-            <div className="h-20 sm:h-24 flex items-center justify-center text-xs text-neutral-400 dark:text-neutral-500 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl px-6">
+            <div className="h-16 flex items-center justify-center text-xs text-neutral-400 dark:text-neutral-500 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl px-5">
               Mesa limpia — abre con cualquier grupo igual
             </div>
+          )}
+          {onlineState.phase === 'finished' && (
+            <button
+              type="button"
+              disabled={onlineState.myRematchVoted}
+              onClick={() => online.sendAction({ type: 'room:rematch' })}
+              className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+            >
+              {onlineState.myRematchVoted
+                ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
+                : `Revancha (${onlineState.rematchVotes}/${onlineState.players.length})`}
+            </button>
           )}
         </div>
 
         {onlineState.phase === 'playing' && (
-          <div className="flex flex-col gap-2.5">
-            <div className="flex flex-wrap justify-center gap-1.5">
+          <div className="shrink-0 flex flex-col gap-1.5">
+            <div className="flex flex-wrap justify-center gap-1 sm:gap-1.5">
               {onlineState.myHand.map((card) => (
                 <SpanishCardView
                   key={card.id}
                   card={card}
+                  compact
                   selected={selectedIds.includes(card.id)}
                   disabled={!isMyTurn}
                   onClick={() => toggleCard(card)}
@@ -473,7 +472,7 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
                   online.sendAction({ type: 'presidente:play', cardIds: selectedIds });
                   setSelectedIds([]);
                 }}
-                className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 cursor-pointer"
+                className="min-h-[40px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
               >
                 Jugar ({selectedIds.length})
               </button>
@@ -485,7 +484,7 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
                   online.sendAction({ type: 'presidente:pass' });
                   setSelectedIds([]);
                 }}
-                className="min-h-[44px] px-5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 text-sm font-semibold disabled:opacity-40 cursor-pointer"
+                className="min-h-[40px] px-5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
               >
                 Pasar
               </button>
@@ -514,23 +513,23 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
-      <div className="grid grid-cols-4 gap-1.5">
+    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between gap-1.5 sm:gap-2 p-1.5 sm:p-3 overflow-hidden">
+      <div className="grid grid-cols-4 gap-1.5 shrink-0">
         {[0, 1, 2, 3].map((s) => {
           const finIdx = local.finishOrder.indexOf(s);
           return (
             <div
               key={s}
-              className={`rounded-xl border p-2 text-center text-xs ${
+              className={`rounded-xl border p-1.5 text-center text-[11px] ${
                 local.turnSeat === s && local.phase === 'playing'
                   ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
                   : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
               }`}
             >
-              <div className="font-bold text-neutral-900 dark:text-white">
+              <div className="font-bold text-neutral-900 dark:text-white leading-tight">
                 {s === 0 ? 'Tú' : `Bot ${s}`}
               </div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              <div className="text-[10px] text-neutral-500 dark:text-neutral-400">
                 {finIdx >= 0
                   ? roleTitle(finIdx, 4)
                   : local.passed[s]
@@ -542,32 +541,35 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
         })}
       </div>
 
-      <TurnTimerBar timer={presidenteTimer} label="Tu turno" compact />
+      <div className="shrink-0">
+        <TurnTimerBar timer={presidenteTimer} label="Tu turno" compact />
+      </div>
 
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3">
-        <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+      <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
+        <div className="text-[11px] sm:text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
           {local.lastEventText}
         </div>
         {local.tableCards.length > 0 ? (
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
             {local.tableCards.map((c) => (
-              <SpanishCardView key={c.id} card={c} />
+              <SpanishCardView key={c.id} card={c} compact />
             ))}
           </div>
         ) : (
-          <div className="h-20 sm:h-24 flex items-center justify-center text-xs text-neutral-400 dark:text-neutral-500 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl px-6">
+          <div className="h-16 flex items-center justify-center text-xs text-neutral-400 dark:text-neutral-500 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl px-5 text-center">
             Mesa limpia — tira carta única o pareja/trío igual (el 2 corta todo)
           </div>
         )}
       </div>
 
       {local.phase === 'playing' ? (
-        <div className="flex flex-col gap-2.5">
-          <div className="flex flex-wrap justify-center gap-1.5">
+        <div className="shrink-0 flex flex-col gap-1.5">
+          <div className="flex flex-wrap justify-center gap-1 sm:gap-1.5">
             {myHand.map((card) => (
               <SpanishCardView
                 key={card.id}
                 card={card}
+                compact
                 selected={selectedIds.includes(card.id)}
                 disabled={!isMyTurn}
                 onClick={() => toggleLocalCard(card)}
@@ -584,7 +586,7 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
                 setSelectedIds([]);
                 applyLocalMove(0, toPlay);
               }}
-              className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 cursor-pointer"
+              className="min-h-[40px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
             >
               Jugar ({selectedIds.length})
             </button>
@@ -596,14 +598,14 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
                 setSelectedIds([]);
                 applyLocalMove(0, null);
               }}
-              className="min-h-[44px] px-5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 text-sm font-semibold disabled:opacity-40 cursor-pointer"
+              className="min-h-[40px] px-5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
             >
               Pasar
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex justify-center">
+        <div className="shrink-0 flex justify-center">
           <button
             type="button"
             onClick={() => {
@@ -611,7 +613,7 @@ export const PresidenteGame: React.FC<PresidenteGameProps> = ({
               setRoundNonce((n) => n + 1);
               setLocal(createLocalPresidente());
             }}
-            className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+            className="min-h-[42px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
           >
             Nueva partida
           </button>

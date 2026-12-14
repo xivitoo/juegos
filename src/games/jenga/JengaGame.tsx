@@ -803,7 +803,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
     isTurnActive: playerCount > 1 && !collapsed && forfeitWinner === null,
     turnKey: `${turnSeat}-${moves}-${eliminatedSeats.join(',')}`,
     strikeKey: turnSeat,
-    durationSec: 35,
+    durationSec: 75,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (collapsedRef.current || forfeitWinner !== null || playerCount <= 1) return;
@@ -870,14 +870,14 @@ export const JengaGame: React.FC<JengaGameProps> = ({
   };
 
   return (
-    <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-6 pb-2 gap-2 overflow-y-auto native-scroll">
+    <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-5 py-1 gap-1.5 overflow-hidden">
       {playerCount > 1 && (
         <TurnTimerBar timer={turnTimer} label={`Turno de J${turnSeat + 1}`} compact />
       )}
 
       {/* Compact HUD */}
-      <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-xs">
+        <div className="flex items-center gap-2 min-w-0">
           {playerCount > 1 && (
             <span className="font-bold text-neutral-950 dark:text-white shrink-0">
               Turno: J{turnSeat + 1}
@@ -911,7 +911,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
       </div>
 
       {/* 3D WebGL Viewport */}
-      <div className="relative flex-1 min-h-[200px] rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-[#111111]">
+      <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-[#111111]">
         <div ref={mountRef} className="w-full h-full touch-none" />
 
         {webglError && (

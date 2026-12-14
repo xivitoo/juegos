@@ -350,7 +350,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
     enabled: mode !== 'online' && local.phase === 'playing',
     isTurnActive: local.phase === 'playing' && local.turnSeat === 0,
     turnKey: `${local.turnSeat}-${local.chain.length}-${local.boneyard.length}-${local.passes}`,
-    durationSec: 35,
+    durationSec: 70,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (mode === 'online' || local.phase !== 'playing' || local.turnSeat !== 0) return;
@@ -418,7 +418,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
       : null;
 
     return (
-      <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
+      <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between gap-1.5 sm:gap-2 p-1.5 sm:p-2 overflow-hidden">
         <OnlineRoomBar
           gameId="domino"
           gameName="Dominó"
@@ -426,12 +426,12 @@ export const DominoGame: React.FC<DominoGameProps> = ({
           onLeaveRoom={online.leaveRoom}
         />
         {onlineState.phase === 'finished' && (
-          <div className="flex justify-center">
+          <div className="shrink-0 flex justify-center">
             <button
               type="button"
               disabled={onlineState.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[42px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
@@ -440,32 +440,32 @@ export const DominoGame: React.FC<DominoGameProps> = ({
           </div>
         )}
 
-        <div className={`grid ${onlineState.players.length <= 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
+        <div className={`shrink-0 grid ${onlineState.players.length <= 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
           {onlineState.players.map((p) => (
             <div
               key={p.seat}
-              className={`rounded-xl border p-2 text-center text-xs ${
+              className={`rounded-xl border px-2 py-1 text-center text-xs ${
                 onlineState.turnSeat === p.seat && onlineState.phase === 'playing'
                   ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
                   : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
               }`}
             >
-              <div className="font-bold text-neutral-900 dark:text-white">
+              <div className="font-bold text-neutral-900 dark:text-white truncate">
                 J{p.seat + 1} {p.seat === mySeat ? '(Tú)' : ''}
               </div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                {p.tileCount} fichas {p.pipSum !== null ? `(${p.pipSum} pts)` : ''}
+              <div className="text-[11px] font-mono-tabular text-neutral-500 dark:text-neutral-400">
+                {p.tileCount}f {p.pipSum !== null ? `(${p.pipSum}p)` : ''}
               </div>
             </div>
           ))}
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-3 flex flex-col items-center gap-3">
-          <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+        <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 flex flex-col items-center gap-2 overflow-hidden">
+          <div className="shrink-0 text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center line-clamp-1">
             {onlineState.lastEventText}
           </div>
           {onlineState.chain.length > 0 ? (
-            <div className="flex flex-wrap justify-center items-center gap-1.5">
+            <div className="flex-1 min-h-0 w-full overflow-y-auto native-scroll flex flex-wrap justify-center content-center items-center gap-1.5 p-1">
               {onlineState.chain.map((t) => (
                 <DominoTileView
                   key={t.id}
@@ -477,12 +477,14 @@ export const DominoGame: React.FC<DominoGameProps> = ({
               ))}
             </div>
           ) : (
-            <div className="py-6 text-xs text-neutral-400">Mesa vacía — coloca la primera ficha</div>
+            <div className="flex-1 flex items-center justify-center text-xs text-neutral-400">
+              Mesa vacía — coloca la primera ficha
+            </div>
           )}
         </div>
 
         {onlineState.phase === 'playing' && (
-          <div className="flex flex-col gap-2.5 items-center">
+          <div className="shrink-0 flex flex-col gap-1.5 items-center pb-0.5">
             {selectedTile && selectedFit && (
               <div className="flex gap-2">
                 {onlineState.chain.length === 0 ? (
@@ -492,7 +494,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                       online.sendAction({ type: 'domino:play', tileId: selectedTile.id, end: 'left' });
                       setSelectedTileId(null);
                     }}
-                    className="min-h-[44px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
+                    className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
                   >
                     Colocar en mesa
                   </button>
@@ -505,7 +507,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                           online.sendAction({ type: 'domino:play', tileId: selectedTile.id, end: 'left' });
                           setSelectedTileId(null);
                         }}
-                        className="min-h-[44px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
+                        className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
                       >
                         ← Izquierda ({onlineState.leftEnd})
                       </button>
@@ -517,7 +519,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                           online.sendAction({ type: 'domino:play', tileId: selectedTile.id, end: 'right' });
                           setSelectedTileId(null);
                         }}
-                        className="min-h-[44px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
+                        className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
                       >
                         Derecha ({onlineState.rightEnd}) →
                       </button>
@@ -527,7 +529,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
               </div>
             )}
 
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="flex flex-wrap justify-center gap-1.5 max-h-[128px] overflow-y-auto native-scroll py-0.5">
               {onlineState.myHand.map((tile) => {
                 const fit = canPlaceDominoTile(tile, onlineState.leftEnd, onlineState.rightEnd);
                 const playable = isMyTurn && (fit.canLeft || fit.canRight);
@@ -537,6 +539,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                     a={tile.a}
                     b={tile.b}
                     vertical
+                    compact
                     highlighted={playable}
                     selected={selectedTileId === tile.id}
                     disabled={!playable}
@@ -564,7 +567,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                   <button
                     type="button"
                     onClick={() => online.sendAction({ type: 'domino:draw' })}
-                    className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+                    className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
                   >
                     Robar del pozo ({onlineState.boneyardCount})
                   </button>
@@ -572,7 +575,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                   <button
                     type="button"
                     onClick={() => online.sendAction({ type: 'domino:pass' })}
-                    className="min-h-[44px] px-5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-sm font-semibold cursor-pointer"
+                    className="min-h-[40px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs sm:text-sm font-semibold cursor-pointer"
                   >
                     Pasar turno
                   </button>
@@ -597,12 +600,12 @@ export const DominoGame: React.FC<DominoGameProps> = ({
     : null;
 
   return (
-    <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
-      <div className={`grid ${local.playerCount === 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
+    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between gap-1.5 sm:gap-2 p-1.5 sm:p-2 overflow-hidden">
+      <div className={`shrink-0 grid ${local.playerCount === 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
         {local.hands.map((h, s) => (
           <div
             key={s}
-            className={`rounded-xl border p-2 text-center text-xs ${
+            className={`rounded-xl border px-2 py-1 text-center text-xs ${
               local.turnSeat === s && local.phase === 'playing'
                 ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
                 : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
@@ -611,21 +614,23 @@ export const DominoGame: React.FC<DominoGameProps> = ({
             <div className="font-bold text-neutral-900 dark:text-white">
               {s === 0 ? 'Tú' : `Bot ${s}`}
             </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] font-mono-tabular text-neutral-500 dark:text-neutral-400">
               {h.length} fichas
             </div>
           </div>
         ))}
       </div>
 
-      <TurnTimerBar timer={dominoTimer} label="Tu turno" compact />
+      <div className="shrink-0">
+        <TurnTimerBar timer={dominoTimer} label="Tu turno" compact />
+      </div>
 
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-3 flex flex-col items-center gap-3">
-        <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+      <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 flex flex-col items-center gap-2 overflow-hidden">
+        <div className="shrink-0 text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center line-clamp-1">
           {local.lastEventText}
         </div>
         {local.chain.length > 0 ? (
-          <div className="flex flex-wrap justify-center items-center gap-1.5">
+          <div className="flex-1 min-h-0 w-full overflow-y-auto native-scroll flex flex-wrap justify-center content-center items-center gap-1.5 p-1">
             {local.chain.map((t) => (
               <DominoTileView
                 key={t.id}
@@ -637,12 +642,14 @@ export const DominoGame: React.FC<DominoGameProps> = ({
             ))}
           </div>
         ) : (
-          <div className="py-6 text-xs text-neutral-400">Mesa vacía — coloca tu ficha</div>
+          <div className="flex-1 flex items-center justify-center text-xs text-neutral-400">
+            Mesa vacía — coloca tu ficha
+          </div>
         )}
       </div>
 
       {local.phase === 'playing' ? (
-        <div className="flex flex-col gap-2.5 items-center">
+        <div className="shrink-0 flex flex-col gap-1.5 items-center pb-0.5">
           {selectedTile && selectedFit && (
             <div className="flex gap-2">
               {selectedFit.canLeft && (
@@ -652,7 +659,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                     playLocalDomino(0, selectedTile.id, 'left');
                     setSelectedTileId(null);
                   }}
-                  className="min-h-[44px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
                 >
                   ← Izquierda ({local.leftEnd})
                 </button>
@@ -664,7 +671,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                     playLocalDomino(0, selectedTile.id, 'right');
                     setSelectedTileId(null);
                   }}
-                  className="min-h-[44px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
                 >
                   Derecha ({local.rightEnd}) →
                 </button>
@@ -672,7 +679,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
             </div>
           )}
 
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="flex flex-wrap justify-center gap-1.5 max-h-[128px] overflow-y-auto native-scroll py-0.5">
             {local.hands[0].map((tile) => {
               const fit = canPlaceDominoTile(tile, local.leftEnd, local.rightEnd);
               const playable = isMyTurn && (fit.canLeft || fit.canRight);
@@ -682,6 +689,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                   a={tile.a}
                   b={tile.b}
                   vertical
+                  compact
                   highlighted={playable}
                   selected={selectedTileId === tile.id}
                   disabled={!playable}
@@ -709,7 +717,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                 <button
                   type="button"
                   onClick={() => drawLocalDomino(0)}
-                  className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
                 >
                   Robar del pozo ({local.boneyard.length})
                 </button>
@@ -717,7 +725,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
                 <button
                   type="button"
                   onClick={() => passLocalDomino(0)}
-                  className="min-h-[44px] px-5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-sm font-semibold cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs sm:text-sm font-semibold cursor-pointer"
                 >
                   Pasar turno
                 </button>
@@ -726,7 +734,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
           )}
         </div>
       ) : (
-        <div className="flex justify-center">
+        <div className="shrink-0 flex justify-center pb-0.5">
           <button
             type="button"
             onClick={() => {
@@ -734,7 +742,7 @@ export const DominoGame: React.FC<DominoGameProps> = ({
               setRoundNonce((n) => n + 1);
               setLocal(createLocalDomino(localCount));
             }}
-            className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+            className="min-h-[42px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
           >
             Nueva partida
           </button>

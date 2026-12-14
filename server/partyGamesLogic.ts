@@ -348,7 +348,7 @@ export function createInitialPinturillo(): PinturilloInternal {
     wordChoices: [],
     secretWord: '',
     revealedIndices: new Set(),
-    timeLeft: 75,
+    timeLeft: 90,
     strokes: [],
     chat: [],
     scores: [],
@@ -394,7 +394,7 @@ function beginDrawingPhase(g: PinturilloInternal, chosenWord: string, ctx: Extra
   g.phase = 'drawing';
   g.secretWord = chosenWord;
   g.revealedIndices = new Set();
-  g.timeLeft = 75;
+  g.timeLeft = 90;
   g.strokes = [];
   g.guessedThisTurn.fill(false);
   g.statusText = `J${g.drawerSeat + 1} está dibujando (${chosenWord.length} letras)`;
@@ -402,8 +402,8 @@ function beginDrawingPhase(g: PinturilloInternal, chosenWord: string, ctx: Extra
   ctx.addInterval(() => {
     if (g.phase !== 'drawing') return;
     g.timeLeft -= 1;
-    // Progressive letter hints at 45s and 20s
-    if ((g.timeLeft === 45 || g.timeLeft === 20) && g.revealedIndices.size < Math.floor(g.secretWord.length / 2)) {
+    // Progressive letter hints at 55s and 25s
+    if ((g.timeLeft === 55 || g.timeLeft === 25) && g.revealedIndices.size < Math.floor(g.secretWord.length / 2)) {
       const hidden = [];
       for (let i = 0; i < g.secretWord.length; i++) {
         if (!g.revealedIndices.has(i) && g.secretWord[i] !== ' ') hidden.push(i);
@@ -449,7 +449,7 @@ function setupPinturilloTurn(g: PinturilloInternal, ctx: ExtraRoomCtx): void {
   g.strokes = [];
   g.guessedThisTurn.fill(false);
   g.phase = 'choosing';
-  g.timeLeft = 12;
+  g.timeLeft = 35;
   g.statusText = `J${g.drawerSeat + 1} está eligiendo palabra...`;
 
   ctx.addInterval(() => {
@@ -702,8 +702,8 @@ export function normalizePuebloConfig(
     hunterRevenge: raw?.hunterRevenge !== false,
     mayorDoubleVote: raw?.mayorDoubleVote !== false,
     revealRoleOnDeath: raw?.revealRoleOnDeath !== false,
-    nightSeconds: Math.max(15, Math.min(120, Math.round(raw?.nightSeconds ?? 40))),
-    daySeconds: Math.max(20, Math.min(180, Math.round(raw?.daySeconds ?? 60))),
+    nightSeconds: Math.max(20, Math.min(180, Math.round(raw?.nightSeconds ?? 60))),
+    daySeconds: Math.max(30, Math.min(240, Math.round(raw?.daySeconds ?? 90))),
   };
 }
 
@@ -768,7 +768,7 @@ export function createInitialPueblo(): PuebloInternal {
     seerFindings: [],
     dayVotes: [],
     chat: [],
-    timeLeft: 40,
+    timeLeft: 60,
     lastDawnText: 'Esperando al menos 4 jugadores...',
     winnerSide: null,
     rematchVotes: [],

@@ -234,7 +234,7 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
     const isDrawer = onlineState.drawerSeat === online.room.mySeat;
 
     return (
-      <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-6 pb-2 gap-2 overflow-y-auto native-scroll">
+      <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-6 pb-2 gap-1.5 sm:gap-2 overflow-hidden">
         <OnlineRoomBar
           gameId="pinturillo"
           gameName="Pinturillo"
@@ -243,7 +243,7 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
         />
 
         {/* Word / Timer Header */}
-        <div className="shrink-0 flex items-center justify-between gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 text-xs">
+        <div className="shrink-0 flex items-center justify-between gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-1.5 text-xs">
           <span className="font-bold text-neutral-950 dark:text-white shrink-0">
             Ronda {onlineState.round}/{onlineState.totalRounds}
           </span>
@@ -256,10 +256,10 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
         </div>
 
         {/* Main Workspace: Canvas + Chat/Players */}
-        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-2">
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-1.5 sm:gap-2 overflow-hidden">
           {/* Canvas Column */}
-          <div className="relative flex-1 min-h-[190px] sm:min-h-[240px] flex flex-col gap-1.5">
-            <div className="relative flex-1 min-h-[175px] rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden bg-white dark:bg-[#141414]">
+          <div className="relative flex-1 min-h-0 flex flex-col gap-1.5">
+            <div className="relative flex-1 min-h-[120px] rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden bg-white dark:bg-[#141414]">
               <canvas
                 ref={canvasRef}
                 width={640}
@@ -398,7 +398,7 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
           </div>
 
           {/* Players & Guess Chat Sidebar */}
-          <div className="shrink-0 lg:w-64 h-32 sm:h-40 lg:h-auto flex flex-col rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] overflow-hidden">
+          <div className="shrink-0 lg:w-64 h-28 sm:h-36 lg:h-auto flex flex-col rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] overflow-hidden">
             <div className="shrink-0 px-2.5 py-1.5 border-b border-neutral-100 dark:border-neutral-800 flex items-center gap-1.5 overflow-x-auto native-scroll text-[11px]">
               {onlineState.players.map((p) => (
                 <span
@@ -490,8 +490,8 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
   };
 
   return (
-    <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-6 pb-2 gap-2 overflow-y-auto native-scroll">
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 text-xs">
+    <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-6 pb-2 gap-1.5 sm:gap-2 overflow-hidden">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-1.5 text-xs">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -509,7 +509,7 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
         </div>
       </div>
 
-      <div className="flex-1 min-h-[200px] rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden bg-white dark:bg-[#141414]">
+      <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden bg-white dark:bg-[#141414]">
         <canvas
           ref={canvasRef}
           width={640}

@@ -157,7 +157,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
     const isImp = onlineState.myRole === 'impostor';
 
     return (
-      <div className="w-full h-full flex flex-col max-w-3xl mx-auto px-2.5 sm:px-6 pb-2 gap-2.5 overflow-y-auto native-scroll">
+      <div className="w-full h-full flex flex-col max-w-3xl mx-auto px-2.5 sm:px-6 pb-2 gap-2 overflow-hidden">
         <OnlineRoomBar
           gameId="impostor"
           gameName="El Impostor"
@@ -166,7 +166,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
         />
 
         {/* Secret Role Card */}
-        <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3.5 flex items-center justify-between gap-3">
+        <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               Tu tarjeta secreta · Categoría: {onlineState.category}
@@ -193,19 +193,19 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
               soundService.tap();
               setHideMyCard((v) => !v);
             }}
-            className="min-h-[40px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs font-semibold text-neutral-700 dark:text-neutral-200 shrink-0"
+            className="min-h-[38px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs font-semibold text-neutral-700 dark:text-neutral-200 shrink-0"
           >
             {hideMyCard ? 'Mostrar' : 'Ocultar'}
           </button>
         </div>
 
         {/* Status Banner */}
-        <div className="shrink-0 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 py-2 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+        <div className="shrink-0 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
           {onlineState.lastEventText}
         </div>
 
         {/* Players & Clues / Votes */}
-        <div className="flex-1 min-h-[140px] overflow-y-auto native-scroll grid grid-cols-1 sm:grid-cols-2 gap-2 content-start">
+        <div className="flex-1 min-h-0 overflow-y-auto native-scroll grid grid-cols-1 sm:grid-cols-2 gap-2 content-start">
           {onlineState.players.map((p) => {
             const isMe = p.seat === onlineState.mySeat;
             const revealedImp = onlineState.impostorSeats?.includes(p.seat);
@@ -385,9 +385,9 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
   const localCurrentIsImp = local.impostorSeats.includes(local.peekIdx);
 
   return (
-    <div className="w-full h-full flex flex-col max-w-2xl mx-auto px-3 sm:px-6 py-2 gap-3 overflow-y-auto native-scroll justify-start sm:justify-center">
+    <div className="w-full h-full flex flex-col max-w-2xl mx-auto px-3 sm:px-6 py-2 gap-2 overflow-hidden">
       {/* Player Count Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3">
         <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
           Jugadores presenciales:
         </span>
@@ -401,7 +401,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                 setLocalCount(n);
                 setLocal(createLocalMatch(n));
               }}
-              className={`h-9 w-9 rounded-xl text-xs font-bold transition-colors ${
+              className={`h-8 w-8 sm:h-9 sm:w-9 rounded-xl text-xs font-bold transition-colors ${
                 localCount === n
                   ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
                   : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300'
@@ -413,8 +413,9 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
         </div>
       </div>
 
+      <div className="flex-1 min-h-0 flex flex-col justify-center overflow-y-auto native-scroll">
       {local.phase === 'reveal' && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-6 text-center space-y-4">
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 sm:p-6 text-center space-y-3 sm:space-y-4">
           <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
             Categoría: {local.category} · Turno secreto
           </div>
@@ -499,7 +500,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {local.alive.map((isAlive, idx) =>
               isAlive ? (
                 <button
@@ -626,6 +627,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 };

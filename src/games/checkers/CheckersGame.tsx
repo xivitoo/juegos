@@ -290,7 +290,7 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
     isTurnActive: !local.winner && (mode === 'local' || local.turn === 'w'),
     turnKey: localTurnKey,
     strikeKey: mode === 'local' ? local.turn : 'w',
-    durationSec: 40,
+    durationSec: 80,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       setSelected(null);
@@ -393,7 +393,7 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
   };
 
   return (
-    <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-2 overflow-y-auto native-scroll">
+    <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-1.5 sm:gap-2 overflow-hidden">
       {isOnlineActive && online.room && (
         <OnlineRoomBar
           gameId="checkers"
@@ -448,8 +448,11 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
       </div>
 
       {/* 8x8 Board */}
-      <div className="flex-1 flex items-center justify-center min-h-0">
-        <div className="w-[min(90vw,48dvh)] sm:w-[min(86vw,56dvh)] max-w-[430px] aspect-square rounded-2xl border-2 border-neutral-800 dark:border-neutral-600 overflow-hidden shadow-md grid grid-cols-8 grid-rows-8">
+      <div className="flex-1 flex items-center justify-center min-h-0 w-full" style={{ containerType: 'size' }}>
+        <div
+          className="aspect-square rounded-2xl border-2 border-neutral-800 dark:border-neutral-600 overflow-hidden shadow-md grid grid-cols-8 grid-rows-8"
+          style={{ width: 'min(100cqw, 100cqh, 460px)' }}
+        >
           {rowIndices.map((r) =>
             colIndices.map((c) => {
               const isDarkSq = (r + c) % 2 === 1;

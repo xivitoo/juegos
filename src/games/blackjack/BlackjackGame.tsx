@@ -116,8 +116,8 @@ const PlayingCardView: React.FC<{
 }> = ({ card, hidden, compact = false, anim = 'deal' }) => {
   const animClass = anim === 'flip' ? 'animate-card-flip' : 'animate-card-deal';
   const dims = compact
-    ? 'w-[44px] h-[64px] sm:w-[62px] sm:h-[88px]'
-    : 'w-[52px] h-[74px] sm:w-20 sm:h-28';
+    ? 'w-[42px] h-[60px] sm:w-[58px] sm:h-[82px]'
+    : 'w-[48px] h-[68px] sm:w-[68px] sm:h-[96px]';
 
   if (hidden || !card) {
     return (
@@ -634,7 +634,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       (onlineState.seats[1].nextRoundReady ? 1 : 0);
 
     return (
-      <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-1.5">
+      <div className="w-full h-full max-w-3xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1 overflow-hidden">
         <OnlineRoomBar
           gameId="blackjack"
           gameName="Blackjack"
@@ -648,7 +648,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
             <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">
               Tus Xoin
             </div>
-            <div className="font-mono-tabular text-base sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
               {displayedBank.toLocaleString('es-ES')}
             </div>
           </div>
@@ -669,7 +669,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                 soundService.win();
                 onChipsChange(storageService.claimRescueXoin('Rescate Blackjack'));
               }}
-              className="min-h-[36px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold shrink-0"
+              className="min-h-[34px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold shrink-0"
             >
               Rescate +50
             </button>
@@ -677,7 +677,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
         </div>
 
         {/* Table Center: Dealer + Both Seats */}
-        <div className="flex-1 min-h-0 overflow-y-auto native-scroll flex flex-col justify-evenly gap-2 py-1">
+        <div className="flex-1 min-h-0 overflow-hidden flex flex-col justify-evenly gap-1.5 py-0.5">
           {/* Dealer */}
           <div className="flex flex-col items-center gap-1 shrink-0">
             <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
@@ -909,12 +909,12 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       : 0;
 
   return (
-    <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6">
+    <div className="w-full h-full max-w-3xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 overflow-hidden">
       {/* Bank header + Shoe indicator */}
-      <div className="shrink-0 flex items-center justify-between gap-2 py-1.5 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
         <div>
-          <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Cartera Xoin</div>
-          <div className="font-mono-tabular text-lg sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+          <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">Cartera Xoin</div>
+          <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
             {chips.toLocaleString('es-ES')}
           </div>
         </div>
@@ -925,7 +925,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
             disabled={phase === 'playing' || phase === 'dealing' || isShuffling}
             onClick={triggerReshuffle}
             title="Barajar mazo"
-            className="min-h-[36px] px-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] flex items-center gap-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 disabled:opacity-50"
+            className="min-h-[34px] px-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] flex items-center gap-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 disabled:opacity-50"
           >
             <div className="relative w-4 h-5 flex items-center justify-center">
               <span
@@ -951,7 +951,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                 soundService.win();
                 onChipsChange(storageService.claimRescueXoin('Rescate Blackjack'));
               }}
-              className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+              className="min-h-[34px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
             >
               Rescate +50 Xoin
             </button>
@@ -960,12 +960,12 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       </div>
 
       {/* Table center */}
-      <div className="flex-1 min-h-0 overflow-y-auto native-scroll flex flex-col justify-evenly sm:justify-center gap-2.5 sm:gap-5 py-1.5">
+      <div className="flex-1 min-h-0 overflow-hidden flex flex-col justify-evenly sm:justify-center gap-1.5 sm:gap-4 py-1">
         {isShuffling ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-6">
-            <div className="relative w-20 h-24 flex items-center justify-center">
-              <div className="w-[52px] h-[74px] sm:w-16 sm:h-24 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-left" />
-              <div className="absolute w-[52px] h-[74px] sm:w-16 sm:h-24 rounded-xl bg-neutral-800 dark:bg-neutral-300 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-right" />
+          <div className="flex flex-col items-center justify-center gap-2 py-4">
+            <div className="relative w-20 h-20 flex items-center justify-center">
+              <div className="w-[48px] h-[68px] sm:w-16 sm:h-24 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-left" />
+              <div className="absolute w-[48px] h-[68px] sm:w-16 sm:h-24 rounded-xl bg-neutral-800 dark:bg-neutral-300 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-right" />
             </div>
             <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
               Barajando mazo...
@@ -973,7 +973,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
           </div>
         ) : (
           <>
-            <div className="flex flex-col items-center gap-1.5 shrink-0">
+            <div className="flex flex-col items-center gap-1 shrink-0">
               <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
                 <span>Banca</span>
                 {dealerCards.length > 0 && (
@@ -985,7 +985,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                   </>
                 )}
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 min-h-[76px] sm:min-h-[116px]">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[96px]">
                 {dealerCards.length === 0 ? (
                   <div className="text-xs text-neutral-400">Selecciona tu apuesta y reparte</div>
                 ) : (

@@ -228,7 +228,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
     isTurnActive: winner === null && (mode === 'local' || turn === 0),
     turnKey: `${turn}-${localMoveCount}`,
     strikeKey: mode === 'ai' ? 'human' : turn,
-    durationSec: 25,
+    durationSec: 50,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (winner !== null) return;
@@ -355,9 +355,9 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
   })();
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-start sm:justify-center px-3 sm:px-6 py-2 gap-2.5 sm:gap-4 max-w-md mx-auto overflow-y-auto native-scroll">
+    <div className="w-full h-full flex flex-col items-center justify-between px-3 sm:px-6 py-1 sm:py-2 gap-1.5 sm:gap-2.5 max-w-md mx-auto overflow-hidden">
       {mode === 'online' && online.room && (
-        <div className="w-full">
+        <div className="w-full shrink-0">
           <OnlineRoomBar
             gameId="tictactoe"
             gameName="3 en Raya"
@@ -368,14 +368,16 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
       )}
 
       {mode !== 'online' && (
-        <TurnTimerBar
-          timer={turnTimer}
-          label={mode === 'local' ? (turn === 0 ? 'Turno J1 (X)' : 'Turno J2 (O)') : 'Tu turno (X)'}
-        />
+        <div className="w-full shrink-0">
+          <TurnTimerBar
+            timer={turnTimer}
+            label={mode === 'local' ? (turn === 0 ? 'Turno J1 (X)' : 'Turno J2 (O)') : 'Tu turno (X)'}
+          />
+        </div>
       )}
 
       {/* Scoreboard */}
-      <div className="w-full grid grid-cols-3 gap-2">
+      <div className="w-full shrink-0 grid grid-cols-3 gap-2">
         <div
           className={`rounded-xl border px-3 py-2 text-center transition-colors ${
             !isFinished && activeTurn === 0
@@ -415,7 +417,14 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
       </div>
 
       {/* 3x3 Board */}
-      <div className="w-full max-w-[min(84vw,46dvh,340px)] aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3 shadow-sm grid grid-cols-3 grid-rows-3 gap-2 sm:gap-2.5 shrink-0">
+      <div
+        className="flex-1 min-h-0 w-full flex items-center justify-center"
+        style={{ containerType: 'size' }}
+      >
+        <div
+          style={{ width: 'min(100cqw, 100cqh, 360px)' }}
+          className="aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3 shadow-sm grid grid-cols-3 grid-rows-3 gap-2 sm:gap-2.5 shrink-0"
+        >
         {activeBoard.map((cell, idx) => {
           const isWinCell = activeWinLine?.includes(idx) ?? false;
           return (
@@ -449,10 +458,11 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
             </button>
           );
         })}
+        </div>
       </div>
 
       {/* Actions */}
-      <div className="w-full max-w-[min(86vw,340px)] flex items-center justify-center gap-2 min-h-[44px]">
+      <div className="w-full shrink-0 max-w-[min(86vw,340px)] flex items-center justify-center gap-2 min-h-[44px]">
         {isFinished && (
           mode === 'online' ? (
             <button

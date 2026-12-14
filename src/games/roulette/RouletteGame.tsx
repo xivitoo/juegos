@@ -1370,9 +1370,9 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
   }
 
   return (
-    <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 gap-1.5 sm:gap-2 overflow-y-auto lg:overflow-hidden native-scroll">
+    <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 gap-1 sm:gap-2 overflow-hidden">
       {isOnline && room && onlineState && (
-        <div className="shrink-0 space-y-1.5">
+        <div className="shrink-0 space-y-1">
           <OnlineRoomBar
             gameId="roulette"
             gameName="Ruleta Europea"
@@ -1382,13 +1382,13 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           <div className="text-[11px] font-medium text-neutral-600 dark:text-neutral-300 px-1 truncate">
             {actionError || onlineState.lastEventText}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+          <div className="flex overflow-x-auto sm:grid sm:grid-cols-4 gap-1.5 native-scroll">
             {onlineState.players.map((p) => {
               const isMe = p.seat === onlineState.mySeat;
               return (
                 <div
                   key={p.seat}
-                  className={`rounded-xl border px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs ${
+                  className={`min-w-[130px] sm:min-w-0 shrink-0 rounded-xl border px-2 py-1 flex items-center justify-between gap-1.5 text-xs ${
                     isMe
                       ? 'border-neutral-900 dark:border-white bg-neutral-50 dark:bg-neutral-900/90'
                       : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717]'
@@ -1966,7 +1966,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                               type="button"
                               disabled={spinning}
                               onClick={() => handleNumberTap(num)}
-                              className={`relative w-full min-h-[44px] rounded-lg border font-mono-tabular text-xs font-bold flex items-center justify-center active:scale-[0.95] transition-all ${getCellColorClass(
+                              className={`relative w-full min-h-[36px] xl:min-h-[44px] rounded-lg border font-mono-tabular text-xs font-bold flex items-center justify-center active:scale-[0.95] transition-all ${getCellColorClass(
                                 num
                               )} ${
                                 isAnchor
@@ -2034,7 +2034,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                         type="button"
                         disabled={spinning}
                         onClick={() => placeBet(colId)}
-                        className="relative min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] font-mono-tabular text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center active:scale-[0.96]"
+                        className="relative min-h-[36px] xl:min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] font-mono-tabular text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center active:scale-[0.96]"
                       >
                         2:1
                         {renderBetBadge(colId)}

@@ -194,7 +194,7 @@ const SUIT_LABELS: Record<SpanishSuit, string> = {
 };
 
 const PONG_WIN_SCORE = 7;
-const WORDCHAIN_TURN_SEC = 20;
+const WORDCHAIN_TURN_SEC = 40;
 
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr];

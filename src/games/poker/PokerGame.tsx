@@ -57,7 +57,7 @@ const PokerCardView: React.FC<{ card?: PokerCardDTO; faceDown?: boolean; small?:
     return (
       <div
         className={`${
-          small ? 'w-9 h-13' : 'w-12 h-18 sm:w-14 sm:h-20'
+          small ? 'w-7 h-10 sm:w-8 sm:h-11' : 'w-11 h-16 sm:w-14 sm:h-20'
         } rounded-lg border border-neutral-500 bg-neutral-900 dark:bg-neutral-800 flex items-center justify-center text-[10px] font-bold text-neutral-500 select-none`}
       >
         ★
@@ -69,16 +69,16 @@ const PokerCardView: React.FC<{ card?: PokerCardDTO; faceDown?: boolean; small?:
   return (
     <div
       className={`${
-        small ? 'w-9 h-13 p-1' : 'w-12 h-18 sm:w-14 sm:h-20 p-1.5'
+        small ? 'w-7 h-10 p-0.5' : 'w-11 h-16 sm:w-14 sm:h-20 p-1 sm:p-1.5'
       } rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 flex flex-col justify-between shadow-sm select-none ${
         meta.red ? 'text-rose-600 dark:text-rose-400' : 'text-neutral-900 dark:text-white'
       }`}
     >
-      <span className="text-[11px] font-extrabold leading-none">{r}</span>
-      <span className={`${small ? 'text-sm' : 'text-lg sm:text-xl'} leading-none text-center`}>
+      <span className={`${small ? 'text-[9px]' : 'text-[10px] sm:text-[11px]'} font-extrabold leading-none`}>{r}</span>
+      <span className={`${small ? 'text-xs' : 'text-base sm:text-xl'} leading-none text-center`}>
         {meta.sym}
       </span>
-      <span className="text-[11px] font-extrabold leading-none text-right rotate-180">{r}</span>
+      <span className={`${small ? 'text-[9px]' : 'text-[10px] sm:text-[11px]'} font-extrabold leading-none text-right rotate-180`}>{r}</span>
     </div>
   );
 };
@@ -623,7 +623,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
     isTurnActive:
       local.turnSeat === 0 && !['showdown', 'finished'].includes(local.phase),
     turnKey: `${local.handNumber}-${local.phase}-${local.turnSeat ?? 'n'}-${local.pot}-${local.seats[0]?.betThisStreet ?? 0}`,
-    durationSec: 30,
+    durationSec: 75,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (mode !== 'ai' || aiStage !== 'playing' || local.turnSeat !== 0) return;
@@ -769,7 +769,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
     const toCall = me ? Math.max(0, onlineState.currentBet - me.betThisStreet) : 0;
 
     return (
-      <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
+      <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between gap-1.5 sm:gap-2 p-1.5 sm:p-3 overflow-hidden">
         <OnlineRoomBar
           gameId="poker"
           gameName="Póker Hold'em"
@@ -777,28 +777,11 @@ export const PokerGame: React.FC<PokerGameProps> = ({
           onLeaveRoom={online.leaveRoom}
         />
 
-        {onlineState.phase === 'finished' && (
-          <div className="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              disabled={onlineState.myRematchVoted || chips < onlineState.buyIn}
-              onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[42px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
-            >
-              {onlineState.myRematchVoted
-                ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
-                : chips < onlineState.buyIn
-                ? `Faltan Xoin (${onlineState.buyIn})`
-                : `Revancha (${onlineState.buyIn} Xoin)`}
-            </button>
-          </div>
-        )}
-
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 shrink-0">
           {onlineState.players.map((p) => (
             <div
               key={p.seat}
-              className={`rounded-xl border p-2 text-center text-xs ${
+              className={`rounded-xl border p-1.5 text-center text-[11px] ${
                 onlineState.turnSeat === p.seat
                   ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
                   : onlineState.winnerSeats.includes(p.seat)
@@ -806,17 +789,17 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                   : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
               } ${p.folded || p.busted ? 'opacity-55' : ''}`}
             >
-              <div className="font-bold">
+              <div className="font-bold leading-tight">
                 J{p.seat + 1} {onlineState.dealerSeat === p.seat ? 'Ⓓ' : ''}
               </div>
-              <div className="font-mono-tabular text-[11px] font-semibold text-neutral-700 dark:text-neutral-300">
-                {p.chips} Xoin
+              <div className="font-mono-tabular text-[10px] font-semibold text-neutral-700 dark:text-neutral-300">
+                {p.chips} X
               </div>
-              <div className="text-[10px] text-neutral-500 truncate">
+              <div className="text-[9px] text-neutral-500 truncate">
                 {p.lastAction ?? (p.busted ? 'Eliminado' : '—')}
               </div>
               {p.revealedCards && (
-                <div className="flex justify-center gap-0.5 mt-1">
+                <div className="flex justify-center gap-0.5 mt-0.5">
                   {p.revealedCards.map((c) => (
                     <PokerCardView key={c.id} card={c} small />
                   ))}
@@ -826,8 +809,8 @@ export const PokerGame: React.FC<PokerGameProps> = ({
           ))}
         </div>
 
-        <div className="rounded-2xl border border-emerald-800/30 dark:border-emerald-500/30 bg-emerald-950/90 text-white p-4 flex flex-col items-center gap-3">
-          <div className="text-xs font-semibold text-emerald-200 text-center">
+        <div className="flex-1 min-h-0 rounded-2xl border border-emerald-800/30 dark:border-emerald-500/30 bg-emerald-950/90 text-white p-2.5 sm:p-4 flex flex-col items-center justify-evenly gap-1.5 sm:gap-2.5 overflow-hidden">
+          <div className="text-[11px] sm:text-xs font-semibold text-emerald-200 text-center">
             Bote: {onlineState.pot} Xoin · {onlineState.lastEventText}
           </div>
           <div className="flex gap-1.5 justify-center flex-wrap">
@@ -839,81 +822,100 @@ export const PokerGame: React.FC<PokerGameProps> = ({
               />
             ))}
           </div>
-          <div className="flex gap-2 items-center pt-1">
+          <div className="flex gap-2 items-center">
             {onlineState.myCards.map((c) => (
               <PokerCardView key={c.id} card={c} />
             ))}
           </div>
         </div>
 
-        {onlineState.phase === 'showdown' && (
-          <div className="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => online.sendAction({ type: 'poker:next_hand' })}
-              className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
-            >
-              Siguiente mano
-            </button>
-            <button
-              type="button"
-              onClick={cashOutOnlineAndLeave}
-              className="min-h-[44px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white cursor-pointer"
-            >
-              Cobrar ({me?.chips ?? 0} Xoin) y salir
-            </button>
-          </div>
-        )}
+        <div className="shrink-0">
+          {onlineState.phase === 'finished' && (
+            <div className="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                disabled={onlineState.myRematchVoted || chips < onlineState.buyIn}
+                onClick={() => online.sendAction({ type: 'room:rematch' })}
+                className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              >
+                {onlineState.myRematchVoted
+                  ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
+                  : chips < onlineState.buyIn
+                  ? `Faltan Xoin (${onlineState.buyIn})`
+                  : `Revancha (${onlineState.buyIn} Xoin)`}
+              </button>
+            </div>
+          )}
 
-        {isMyTurn && me && (
-          <div className="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                soundService.tap();
-                online.sendAction({ type: 'poker:action', action: 'fold' });
-              }}
-              className="min-h-[44px] px-4 rounded-xl border border-rose-400 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer"
-            >
-              Retirarse
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                soundService.tap();
-                online.sendAction({ type: 'poker:action', action: 'check_call' });
-              }}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
-            >
-              {toCall === 0 ? 'Pasar (Check)' : `Igualar ${Math.min(me.chips, toCall)}`}
-            </button>
-            <button
-              type="button"
-              disabled={me.chips <= toCall}
-              onClick={() => {
-                soundService.tap();
-                online.sendAction({
-                  type: 'poker:action',
-                  action: 'raise',
-                  raiseTo: onlineState.currentBet + onlineState.minRaise * 2,
-                });
-              }}
-              className="min-h-[44px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
-            >
-              Subir +{onlineState.minRaise * 2}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                soundService.tap();
-                online.sendAction({ type: 'poker:action', action: 'allin' });
-              }}
-              className="min-h-[44px] px-4 rounded-xl bg-amber-500 text-neutral-950 text-xs font-black cursor-pointer"
-            >
-              All-In ({me.chips})
-            </button>
-          </div>
-        )}
+          {onlineState.phase === 'showdown' && (
+            <div className="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => online.sendAction({ type: 'poker:next_hand' })}
+                className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+              >
+                Siguiente mano
+              </button>
+              <button
+                type="button"
+                onClick={cashOutOnlineAndLeave}
+                className="min-h-[40px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white cursor-pointer"
+              >
+                Cobrar ({me?.chips ?? 0} Xoin) y salir
+              </button>
+            </div>
+          )}
+
+          {isMyTurn && me && (
+            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.tap();
+                  online.sendAction({ type: 'poker:action', action: 'fold' });
+                }}
+                className="min-h-[40px] px-3.5 rounded-xl border border-rose-400 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer"
+              >
+                Retirarse
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.tap();
+                  online.sendAction({ type: 'poker:action', action: 'check_call' });
+                }}
+                className="min-h-[40px] px-3.5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
+              >
+                {toCall === 0 ? 'Pasar (Check)' : `Igualar ${Math.min(me.chips, toCall)}`}
+              </button>
+              <button
+                type="button"
+                disabled={me.chips <= toCall}
+                onClick={() => {
+                  soundService.tap();
+                  online.sendAction({
+                    type: 'poker:action',
+                    action: 'raise',
+                    raiseTo: onlineState.currentBet + onlineState.minRaise * 2,
+                  });
+                }}
+                className="min-h-[40px] px-3.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+              >
+                Subir +{onlineState.minRaise * 2}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundService.tap();
+                  online.sendAction({ type: 'poker:action', action: 'allin' });
+                }}
+                className="min-h-[40px] px-3.5 rounded-xl bg-amber-500 text-neutral-950 text-xs font-black cursor-pointer"
+              >
+                All-In ({me.chips})
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -1028,12 +1030,12 @@ export const PokerGame: React.FC<PokerGameProps> = ({
     local.seats.filter((s) => !s.folded && !s.busted).length > 1;
 
   return (
-    <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
-      <div className="grid grid-cols-4 gap-1.5">
+    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between gap-1.5 sm:gap-2 p-1.5 sm:p-3 overflow-hidden">
+      <div className="grid grid-cols-4 gap-1.5 shrink-0">
         {local.seats.map((p, s) => (
           <div
             key={s}
-            className={`rounded-xl border p-2 text-center text-xs ${
+            className={`rounded-xl border p-1.5 text-center text-[11px] ${
               local.turnSeat === s
                 ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
                 : local.winnerSeats.includes(s)
@@ -1041,13 +1043,13 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                 : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
             } ${p.folded || p.busted ? 'opacity-55' : ''}`}
           >
-            <div className="font-bold">
+            <div className="font-bold leading-tight">
               {s === 0 ? 'Tú' : `Bot ${s}`} {local.dealerSeat === s ? 'Ⓓ' : ''}
             </div>
-            <div className="font-mono-tabular text-[11px] font-semibold">{p.chips} Xoin</div>
-            <div className="text-[10px] text-neutral-500 truncate">{p.lastAction ?? '—'}</div>
+            <div className="font-mono-tabular text-[10px] font-semibold">{p.chips} X</div>
+            <div className="text-[9px] text-neutral-500 truncate">{p.lastAction ?? '—'}</div>
             {showRevealed && s !== 0 && !p.folded && !p.busted && (
-              <div className="flex justify-center gap-0.5 mt-1">
+              <div className="flex justify-center gap-0.5 mt-0.5">
                 {p.cards.map((c) => (
                   <PokerCardView key={c.id} card={c} small />
                 ))}
@@ -1057,10 +1059,12 @@ export const PokerGame: React.FC<PokerGameProps> = ({
         ))}
       </div>
 
-      <TurnTimerBar timer={pokerTimer} label="Tu turno" compact />
+      <div className="shrink-0">
+        <TurnTimerBar timer={pokerTimer} label="Tu turno" compact />
+      </div>
 
-      <div className="rounded-2xl border border-emerald-800/30 bg-emerald-950/90 text-white p-4 flex flex-col items-center gap-3">
-        <div className="text-xs font-semibold text-emerald-200 text-center">
+      <div className="flex-1 min-h-0 rounded-2xl border border-emerald-800/30 bg-emerald-950/90 text-white p-2.5 sm:p-4 flex flex-col items-center justify-evenly gap-1.5 sm:gap-2.5 overflow-hidden">
+        <div className="text-[11px] sm:text-xs font-semibold text-emerald-200 text-center">
           Bote: {local.pot} Xoin · {local.lastEventText}
         </div>
         <div className="flex gap-1.5 justify-center flex-wrap">
@@ -1068,92 +1072,94 @@ export const PokerGame: React.FC<PokerGameProps> = ({
             <PokerCardView key={i} card={local.community[i]} faceDown={!local.community[i]} />
           ))}
         </div>
-        <div className="flex gap-2 items-center pt-1">
+        <div className="flex gap-2 items-center">
           {me.cards.map((c) => (
             <PokerCardView key={c.id} card={c} />
           ))}
         </div>
       </div>
 
-      {local.phase === 'showdown' && (
-        <div className="flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => setLocal((prev) => dealNewLocalHand(prev))}
-            className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
-          >
-            Siguiente mano
-          </button>
-          <button
-            type="button"
-            onClick={cashOutAiAndExit}
-            className="min-h-[44px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white cursor-pointer"
-          >
-            Cobrar ({me.chips} Xoin) y salir
-          </button>
-        </div>
-      )}
-      {local.phase === 'finished' && (
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              cashedOutLocalRef.current = false;
-              statsRecordedRef.current = false;
-              setAiStage('setup');
-            }}
-            className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
-          >
-            Nueva mesa
-          </button>
-        </div>
-      )}
+      <div className="shrink-0">
+        {local.phase === 'showdown' && (
+          <div className="flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setLocal((prev) => dealNewLocalHand(prev))}
+              className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+            >
+              Siguiente mano
+            </button>
+            <button
+              type="button"
+              onClick={cashOutAiAndExit}
+              className="min-h-[40px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white cursor-pointer"
+            >
+              Cobrar ({me.chips} Xoin) y salir
+            </button>
+          </div>
+        )}
+        {local.phase === 'finished' && (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                cashedOutLocalRef.current = false;
+                statsRecordedRef.current = false;
+                setAiStage('setup');
+              }}
+              className="min-h-[40px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+            >
+              Nueva mesa
+            </button>
+          </div>
+        )}
 
-      {isMyTurn && (
-        <div className="flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              soundService.tap();
-              actLocal(0, 'fold');
-            }}
-            className="min-h-[44px] px-4 rounded-xl border border-rose-400 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer"
-          >
-            Retirarse
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              soundService.tap();
-              actLocal(0, 'check_call');
-            }}
-            className="min-h-[44px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
-          >
-            {toCall === 0 ? 'Pasar' : `Igualar ${Math.min(me.chips, toCall)}`}
-          </button>
-          <button
-            type="button"
-            disabled={me.chips <= toCall}
-            onClick={() => {
-              soundService.tap();
-              actLocal(0, 'raise', local.currentBet + raiseStep);
-            }}
-            className="min-h-[44px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
-          >
-            Subir +{raiseStep}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              soundService.tap();
-              actLocal(0, 'allin');
-            }}
-            className="min-h-[44px] px-4 rounded-xl bg-amber-500 text-neutral-950 text-xs font-black cursor-pointer"
-          >
-            All-In ({me.chips})
-          </button>
-        </div>
-      )}
+        {isMyTurn && (
+          <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                actLocal(0, 'fold');
+              }}
+              className="min-h-[40px] px-3.5 rounded-xl border border-rose-400 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer"
+            >
+              Retirarse
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                actLocal(0, 'check_call');
+              }}
+              className="min-h-[40px] px-3.5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
+            >
+              {toCall === 0 ? 'Pasar' : `Igualar ${Math.min(me.chips, toCall)}`}
+            </button>
+            <button
+              type="button"
+              disabled={me.chips <= toCall}
+              onClick={() => {
+                soundService.tap();
+                actLocal(0, 'raise', local.currentBet + raiseStep);
+              }}
+              className="min-h-[40px] px-3.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+            >
+              Subir +{raiseStep}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                actLocal(0, 'allin');
+              }}
+              className="min-h-[40px] px-3.5 rounded-xl bg-amber-500 text-neutral-950 text-xs font-black cursor-pointer"
+            >
+              All-In ({me.chips})
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

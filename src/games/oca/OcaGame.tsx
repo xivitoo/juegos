@@ -319,7 +319,7 @@ export const OcaGame: React.FC<OcaGameProps> = ({
     isTurnActive: !winner && !rolling && !players[turnIdx]?.isAI,
     turnKey: `${turnIdx}-${players.map((p) => `${p.pos}:${p.skipTurns}`).join(',')}-${eliminatedIds.join(',')}`,
     strikeKey: players[turnIdx]?.id ?? 0,
-    durationSec: 25,
+    durationSec: 50,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       const cur = players[turnIdx];
@@ -387,28 +387,28 @@ export const OcaGame: React.FC<OcaGameProps> = ({
   );
 
   return (
-    <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-6 pb-2 gap-2 overflow-y-auto native-scroll">
+    <div className="w-full h-full flex flex-col max-w-5xl mx-auto px-2.5 sm:px-5 py-1 gap-1.5 overflow-hidden">
       {/* Players HUD */}
-      <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+      <div className={`shrink-0 grid ${players.length <= 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1`}>
         {players.map((p, idx) => {
           const active = !winner && turnIdx === idx;
           return (
             <div
               key={p.id}
-              className={`px-2.5 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-2 transition-colors ${
+              className={`px-2 py-1 rounded-xl border text-[11px] flex items-center justify-between gap-1.5 transition-colors ${
                 active
                   ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#1b1b1b] shadow-sm'
                   : 'border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75 opacity-80'
               }`}
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className={`w-3 h-3 rounded-full shrink-0 ${p.colorClass}`} />
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${p.colorClass}`} />
                 <span className="font-semibold truncate text-neutral-950 dark:text-white">
                   {p.name}
                 </span>
               </div>
-              <span className="font-mono-tabular font-bold text-[11px] text-neutral-600 dark:text-neutral-300 shrink-0">
-                {p.pos}/63{p.skipTurns > 0 ? ` (-${p.skipTurns}t)` : ''}
+              <span className="font-mono-tabular font-bold text-[10px] text-neutral-600 dark:text-neutral-300 shrink-0">
+                {p.pos}/63{p.skipTurns > 0 ? `(-${p.skipTurns})` : ''}
               </span>
             </div>
           );
@@ -426,8 +426,14 @@ export const OcaGame: React.FC<OcaGameProps> = ({
       />
 
       {/* 9x7 Spiral Board */}
-      <div className="flex-1 min-h-[240px] flex items-center justify-center">
-        <div className="w-full max-w-[min(96vw,660px)] aspect-[9/7] max-h-full grid grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5 bg-neutral-200/70 dark:bg-neutral-900/70 p-1 sm:p-2 rounded-2xl border border-neutral-300 dark:border-neutral-800">
+      <div
+        className="flex-1 min-h-0 flex items-center justify-center"
+        style={{ containerType: 'size' }}
+      >
+        <div
+          className="aspect-[9/7] grid grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5 bg-neutral-200/70 dark:bg-neutral-900/70 p-1 sm:p-1.5 rounded-2xl border border-neutral-300 dark:border-neutral-800"
+          style={{ width: 'min(100cqw, calc(100cqh * 9 / 7))' }}
+        >
           {GRID_NUM_AT.flatMap((rowArr, rIdx) =>
             rowArr.map((num, cIdx) => {
               const info = getSquareKind(num);
@@ -468,12 +474,12 @@ export const OcaGame: React.FC<OcaGameProps> = ({
       </div>
 
       {/* Bottom Controls & Status */}
-      <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 flex items-center justify-between gap-2.5">
+      <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-2.5 py-1.5 flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate">
             {statusText}
           </p>
-          <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+          <p className="hidden sm:block text-[10px] text-neutral-500 dark:text-neutral-400 truncate">
             Oca: 5, 9, 14... · Puentes: 6↔12 · Dados: 26↔53 · Laberinto: 42→30 · Calavera: 58→1
           </p>
         </div>

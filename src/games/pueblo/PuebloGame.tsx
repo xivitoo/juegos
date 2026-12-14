@@ -1029,7 +1029,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
       onlineState.pendingHunterSeat === onlineState.mySeat;
 
     return (
-      <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-6 pb-2 gap-2 overflow-y-auto native-scroll">
+      <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-6 pb-2 gap-1.5 sm:gap-2 overflow-hidden">
         <OnlineRoomBar
           gameId="pueblo"
           gameName="El Pueblo Duerme"
@@ -1239,9 +1239,9 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
           </div>
         )}
 
-        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-2">
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-2 overflow-hidden">
           {/* Players Grid */}
-          <div className="flex-1 min-h-[150px] overflow-y-auto native-scroll grid grid-cols-2 sm:grid-cols-3 gap-2 content-start">
+          <div className="flex-1 min-h-0 overflow-y-auto native-scroll grid grid-cols-2 sm:grid-cols-3 gap-2 content-start">
             {onlineState.players.map((p) => {
               const isMe = p.seat === onlineState.mySeat;
               const doctorBlockedSelf =
@@ -1367,7 +1367,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
           </div>
 
           {/* Village Chat & Controls */}
-          <div className="shrink-0 lg:w-64 h-36 sm:h-44 lg:h-auto flex flex-col rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] overflow-hidden">
+          <div className="shrink-0 lg:w-64 h-28 sm:h-36 lg:h-auto flex flex-col rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] overflow-hidden">
             <div className="flex-1 min-h-0 overflow-y-auto native-scroll p-2.5 space-y-1 text-xs">
               {onlineState.chat.map((c) => (
                 <div
@@ -1608,9 +1608,9 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
   );
 
   return (
-    <div className="w-full h-full flex flex-col max-w-2xl mx-auto px-3 sm:px-6 py-2 gap-3 overflow-y-auto native-scroll">
+    <div className="w-full h-full flex flex-col max-w-2xl mx-auto px-3 sm:px-6 py-2 gap-2 overflow-hidden">
       {/* Top Bar: Players & Config shortcut */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 sm:p-3">
         <div className="flex items-center gap-1 overflow-x-auto max-w-full">
           {[4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
             <button
@@ -1623,7 +1623,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 setLocalConfig(nextCfg);
                 setLocal(createLocalSetupState(n, nextCfg));
               }}
-              className={`h-9 px-2.5 rounded-xl text-xs font-bold shrink-0 ${
+              className={`h-8 px-2.5 rounded-xl text-xs font-bold shrink-0 ${
                 localCount === n
                   ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
                   : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300'
@@ -1641,13 +1641,14 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
               soundService.tap();
               setLocal(createLocalSetupState(localCount, localConfig));
             }}
-            className="min-h-[36px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold text-neutral-800 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 shrink-0"
+            className="min-h-[34px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold text-neutral-800 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 shrink-0"
           >
             Configurar roles
           </button>
         )}
       </div>
 
+      <div className="flex-1 min-h-0 overflow-y-auto native-scroll flex flex-col justify-start sm:justify-center">
       {/* SETUP / CONFIGURATION MENU */}
       {local.phase === 'setup' && (
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 sm:p-5 space-y-4">
@@ -2094,7 +2095,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
               </p>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {local.alive.map((isAlive, idx) =>
               isAlive ? (
                 <button
@@ -2248,6 +2249,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

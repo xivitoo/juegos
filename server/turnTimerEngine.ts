@@ -159,7 +159,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: bj.turnSeat,
         subKey: `bj:${bj.roundId}:${bj.turnSeat}`,
-        totalSec: 30,
+        totalSec: 120,
       };
     }
     case 'brisca': {
@@ -173,7 +173,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: br.turnSeat,
         subKey: `brisca:${br.turnSeat}:${br.played[0] ? 1 : 0}:${br.played[1] ? 1 : 0}`,
-        totalSec: 30,
+        totalSec: 120,
       };
     }
     case 'tictactoe': {
@@ -182,7 +182,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `ttt:${g.turnSeat}`,
-        totalSec: 25,
+        totalSec: 100,
       };
     }
     case 'connect4': {
@@ -191,7 +191,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `c4:${g.turnSeat}`,
-        totalSec: 30,
+        totalSec: 60,
       };
     }
     case 'battleship': {
@@ -202,14 +202,14 @@ export function getActiveTurnSpec(
         return {
           turnSeat: waitingSeat,
           subKey: `bs:setup:${waitingSeat}`,
-          totalSec: 50,
+          totalSec: 90,
         };
       }
       if (g.phase !== 'playing') return null;
       return {
         turnSeat: g.turnSeat,
         subKey: `bs:play:${g.turnSeat}`,
-        totalSec: 30,
+        totalSec: 60,
       };
     }
     case 'scrabble': {
@@ -218,7 +218,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `scrabble:${g.turnSeat}`,
-        totalSec: 60,
+        totalSec: 120,
       };
     }
     case 'virus': {
@@ -227,7 +227,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `virus:${g.turnSeat}`,
-        totalSec: 35,
+        totalSec: 75,
       };
     }
     case 'parchis': {
@@ -236,7 +236,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `parchis:${g.phase}:${g.turnSeat}:${g.bonusSteps}`,
-        totalSec: 30,
+        totalSec: 60,
       };
     }
     case 'yahtzee': {
@@ -245,7 +245,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `yahtzee:${g.turnSeat}:${g.rollsLeft}`,
-        totalSec: 40,
+        totalSec: 75,
       };
     }
     case 'domino': {
@@ -254,7 +254,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `domino:${g.turnSeat}`,
-        totalSec: 35,
+        totalSec: 70,
       };
     }
     case 'presidente': {
@@ -263,7 +263,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `pres:${g.turnSeat}`,
-        totalSec: 35,
+        totalSec: 70,
       };
     }
     case 'mentiroso': {
@@ -272,7 +272,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `ment:${g.turnSeat}`,
-        totalSec: 35,
+        totalSec: 70,
       };
     }
     case 'uno': {
@@ -281,7 +281,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `uno:${g.turnSeat}:${g.drawnPlayableCardId || ''}`,
-        totalSec: 30,
+        totalSec: 60,
       };
     }
     case 'ronda': {
@@ -290,7 +290,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `ronda:${g.turnSeat}`,
-        totalSec: 30,
+        totalSec: 60,
       };
     }
     case 'chinchon': {
@@ -299,7 +299,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `chin:${g.turnSeat}:${g.subPhase}`,
-        totalSec: 40,
+        totalSec: 80,
       };
     }
     case 'poker': {
@@ -316,7 +316,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `poker:${g.handNumber}:${g.phase}:${g.turnSeat}`,
-        totalSec: 35,
+        totalSec: 75,
       };
     }
     case 'monopoly': {
@@ -327,7 +327,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `mono:${g.phase}:${g.turnSeat}`,
-        totalSec: 45,
+        totalSec: 90,
       };
     }
     case 'catan': {
@@ -347,7 +347,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat,
         subKey: `catan:${g.phase}:${turnSeat}:${g.setupCursor}`,
-        totalSec: 50,
+        totalSec: 100,
       };
     }
     case 'memory': {
@@ -356,7 +356,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `mem:${g.turnSeat}`,
-        totalSec: 25,
+        totalSec: 50,
       };
     }
     case 'checkers': {
@@ -365,7 +365,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `chk:${g.turnSeat}:${g.chainFrom ? 1 : 0}`,
-        totalSec: 40,
+        totalSec: 80,
       };
     }
     case 'chess': {
@@ -375,7 +375,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat,
         subKey: `chess:${g.turn}`,
-        totalSec: 60,
+        totalSec: 120,
       };
     }
     case 'cluedo': {
@@ -393,7 +393,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat,
         subKey: `cluedo:${g.phase}:${turnSeat}:${g.round}`,
-        totalSec: 45,
+        totalSec: 90,
       };
     }
     case 'billiards': {
@@ -402,7 +402,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `bill:${g.turnSeat}:${g.shotCount}`,
-        totalSec: 45,
+        totalSec: 90,
       };
     }
     case 'rummy': {
@@ -411,7 +411,7 @@ export function getActiveTurnSpec(
       return {
         turnSeat: g.turnSeat,
         subKey: `rummy:${g.turnSeat}:${g.table.length}:${g.pool.length}`,
-        totalSec: 50,
+        totalSec: 100,
       };
     }
     case 'humanidad': {
@@ -424,14 +424,14 @@ export function getActiveTurnSpec(
         return {
           turnSeat: pendingSeat,
           subKey: `cah:sub:${g.round}:${pendingSeat}`,
-          totalSec: 45,
+          totalSec: 90,
         };
       }
       if (g.phase === 'judging') {
         return {
           turnSeat: g.czarSeat,
           subKey: `cah:judge:${g.round}:${g.czarSeat}`,
-          totalSec: 45,
+          totalSec: 90,
         };
       }
       return null;

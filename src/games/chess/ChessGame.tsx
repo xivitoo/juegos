@@ -396,7 +396,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
     isTurnActive: !local.winner && (mode === 'local' || local.core.turn === 'w'),
     turnKey: `${local.core.turn}-${local.core.moveCount}`,
     strikeKey: mode === 'local' ? local.core.turn : 'w',
-    durationSec: 60,
+    durationSec: 120,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       setSelected(null);
@@ -551,7 +551,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
   };
 
   return (
-    <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1.5 sm:gap-2 overflow-y-auto native-scroll relative">
+    <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1.5 sm:gap-2 overflow-hidden relative">
       {isOnlineActive && online.room && (
         <OnlineRoomBar
           gameId="chess"
@@ -637,8 +637,11 @@ export const ChessGame: React.FC<ChessGameProps> = ({
       </div>
 
       {/* 8x8 Chessboard */}
-      <div className="flex-1 flex items-center justify-center min-h-0">
-        <div className="relative w-[min(90vw,46dvh)] sm:w-[min(86vw,54dvh)] max-w-[430px] aspect-square rounded-xl border-2 border-neutral-800 dark:border-neutral-600 overflow-hidden shadow-md grid grid-cols-8 grid-rows-8 select-none">
+      <div className="flex-1 flex items-center justify-center min-h-0 w-full" style={{ containerType: 'size' }}>
+        <div
+          className="relative aspect-square rounded-xl border-2 border-neutral-800 dark:border-neutral-600 overflow-hidden shadow-md grid grid-cols-8 grid-rows-8 select-none"
+          style={{ width: 'min(100cqw, 100cqh, 460px)' }}
+        >
           {rowIndices.map((r, visR) =>
             colIndices.map((c, visC) => {
               const light = (r + c) % 2 === 0;

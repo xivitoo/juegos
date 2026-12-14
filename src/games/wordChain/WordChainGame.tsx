@@ -28,7 +28,7 @@ interface WordChainGameProps {
   onInitialRoomConsumed?: () => void;
 }
 
-const SURVIVAL_INITIAL_SEC = 18;
+const SURVIVAL_INITIAL_SEC = 24;
 
 export const WordChainGame: React.FC<WordChainGameProps> = ({
   dictionary,
@@ -282,7 +282,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
     isTurnActive: mode === 'ai' && Boolean(dictionary) && gameOver === 'none',
     turnKey: chain.length,
     strikeKey: 'player',
-    durationSec: 30,
+    durationSec: 50,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (!dictionary || gameOver !== 'none' || mode !== 'ai') return;
@@ -448,7 +448,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
         <OnlineRoomLobby
           gameId="wordChain"
           gameName="Palabras Encadenadas"
-          subtitle="Duelo por turnos · 20s por palabra · Sin registro"
+          subtitle="Duelo por turnos · 40s por palabra · Sin registro"
           connState={online.connState}
           room={online.room}
           errorMsg={online.errorMsg}
@@ -467,7 +467,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
     const iWonOnline = onlineState.winnerSeat === myOnlineSeat;
 
     return (
-      <div className="w-full h-full max-w-xl mx-auto flex flex-col py-1 sm:py-2 px-3 sm:px-6 gap-2">
+      <div className="w-full h-full max-w-xl mx-auto flex flex-col py-1 sm:py-2 px-3 sm:px-6 gap-2 overflow-hidden">
         <OnlineRoomBar
           gameId="wordChain"
           gameName="Palabras Encadenadas"
@@ -655,7 +655,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
   const lastPrefixSplit = Math.max(0, lastWord.length - targetPrefix.len);
 
   return (
-    <div className="w-full h-full max-w-xl mx-auto flex flex-col py-1.5 sm:py-2 px-3 sm:px-6 gap-2.5 sm:gap-3">
+    <div className="w-full h-full max-w-xl mx-auto flex flex-col py-1.5 sm:py-2 px-3 sm:px-6 gap-2 sm:gap-2.5 overflow-hidden">
       {mode === 'ai' && (
         <TurnTimerBar timer={turnTimer} label={`Tu turno · Empieza por ${targetPrefix.prefix}`} compact />
       )}

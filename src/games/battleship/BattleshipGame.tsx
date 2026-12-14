@@ -286,7 +286,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
     isTurnActive: soloPhase === 'setup' || (soloPhase === 'playing' && soloTurn === 'player' && !soloWinner),
     turnKey: soloPhase === 'setup' ? 'setup' : `${soloTurn}-${soloShotsCount}`,
     strikeKey: 'player',
-    durationSec: soloPhase === 'setup' ? 50 : 30,
+    durationSec: soloPhase === 'setup' ? 90 : 60,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       soundService.step();
@@ -389,9 +389,9 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
     };
 
     return (
-      <div className="w-full h-full flex flex-col items-center justify-start sm:justify-center px-3 sm:px-6 py-2 gap-2 max-w-xl mx-auto overflow-y-auto native-scroll">
+      <div className="w-full h-full flex flex-col px-2.5 sm:px-5 py-1 gap-1.5 max-w-5xl mx-auto overflow-hidden">
         {mode === 'online' && online.room && (
-          <div className="w-full">
+          <div className="w-full shrink-0">
             <OnlineRoomBar
               gameId="battleship"
               gameName="Hunde la Flota"
@@ -401,103 +401,118 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
           </div>
         )}
 
-        {mode === 'ai' && (
-          <TurnTimerBar timer={turnTimer} label="Coloca tu flota" />
-        )}
-
-        <div className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 flex items-center justify-between gap-2">
-          <div className="text-xs font-semibold text-neutral-900 dark:text-white truncate">
-            {waitingOpponent ? 'Flota confirmada · Esperando al rival...' : 'Coloca tu flota (toca un barco y pulsa el tablero)'}
-          </div>
-          {!waitingOpponent && (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.tap();
-                  setHorizontal((h) => !h);
-                }}
-                className="min-h-[36px] px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              >
-                {horizontal ? 'Horizontal ↔' : 'Vertical ↕'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.tap();
-                  turnTimer.registerAction();
-                  setSetupShips(buildRandomFleet());
-                }}
-                className="min-h-[36px] px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              >
-                Aleatorio
-              </button>
+        <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_270px] gap-2 overflow-hidden">
+          {/* 10x10 Placement Grid */}
+          <div
+            className="flex-1 min-h-0 flex items-center justify-center"
+            style={{ containerType: 'size' }}
+          >
+            <div
+              className="aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-1.5 shadow-sm"
+              style={{ width: 'min(100cqw, 100cqh)' }}
+            >
+              <div className="grid grid-cols-10 grid-rows-10 gap-1 w-full h-full">
+                {Array.from({ length: 100 }, (_, i) => {
+                  const r = Math.floor(i / 10);
+                  const c = i % 10;
+                  const shipId = shipCellMap.get(`${r},${c}`);
+                  const isSelectedShip = shipId === FLEET_SPECS[selectedShipIdx]?.id;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      disabled={waitingOpponent}
+                      onClick={() => handleSetupCellClick(r, c)}
+                      aria-label={`${COL_LABELS[c]}${r + 1}`}
+                      className={`rounded-md border transition-colors ${
+                        shipId
+                          ? isSelectedShip
+                            ? 'bg-neutral-900 dark:bg-white border-neutral-900 dark:border-white'
+                            : 'bg-neutral-600 dark:bg-neutral-400 border-neutral-700 dark:border-neutral-300'
+                          : 'bg-neutral-100 dark:bg-[#101010] border-neutral-200 dark:border-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-800'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
             </div>
-          )}
-        </div>
-
-        {/* Ship selector strip */}
-        {!waitingOpponent && (
-          <div className="w-full flex flex-wrap gap-1.5 justify-center">
-            {FLEET_SPECS.map((spec, idx) => {
-              const active = selectedShipIdx === idx;
-              return (
-                <button
-                  key={spec.id}
-                  type="button"
-                  onClick={() => {
-                    soundService.tap();
-                    setSelectedShipIdx(idx);
-                  }}
-                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
-                    active
-                      ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                      : 'bg-white dark:bg-[#171717] text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-800'
-                  }`}
-                >
-                  {spec.name} ({spec.size})
-                </button>
-              );
-            })}
           </div>
-        )}
 
-        {/* 10x10 Placement Grid */}
-        <div className="w-full max-w-[min(82vw,42dvh,330px)] sm:max-w-[min(86vw,50dvh,355px)] aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 shadow-sm shrink-0">
-          <div className="grid grid-cols-10 grid-rows-10 gap-1 w-full h-full">
-            {Array.from({ length: 100 }, (_, i) => {
-              const r = Math.floor(i / 10);
-              const c = i % 10;
-              const shipId = shipCellMap.get(`${r},${c}`);
-              const isSelectedShip = shipId === FLEET_SPECS[selectedShipIdx]?.id;
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  disabled={waitingOpponent}
-                  onClick={() => handleSetupCellClick(r, c)}
-                  aria-label={`${COL_LABELS[c]}${r + 1}`}
-                  className={`rounded-md border transition-colors ${
-                    shipId
-                      ? isSelectedShip
-                        ? 'bg-neutral-900 dark:bg-white border-neutral-900 dark:border-white'
-                        : 'bg-neutral-600 dark:bg-neutral-400 border-neutral-700 dark:border-neutral-300'
-                      : 'bg-neutral-100 dark:bg-[#101010] border-neutral-200 dark:border-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-800'
-                  }`}
-                />
-              );
-            })}
+          {/* Setup Controls */}
+          <div className="shrink-0 md:h-full flex flex-col justify-between gap-1.5">
+            <div className="space-y-1.5">
+              {mode === 'ai' && (
+                <TurnTimerBar timer={turnTimer} label="Coloca tu flota" compact />
+              )}
+
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-2.5 py-1.5 flex items-center justify-between gap-2">
+                <div className="text-[11px] font-semibold text-neutral-900 dark:text-white truncate">
+                  {waitingOpponent ? 'Flota confirmada · Esperando...' : 'Coloca tu flota'}
+                </div>
+                {!waitingOpponent && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.tap();
+                        setHorizontal((h) => !h);
+                      }}
+                      className="min-h-[32px] px-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                    >
+                      {horizontal ? 'Horiz. ↔' : 'Vert. ↕'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.tap();
+                        turnTimer.registerAction();
+                        setSetupShips(buildRandomFleet());
+                      }}
+                      className="min-h-[32px] px-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                    >
+                      Aleatorio
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Ship selector strip */}
+              {!waitingOpponent && (
+                <div className="flex flex-wrap gap-1 justify-center md:justify-start">
+                  {FLEET_SPECS.map((spec, idx) => {
+                    const active = selectedShipIdx === idx;
+                    return (
+                      <button
+                        key={spec.id}
+                        type="button"
+                        onClick={() => {
+                          soundService.tap();
+                          setSelectedShipIdx(idx);
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors ${
+                          active
+                            ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
+                            : 'bg-white dark:bg-[#171717] text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-800'
+                        }`}
+                      >
+                        {spec.name} ({spec.size})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={waitingOpponent || setupShips.length !== FLEET_SPECS.length}
+              onClick={confirmFleet}
+              className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98]"
+            >
+              {waitingOpponent ? 'Esperando al rival...' : '¡Flota lista! Empezar batalla'}
+            </button>
           </div>
         </div>
-
-        <button
-          type="button"
-          disabled={waitingOpponent || setupShips.length !== FLEET_SPECS.length}
-          onClick={confirmFleet}
-          className="w-full max-w-[min(82vw,42dvh,330px)] sm:max-w-[min(86vw,50dvh,355px)] min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98] shrink-0"
-        >
-          {waitingOpponent ? 'Esperando al rival...' : '¡Flota lista! Empezar batalla'}
-        </button>
       </div>
     );
   }
@@ -581,9 +596,9 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
     : soloWinner === 'player';
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-start md:justify-center px-3 sm:px-6 py-2 gap-2 max-w-4xl mx-auto overflow-y-auto native-scroll">
+    <div className="w-full h-full flex flex-col px-2.5 sm:px-5 py-1 gap-1.5 max-w-5xl mx-auto overflow-hidden">
       {mode === 'online' && online.room && (
-        <div className="w-full">
+        <div className="w-full shrink-0">
           <OnlineRoomBar
             gameId="battleship"
             gameName="Hunde la Flota"
@@ -594,33 +609,33 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
       )}
 
       {mode === 'ai' && (
-        <TurnTimerBar timer={turnTimer} label="Tu turno · Dispara en el radar" />
+        <TurnTimerBar timer={turnTimer} label="Tu turno · Dispara en el radar" compact />
       )}
 
       {/* Top HUD */}
-      <div className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="shrink-0 w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-neutral-950 dark:text-white truncate">{statusText}</span>
-        <div className="font-mono-tabular flex items-center gap-3 text-neutral-600 dark:text-neutral-300 shrink-0">
+        <div className="font-mono-tabular flex items-center gap-2.5 text-[11px] text-neutral-600 dark:text-neutral-300 shrink-0">
           <span>Hundidos: {enemySunkCount}/5</span>
           <span>Bajas: {mySunkCount}/5</span>
         </div>
       </div>
 
-      {/* Mobile Board Switcher (<768px) */}
-      <div className="md:hidden w-full grid grid-cols-2 gap-1.5 rounded-xl p-1 bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800">
+      {/* Portrait Board Switcher (<640px) */}
+      <div className="sm:hidden shrink-0 w-full grid grid-cols-2 gap-1 rounded-xl p-1 bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800">
         <button
           type="button"
           onClick={() => {
             soundService.tap();
             setMobileBoardTab('radar');
           }}
-          className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
+          className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors ${
             mobileBoardTab === 'radar'
               ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
               : 'text-neutral-600 dark:text-neutral-400'
           }`}
         >
-          Radar enemigo {isMyTurn ? '(Disparar)' : ''}
+          Radar {isMyTurn ? '(Disparar)' : ''}
         </button>
         <button
           type="button"
@@ -628,7 +643,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
             soundService.tap();
             setMobileBoardTab('fleet');
           }}
-          className={`min-h-[38px] rounded-lg text-xs font-semibold transition-colors ${
+          className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors ${
             mobileBoardTab === 'fleet'
               ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
               : 'text-neutral-600 dark:text-neutral-400'
@@ -639,49 +654,57 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
       </div>
 
       {/* Dual Grids */}
-      <div className="w-full flex items-center justify-center gap-4 md:gap-6">
+      <div className="flex-1 min-h-0 w-full grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 overflow-hidden">
         {/* Enemy Radar */}
         <div
           className={`${
-            mobileBoardTab === 'radar' ? 'flex' : 'hidden md:flex'
-          } flex-col items-center gap-1.5 w-full max-w-[min(82vw,44dvh,320px)] md:max-w-[min(42vw,52dvh,330px)]`}
+            mobileBoardTab === 'radar' ? 'flex' : 'hidden sm:flex'
+          } flex-col min-h-0 gap-1 overflow-hidden`}
         >
-          <div className="hidden md:flex w-full justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+          <div className="hidden sm:flex shrink-0 w-full justify-between text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 px-1">
             <span>Radar enemigo</span>
             <span className="font-mono-tabular">{isMyTurn ? 'Tu turno' : 'Esperando'}</span>
           </div>
-          <div className="w-full aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 shadow-sm">
-            <div className="grid grid-cols-10 grid-rows-10 gap-1 w-full h-full">
-              {Array.from({ length: 100 }, (_, i) => {
-                const r = Math.floor(i / 10);
-                const c = i % 10;
-                const mark = myShots[`${r},${c}`];
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    disabled={!isMyTurn || Boolean(mark)}
-                    onClick={() => handleFire(r, c)}
-                    aria-label={`Disparar ${COL_LABELS[c]}${r + 1}`}
-                    className={`rounded-md border flex items-center justify-center transition-colors ${
-                      mark === 'sunk'
-                        ? 'bg-red-600 border-red-700 text-white'
-                        : mark === 'hit'
-                        ? 'bg-amber-500 border-amber-600 text-white'
-                        : mark === 'miss'
-                        ? 'bg-neutral-200 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-500'
-                        : isMyTurn
-                        ? 'bg-neutral-50 dark:bg-[#111111] border-neutral-200 dark:border-neutral-800 hover:border-neutral-900 dark:hover:border-white'
-                        : 'bg-neutral-50/70 dark:bg-[#111111]/70 border-neutral-200 dark:border-neutral-800 opacity-85'
-                    }`}
-                  >
-                    {mark === 'miss' && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
-                    {(mark === 'hit' || mark === 'sunk') && (
-                      <span className="text-[11px] font-bold leading-none">✕</span>
-                    )}
-                  </button>
-                );
-              })}
+          <div
+            className="flex-1 min-h-0 w-full flex items-center justify-center"
+            style={{ containerType: 'size' }}
+          >
+            <div
+              className="aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-1.5 shadow-sm"
+              style={{ width: 'min(100cqw, 100cqh)' }}
+            >
+              <div className="grid grid-cols-10 grid-rows-10 gap-0.5 sm:gap-1 w-full h-full">
+                {Array.from({ length: 100 }, (_, i) => {
+                  const r = Math.floor(i / 10);
+                  const c = i % 10;
+                  const mark = myShots[`${r},${c}`];
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      disabled={!isMyTurn || Boolean(mark)}
+                      onClick={() => handleFire(r, c)}
+                      aria-label={`Disparar ${COL_LABELS[c]}${r + 1}`}
+                      className={`rounded-md border flex items-center justify-center transition-colors ${
+                        mark === 'sunk'
+                          ? 'bg-red-600 border-red-700 text-white'
+                          : mark === 'hit'
+                          ? 'bg-amber-500 border-amber-600 text-white'
+                          : mark === 'miss'
+                          ? 'bg-neutral-200 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-500'
+                          : isMyTurn
+                          ? 'bg-neutral-50 dark:bg-[#111111] border-neutral-200 dark:border-neutral-800 hover:border-neutral-900 dark:hover:border-white'
+                          : 'bg-neutral-50/70 dark:bg-[#111111]/70 border-neutral-200 dark:border-neutral-800 opacity-85'
+                      }`}
+                    >
+                      {mark === 'miss' && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
+                      {(mark === 'hit' || mark === 'sunk') && (
+                        <span className="text-[10px] font-bold leading-none">✕</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
@@ -689,40 +712,48 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
         {/* My Fleet */}
         <div
           className={`${
-            mobileBoardTab === 'fleet' ? 'flex' : 'hidden md:flex'
-          } flex-col items-center gap-1.5 w-full max-w-[min(82vw,44dvh,320px)] md:max-w-[min(42vw,52dvh,330px)]`}
+            mobileBoardTab === 'fleet' ? 'flex' : 'hidden sm:flex'
+          } flex-col min-h-0 gap-1 overflow-hidden`}
         >
-          <div className="hidden md:flex w-full justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+          <div className="hidden sm:flex shrink-0 w-full justify-between text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 px-1">
             <span>Mi flota</span>
             <span className="font-mono-tabular">{5 - mySunkCount}/5 a flote</span>
           </div>
-          <div className="w-full aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 shadow-sm">
-            <div className="grid grid-cols-10 grid-rows-10 gap-1 w-full h-full">
-              {Array.from({ length: 100 }, (_, i) => {
-                const r = Math.floor(i / 10);
-                const c = i % 10;
-                const ship = myShipCells.get(`${r},${c}`);
-                const shot = incomingShots[`${r},${c}`];
-                return (
-                  <div
-                    key={i}
-                    className={`rounded-md border flex items-center justify-center ${
-                      shot === 'hit'
-                        ? ship?.sunk
-                          ? 'bg-red-600 border-red-700 text-white'
-                          : 'bg-amber-500 border-amber-600 text-white'
-                        : ship
-                        ? 'bg-neutral-800 dark:bg-neutral-300 border-neutral-900 dark:border-neutral-200'
-                        : shot === 'miss'
-                        ? 'bg-neutral-200 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-500'
-                        : 'bg-neutral-50 dark:bg-[#111111] border-neutral-200 dark:border-neutral-800'
-                    }`}
-                  >
-                    {shot === 'miss' && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
-                    {shot === 'hit' && <span className="text-[11px] font-bold leading-none">✕</span>}
-                  </div>
-                );
-              })}
+          <div
+            className="flex-1 min-h-0 w-full flex items-center justify-center"
+            style={{ containerType: 'size' }}
+          >
+            <div
+              className="aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-1.5 shadow-sm"
+              style={{ width: 'min(100cqw, 100cqh)' }}
+            >
+              <div className="grid grid-cols-10 grid-rows-10 gap-0.5 sm:gap-1 w-full h-full">
+                {Array.from({ length: 100 }, (_, i) => {
+                  const r = Math.floor(i / 10);
+                  const c = i % 10;
+                  const ship = myShipCells.get(`${r},${c}`);
+                  const shot = incomingShots[`${r},${c}`];
+                  return (
+                    <div
+                      key={i}
+                      className={`rounded-md border flex items-center justify-center ${
+                        shot === 'hit'
+                          ? ship?.sunk
+                            ? 'bg-red-600 border-red-700 text-white'
+                            : 'bg-amber-500 border-amber-600 text-white'
+                          : ship
+                          ? 'bg-neutral-800 dark:bg-neutral-300 border-neutral-900 dark:border-neutral-200'
+                          : shot === 'miss'
+                          ? 'bg-neutral-200 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-500'
+                          : 'bg-neutral-50 dark:bg-[#111111] border-neutral-200 dark:border-neutral-800'
+                      }`}
+                    >
+                      {shot === 'miss' && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
+                      {shot === 'hit' && <span className="text-[10px] font-bold leading-none">✕</span>}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
@@ -730,7 +761,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
 
       {/* End / Rematch CTA */}
       {activePhase === 'finished' && (
-        <div className="w-full max-w-md flex items-center justify-center gap-2">
+        <div className="shrink-0 w-full max-w-md mx-auto flex items-center justify-center gap-2">
           {mode === 'online' && onlineState ? (
             <button
               type="button"
@@ -739,7 +770,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                 soundService.tap();
                 online.sendAction({ type: 'room:rematch' });
               }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
+              className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/2)...`
@@ -752,7 +783,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                 soundService.tap();
                 resetSolo();
               }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+              className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
             >
               Nueva batalla
             </button>

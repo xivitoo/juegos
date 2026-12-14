@@ -18,8 +18,8 @@ export const TurnTimerBar: React.FC<TurnTimerBarProps> = ({
     timer.totalSec > 0
       ? Math.max(0, Math.min(100, (timer.remainingSec / timer.totalSec) * 100))
       : 0;
-  const isCritical = timer.remainingSec <= 4;
-  const isWarning = timer.remainingSec <= 8 && timer.remainingSec > 4;
+  const isCritical = timer.remainingSec <= 5;
+  const isWarning = timer.remainingSec <= 12 && timer.remainingSec > 5;
 
   return (
     <div

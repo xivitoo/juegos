@@ -810,13 +810,15 @@ export const BingoGame: React.FC<BingoGameProps> = ({
     disabled: boolean,
     compact = false
   ) => (
-    <div className="grid grid-cols-9 gap-1 bg-neutral-200/70 dark:bg-neutral-800/70 p-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 select-none">
+    <div className="grid grid-cols-9 gap-1 bg-neutral-200/70 dark:bg-neutral-800/70 p-1 rounded-xl border border-neutral-300 dark:border-neutral-700 select-none">
       {card.grid.map((rowArr, r) =>
         rowArr.map((num, c) => {
           const isBlank = num === null;
           const isMarked = !isBlank && card.marked[r][c];
           const isLineRow = winningLineRow === r && !isBlank;
-          const cellSize = compact ? 'min-h-[32px] sm:min-h-[36px] text-[11px]' : 'min-h-[42px] sm:min-h-[48px] text-xs sm:text-sm';
+          const cellSize = compact
+            ? 'min-h-[26px] sm:min-h-[30px] text-[10px] sm:text-xs'
+            : 'min-h-[34px] sm:min-h-[42px] text-xs sm:text-sm';
           if (isBlank) {
             return (
               <div
@@ -851,34 +853,51 @@ export const BingoGame: React.FC<BingoGameProps> = ({
   );
 
   const renderBoard1to90 = () => (
-    <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-          Panel de bolas (1–90)
-        </span>
-        <span className="font-mono-tabular text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-          {activeDrawnNumbers.length}/90
-        </span>
-      </div>
-      <div className="grid grid-cols-10 gap-1">
-        {Array.from({ length: 90 }, (_, i) => i + 1).map((n) => {
-          const called = activeDrawnSet.has(n);
-          const isLast = n === activeLastBall;
-          return (
-            <div
-              key={n}
-              className={`h-6 sm:h-7 rounded-md font-mono-tabular text-[10px] sm:text-xs font-bold flex items-center justify-center transition-colors ${
-                isLast
-                  ? 'bg-amber-400 text-neutral-950 ring-2 ring-neutral-950 dark:ring-white'
-                  : called
-                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                  : 'bg-neutral-100 text-neutral-400 dark:bg-neutral-900 dark:text-neutral-600'
-              }`}
-            >
-              {n}
-            </div>
-          );
-        })}
+    <div
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+      onClick={() => setShowBoardPanel(false)}
+    >
+      <div
+        className="w-full max-w-lg rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3.5 sm:p-4 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between mb-2.5 gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-200">
+              Panel de bolas (1–90)
+            </span>
+            <span className="font-mono-tabular text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+              {activeDrawnNumbers.length}/90
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowBoardPanel(false)}
+            className="min-h-[32px] px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-800 dark:text-neutral-200"
+          >
+            Cerrar
+          </button>
+        </div>
+        <div className="grid grid-cols-10 gap-1">
+          {Array.from({ length: 90 }, (_, i) => i + 1).map((n) => {
+            const called = activeDrawnSet.has(n);
+            const isLast = n === activeLastBall;
+            return (
+              <div
+                key={n}
+                className={`h-7 sm:h-8 rounded-md font-mono-tabular text-[11px] sm:text-xs font-bold flex items-center justify-center transition-colors ${
+                  isLast
+                    ? 'bg-amber-400 text-neutral-950 ring-2 ring-neutral-950 dark:ring-white'
+                    : called
+                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                    : 'bg-neutral-100 text-neutral-400 dark:bg-neutral-900 dark:text-neutral-600'
+                }`}
+              >
+                {n}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -1019,40 +1038,36 @@ export const BingoGame: React.FC<BingoGameProps> = ({
     const myMarked = getMarkedCount(onlineState.myCard);
 
     return (
-      <div className="w-full h-full max-w-5xl mx-auto flex flex-col gap-2 py-2 px-2.5 sm:px-6 overflow-y-auto native-scroll">
-        <OnlineRoomBar
-          gameId="bingo"
-          gameName="Bingo 90 Bolas"
-          room={room}
-          onLeaveRoom={leaveRoom}
-        />
+      <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-between gap-1.5 py-1.5 px-2.5 sm:px-6 overflow-hidden">
+        <div className="shrink-0 space-y-1">
+          <OnlineRoomBar
+            gameId="bingo"
+            gameName="Bingo 90 Bolas"
+            room={room}
+            onLeaveRoom={leaveRoom}
+          />
 
-        {/* Pot & Stake Bar */}
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 font-semibold text-neutral-800 dark:text-neutral-200">
-            <span className="font-mono-tabular">Entrada: {onlineState.stake} Xoin</span>
-            <span className="text-neutral-400">·</span>
-            <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
-              Bote: {onlineState.pot} Xoin
+          {/* Pot & Status Bar */}
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-2 font-semibold text-neutral-800 dark:text-neutral-200">
+              <span className="font-mono-tabular">Bote: {onlineState.pot} Xoin</span>
+              <span className="text-neutral-400">·</span>
+              <span className="font-mono-tabular text-neutral-600 dark:text-neutral-300">
+                Línea {onlineState.linePrize} · Bingo {onlineState.bingoPrize}
+              </span>
+            </div>
+            <span
+              className={`font-medium truncate max-w-full ${
+                actionError ? 'text-red-600 dark:text-red-400' : 'text-neutral-600 dark:text-neutral-300'
+              }`}
+            >
+              {actionError || onlineState.lastEventText}
             </span>
           </div>
-          <div className="font-mono-tabular text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
-            Línea: {onlineState.linePrize} Xoin · Bingo: {onlineState.bingoPrize} Xoin
-          </div>
-        </div>
-
-        <div
-          className={`rounded-xl px-3 py-1.5 text-xs font-medium ${
-            actionError
-              ? 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/30 dark:text-red-300 dark:border-red-900'
-              : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300'
-          }`}
-        >
-          {actionError || onlineState.lastEventText}
         </div>
 
         {/* Caller & Recent Balls Bar */}
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 flex flex-col items-center justify-center shrink-0 shadow-sm">
               <span className="text-[9px] uppercase tracking-wider opacity-70">Bola</span>
@@ -1217,59 +1232,61 @@ export const BingoGame: React.FC<BingoGameProps> = ({
         )}
 
         {/* My Card + Claim Actions */}
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
-              Tu cartón · Jugador {onlineState.mySeat + 1}
+        <div className="flex-1 min-h-0 flex flex-col justify-center">
+          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3 space-y-2 max-w-2xl w-full mx-auto">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
+                Tu cartón · Jugador {onlineState.mySeat + 1}
+              </div>
+              <div className="font-mono-tabular text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+                {myMarked}/15 marcados
+              </div>
             </div>
-            <div className="font-mono-tabular text-xs font-semibold text-neutral-500 dark:text-neutral-400">
-              {myMarked}/15 marcados
-            </div>
+
+            {renderBingoGrid(
+              onlineState.myCard,
+              (r, c) => send({ type: 'bingo:toggle_mark', row: r, col: c }),
+              onlineState.lineWinnerSeat === onlineState.mySeat
+                ? onlineState.lineWinningRow
+                : null,
+              isFinished
+            )}
+
+            {!isFinished && (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={onlineState.lineWinnerSeat !== null}
+                  onClick={() => {
+                    soundService.tap();
+                    send({ type: 'bingo:claim_line' });
+                  }}
+                  className="min-h-[40px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-xs sm:text-sm font-bold text-neutral-900 dark:text-white disabled:opacity-45 active:scale-[0.98]"
+                >
+                  {onlineState.lineWinnerSeat !== null
+                    ? `Línea cantada (J${onlineState.lineWinnerSeat + 1})`
+                    : `¡Cantar Línea! (${onlineState.linePrize} Xoin)`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.tap();
+                    send({ type: 'bingo:claim_bingo' });
+                  }}
+                  className="min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs sm:text-sm font-bold active:scale-[0.98]"
+                >
+                  ¡Cantar Bingo! ({onlineState.bingoPrize} Xoin)
+                </button>
+              </div>
+            )}
           </div>
-
-          {renderBingoGrid(
-            onlineState.myCard,
-            (r, c) => send({ type: 'bingo:toggle_mark', row: r, col: c }),
-            onlineState.lineWinnerSeat === onlineState.mySeat
-              ? onlineState.lineWinningRow
-              : null,
-            isFinished
-          )}
-
-          {!isFinished && (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={onlineState.lineWinnerSeat !== null}
-                onClick={() => {
-                  soundService.tap();
-                  send({ type: 'bingo:claim_line' });
-                }}
-                className="min-h-[44px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-xs sm:text-sm font-bold text-neutral-900 dark:text-white disabled:opacity-45 active:scale-[0.98]"
-              >
-                {onlineState.lineWinnerSeat !== null
-                  ? `Línea cantada (J${onlineState.lineWinnerSeat + 1})`
-                  : `¡Cantar Línea! (${onlineState.linePrize} Xoin)`}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.tap();
-                  send({ type: 'bingo:claim_bingo' });
-                }}
-                className="min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs sm:text-sm font-bold active:scale-[0.98]"
-              >
-                ¡Cantar Bingo! ({onlineState.bingoPrize} Xoin)
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Optional 1-90 Board */}
         {showBoardPanel && renderBoard1to90()}
 
         {/* Players Strip (2-10 players) */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pb-2">
+        <div className="shrink-0 flex overflow-x-auto sm:grid sm:grid-cols-5 gap-1.5 pb-0.5 native-scroll">
           {onlineState.players.map((p) => {
             const isMe = p.seat === onlineState.mySeat;
             return (
@@ -1320,8 +1337,8 @@ export const BingoGame: React.FC<BingoGameProps> = ({
   if (localPhase === 'setup') {
     const canAfford = chips >= localMyCost;
     return (
-      <div className="w-full h-full max-w-5xl mx-auto flex flex-col gap-3 py-2 px-2.5 sm:px-6 overflow-y-auto native-scroll">
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3.5 sm:p-4 space-y-3">
+      <div className="w-full h-full max-w-5xl mx-auto flex flex-col gap-2 py-1.5 px-2.5 sm:px-6 overflow-hidden">
+        <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm sm:text-base font-bold text-neutral-950 dark:text-white">
@@ -1434,16 +1451,16 @@ export const BingoGame: React.FC<BingoGameProps> = ({
 
         {/* Individual Cards Preview with Individual Swap Button */}
         <div
-          className={`grid gap-3 pb-3 ${
+          className={`flex-1 min-h-0 overflow-y-auto native-scroll grid gap-2 sm:gap-3 content-start ${
             localCards.length === 1
               ? 'grid-cols-1 max-w-2xl mx-auto w-full'
-              : 'grid-cols-1 lg:grid-cols-2'
+              : 'grid-cols-1 sm:grid-cols-2'
           }`}
         >
           {localCards.map((item, idx) => (
             <div
               key={item.id}
-              className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3 space-y-2.5"
+              className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
@@ -1453,13 +1470,13 @@ export const BingoGame: React.FC<BingoGameProps> = ({
                 <button
                   type="button"
                   onClick={() => rerollSingleCard(idx)}
-                  className="min-h-[36px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-xs font-semibold text-neutral-900 dark:text-white flex items-center gap-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800 active:scale-[0.97]"
+                  className="min-h-[32px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-xs font-semibold text-neutral-900 dark:text-white flex items-center gap-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800 active:scale-[0.97]"
                 >
                   <IconRefresh className="w-3.5 h-3.5" />
                   Cambiar cartón
                 </button>
               </div>
-              {renderBingoGrid(item.card, () => {}, null, true)}
+              {renderBingoGrid(item.card, () => {}, null, true, localCards.length > 1)}
             </div>
           ))}
         </div>
@@ -1472,9 +1489,9 @@ export const BingoGame: React.FC<BingoGameProps> = ({
   // ============================================================
 
   return (
-    <div className="w-full h-full max-w-5xl mx-auto flex flex-col gap-2.5 py-2 px-2.5 sm:px-6 overflow-y-auto native-scroll">
+    <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-between gap-1.5 py-1.5 px-2.5 sm:px-6 overflow-hidden">
       {/* Pot & Prizes Strip */}
-      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="shrink-0 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-1 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
           Bote: {localPot} Xoin ({stake} Xoin/cartón)
         </div>
@@ -1484,7 +1501,7 @@ export const BingoGame: React.FC<BingoGameProps> = ({
       </div>
 
       {/* Top Caller Strip */}
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3 space-y-2.5">
+      <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 sm:p-2.5 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 flex flex-col items-center justify-center shrink-0 shadow-sm">
@@ -1620,10 +1637,10 @@ export const BingoGame: React.FC<BingoGameProps> = ({
 
       {/* Cards Grid */}
       <div
-        className={`grid gap-3 ${
+        className={`flex-1 min-h-0 overflow-y-auto native-scroll grid gap-2 content-start sm:content-center ${
           localCards.length === 1
             ? 'grid-cols-1 max-w-2xl mx-auto w-full'
-            : 'grid-cols-1 lg:grid-cols-2'
+            : 'grid-cols-1 sm:grid-cols-2'
         }`}
       >
         {localCards.map((item, idx) => {
@@ -1631,7 +1648,7 @@ export const BingoGame: React.FC<BingoGameProps> = ({
           return (
             <div
               key={item.id}
-              className={`rounded-2xl border p-3 space-y-2.5 ${
+              className={`rounded-2xl border p-2 sm:p-2.5 space-y-1.5 ${
                 item.hasBingo
                   ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/20'
                   : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717]'
@@ -1662,16 +1679,17 @@ export const BingoGame: React.FC<BingoGameProps> = ({
                 item.card,
                 (r, c) => handleLocalCellTap(idx, r, c),
                 item.lineRow,
-                Boolean(localBingoWinner)
+                Boolean(localBingoWinner),
+                localCards.length > 1
               )}
 
               {!localBingoWinner && (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     disabled={Boolean(localLineWinner)}
                     onClick={() => handleLocalClaimLine(idx)}
-                    className="min-h-[42px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white disabled:opacity-45"
+                    className="min-h-[36px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white disabled:opacity-45"
                   >
                     {localLineWinner
                       ? `Línea (${localLineWinner})`
@@ -1680,7 +1698,7 @@ export const BingoGame: React.FC<BingoGameProps> = ({
                   <button
                     type="button"
                     onClick={() => handleLocalClaimBingo(idx)}
-                    className="min-h-[42px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+                    className="min-h-[36px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
                   >
                     ¡Bingo! ({localBingoPrize} Xoin)
                   </button>
@@ -1693,11 +1711,11 @@ export const BingoGame: React.FC<BingoGameProps> = ({
 
       {/* Solo Virtual Hall Rivals Progress */}
       {mode === 'solo' && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="shrink-0 grid grid-cols-3 gap-1.5">
           {rivalCards.map((rc) => (
             <div
               key={rc.id}
-              className={`rounded-xl border px-3 py-2 flex items-center justify-between text-xs ${
+              className={`rounded-xl border px-2.5 py-1.5 flex items-center justify-between text-xs ${
                 rc.hasBingo
                   ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30'
                   : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717]'
@@ -1718,7 +1736,7 @@ export const BingoGame: React.FC<BingoGameProps> = ({
         </div>
       )}
 
-      {showBoardPanel && <div className="pb-2">{renderBoard1to90()}</div>}
+      {showBoardPanel && renderBoard1to90()}
     </div>
   );
 };

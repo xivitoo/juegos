@@ -104,8 +104,8 @@ const RummyTileView: React.FC<{
   disabled?: boolean;
 }> = ({ tile, selected = false, compact = false, onClick, disabled = false }) => {
   const sizeClass = compact
-    ? 'w-9 h-12 sm:w-10 sm:h-[52px] text-base sm:text-lg'
-    : 'w-11 h-14 sm:w-12 sm:h-[62px] text-lg sm:text-xl';
+    ? 'w-7 h-10 sm:w-9 sm:h-[46px] text-sm sm:text-base'
+    : 'w-9 h-12 sm:w-11 sm:h-[56px] text-base sm:text-lg';
 
   return (
     <button
@@ -407,12 +407,12 @@ export const RummyGame: React.FC<RummyGameProps> = ({
     [isMyTurn, isOnline, online]
   );
 
-  // Local turn timer (50s, 2 timeouts = forfeit)
+  // Local turn timer (100s, 2 timeouts = forfeit)
   const localTimer = useTurnTimer({
     enabled: !isOnline && local.phase === 'playing',
     isTurnActive: !isOnline && local.phase === 'playing' && local.turnSeat === 0,
     turnKey: `${local.turnSeat}-${local.pool.length}-${local.table.length}`,
-    durationSec: 50,
+    durationSec: 100,
     resetKey: `${mode}-${restartNonce}`,
     onTimeout: () => drawOrPass(true),
     onForfeit: () => {
@@ -684,7 +684,7 @@ export const RummyGame: React.FC<RummyGameProps> = ({
   const currentRackPenalty = rackPenaltyTotal(draftRack);
 
   return (
-    <div className="h-full w-full flex flex-col gap-2.5 p-2.5 sm:p-4 max-w-6xl mx-auto overflow-y-auto native-scroll">
+    <div className="h-full w-full flex flex-col gap-1.5 sm:gap-2 p-1.5 sm:p-3 max-w-6xl mx-auto overflow-hidden">
       {isOnline && online.room && (
         <OnlineRoomBar
           gameId="rummy"
@@ -694,73 +694,80 @@ export const RummyGame: React.FC<RummyGameProps> = ({
         />
       )}
 
-      {!isOnline && <TurnTimerBar timer={localTimer} label="Tu turno" compact />}
-
-      {/* Players & Pool Scoreboard Strip (zero pills) */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 shrink-0">
-        {playersSummary.map((p) => {
-          const isTurn = phase === 'playing' && p.seat === turnSeat;
-          const isMe = p.seat === mySeat;
-          return (
-            <div
-              key={p.seat}
-              className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2 transition-colors ${
-                isTurn
-                  ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-neutral-900 dark:text-neutral-100'
-              }`}
-            >
-              <div className="min-w-0">
-                <div className="text-xs font-bold truncate">
-                  {isMe ? `${p.name} (Tú)` : p.name}
-                </div>
-                <div
-                  className={`text-[10px] ${
-                    isTurn ? 'opacity-80' : 'text-neutral-500 dark:text-neutral-400'
-                  }`}
-                >
-                  {p.hasOpened ? 'Mesa abierta' : 'Sin abrir (30+)'}
-                </div>
-              </div>
-              <div className="text-right shrink-0 font-mono-tabular">
-                <div className="text-sm font-extrabold leading-none">{p.tileCount}</div>
-                <div
-                  className={`text-[10px] mt-0.5 ${
-                    isTurn ? 'opacity-75' : 'text-neutral-400'
-                  }`}
-                >
-                  {p.penaltyPoints !== null ? `${p.penaltyPoints} pts` : 'fichas'}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 flex items-center justify-between">
-          <div>
-            <div className="text-[10px] uppercase tracking-wider font-semibold text-neutral-500 dark:text-neutral-400">
-              Pozo
-            </div>
-            <div className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
-              {myHasOpened ? 'Libre' : 'Apertura ≥ 30'}
+      {/* Players, Pool & Timer Strip */}
+      <div className="flex flex-wrap items-stretch gap-1.5 shrink-0">
+        {!isOnline && (
+          <div className="w-full sm:w-auto sm:min-w-[180px] flex items-center">
+            <div className="w-full">
+              <TurnTimerBar timer={localTimer} label="Tu turno" compact />
             </div>
           </div>
-          <span className="font-mono-tabular text-base font-extrabold text-neutral-950 dark:text-white">
-            {poolCount}
-          </span>
+        )}
+        <div className="flex-1 grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+          {playersSummary.map((p) => {
+            const isTurn = phase === 'playing' && p.seat === turnSeat;
+            const isMe = p.seat === mySeat;
+            return (
+              <div
+                key={p.seat}
+                className={`rounded-xl border px-2 sm:px-2.5 py-1.5 flex items-center justify-between gap-1.5 transition-colors ${
+                  isTurn
+                    ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-neutral-900 dark:text-neutral-100'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-[11px] sm:text-xs font-bold truncate">
+                    {isMe ? `${p.name} (Tú)` : p.name}
+                  </div>
+                  <div
+                    className={`text-[9px] sm:text-[10px] truncate ${
+                      isTurn ? 'opacity-80' : 'text-neutral-500 dark:text-neutral-400'
+                    }`}
+                  >
+                    {p.hasOpened ? 'Abierta' : 'Sin abrir'}
+                  </div>
+                </div>
+                <div className="text-right shrink-0 font-mono-tabular">
+                  <div className="text-xs sm:text-sm font-extrabold leading-none">{p.tileCount}</div>
+                  <div
+                    className={`text-[9px] leading-none mt-0.5 ${
+                      isTurn ? 'opacity-75' : 'text-neutral-400'
+                    }`}
+                  >
+                    {p.penaltyPoints !== null ? `${p.penaltyPoints}p` : 'fichas'}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-2 sm:px-2.5 py-1.5 flex items-center justify-between">
+            <div>
+              <div className="text-[9px] sm:text-[10px] uppercase tracking-wider font-semibold text-neutral-500 dark:text-neutral-400">
+                Pozo
+              </div>
+              <div className="text-[10px] sm:text-[11px] font-semibold text-neutral-800 dark:text-neutral-200">
+                {myHasOpened ? 'Libre' : '≥ 30 pts'}
+              </div>
+            </div>
+            <span className="font-mono-tabular text-sm sm:text-base font-extrabold text-neutral-950 dark:text-white">
+              {poolCount}
+            </span>
+          </div>
         </div>
       </div>
 
       {/* Tabletop Banner / Status */}
-      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-[#171717]/90 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <p className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-[#171717]/90 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <p className="text-[11px] sm:text-xs font-medium text-neutral-700 dark:text-neutral-300 truncate">
           {lastEventText}
         </p>
         {phase === 'finished' && (
           <button
             type="button"
             onClick={handleRestartMatch}
-            className="min-h-[40px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+            className="min-h-[34px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
           >
             {isOnline
               ? onlineState?.myRematchVoted
@@ -772,38 +779,38 @@ export const RummyGame: React.FC<RummyGameProps> = ({
       </div>
 
       {/* Center Tabletop Area */}
-      <div className="flex-1 min-h-[190px] rounded-2xl border border-emerald-900/20 dark:border-emerald-500/20 bg-emerald-950/[0.06] dark:bg-emerald-950/20 p-3 sm:p-4 overflow-y-auto native-scroll flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
-            Mesa de combinaciones ({draftTable.length})
+      <div className="flex-1 min-h-0 rounded-2xl border border-emerald-900/20 dark:border-emerald-500/20 bg-emerald-950/[0.06] dark:bg-emerald-950/20 p-2 sm:p-3 overflow-y-auto native-scroll flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2 shrink-0">
+          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
+            Mesa ({draftTable.length})
           </span>
           {isMyTurn && (
-            <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <span className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
               {myHasOpened
-                ? 'Toca una combinación para añadirle fichas o mueve fichas entre grupos'
-                : 'Forma nuevas jugadas de ≥ 30 pts desde tu atril'}
+                ? 'Toca una jugada para añadir o reorganizar fichas'
+                : 'Baja jugadas nuevas ≥ 30 pts'}
             </span>
           )}
         </div>
 
         {draftTable.length === 0 ? (
-          <div className="m-auto text-center max-w-sm py-8 space-y-1.5">
-            <div className="text-sm font-bold text-neutral-800 dark:text-neutral-200">
+          <div className="m-auto text-center max-w-sm py-3 space-y-1">
+            <div className="text-xs sm:text-sm font-bold text-neutral-800 dark:text-neutral-200">
               La mesa está vacía
             </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Selecciona 3 o más fichas en tu atril que formen un trío (mismo número, distinto color) o una escalera (números seguidos del mismo color) y pulsa &ldquo;Nuevo grupo&rdquo;.
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              Elige 3+ fichas en tu atril (trío o escalera) y pulsa &ldquo;+ Nuevo grupo&rdquo;.
             </p>
           </div>
         ) : (
-          <div className="flex flex-wrap gap-3 items-start content-start">
+          <div className="flex flex-wrap gap-2 items-start content-start">
             {draftTable.map((meld) => {
               const analysis = analyzeRummyMeld(meld.tiles);
               const canDropHere = isMyTurn && selectedTiles.length > 0 && myHasOpened;
               return (
                 <div
                   key={meld.id}
-                  className={`rounded-2xl border p-2 transition-colors flex flex-col gap-1.5 ${
+                  className={`rounded-xl border p-1.5 transition-colors flex flex-col gap-1 ${
                     !analysis.valid
                       ? 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/30'
                       : canDropHere
@@ -832,16 +839,16 @@ export const RummyGame: React.FC<RummyGameProps> = ({
                       }`}
                     >
                       {analysis.valid
-                        ? `${analysis.kind === 'group' ? 'Trío' : 'Escalera'} · ${analysis.points} pts`
-                        : 'Faltan fichas / inválida'}
+                        ? `${analysis.kind === 'group' ? 'Trío' : 'Escalera'} · ${analysis.points}p`
+                        : 'Inválida'}
                     </span>
                     {canDropHere && (
                       <button
                         type="button"
                         onClick={() => handleAddSelectedToTableMeld(meld.id)}
-                        className="min-h-[28px] px-2 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:opacity-90 active:scale-95"
+                        className="min-h-[26px] px-2 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:opacity-90 active:scale-95"
                       >
-                        + Añadir aquí
+                        + Añadir
                       </button>
                     )}
                   </div>
@@ -854,96 +861,96 @@ export const RummyGame: React.FC<RummyGameProps> = ({
 
       {/* Error banner */}
       {draftError && (
-        <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-800 dark:text-rose-200 shrink-0">
+        <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1.5 text-[11px] font-semibold text-rose-800 dark:text-rose-200 shrink-0">
           {draftError}
         </div>
       )}
 
       {/* Action Controls Bar */}
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-1.5 sm:p-2 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             disabled={!isMyTurn || selectedTiles.length < 3}
             onClick={handleCreateNewMeldFromSelected}
-            className="min-h-[44px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
+            className="min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] sm:text-xs font-bold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
           >
-            + Nuevo grupo
-            {selectionAnalysis && selectionAnalysis.valid ? ` (${selectionAnalysis.points} pts)` : ''}
+            + Grupo
+            {selectionAnalysis && selectionAnalysis.valid ? ` (${selectionAnalysis.points})` : ''}
           </button>
 
           <button
             type="button"
             disabled={!isMyTurn || draftPlayedFromRack === 0}
             onClick={handleConfirmTurn}
-            className="min-h-[44px] px-3.5 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
+            className="min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-emerald-600 text-white text-[11px] sm:text-xs font-bold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
           >
-            Confirmar jugada ({draftPlayedFromRack})
+            Confirmar ({draftPlayedFromRack})
           </button>
 
           <button
             type="button"
             disabled={!isMyTurn || (draftPlayedFromRack === 0 && selectedTableIds.length === 0 && selectedRackIds.length === 0)}
             onClick={handleResetDraft}
-            className="min-h-[44px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+            className="min-h-[36px] sm:min-h-[40px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-[11px] sm:text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40 hover:bg-neutral-50 dark:hover:bg-neutral-800"
           >
-            Deshacer turno
+            Deshacer
           </button>
 
           <button
             type="button"
             disabled={!isMyTurn}
             onClick={() => drawOrPass(false)}
-            className="min-h-[44px] px-3.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white disabled:opacity-40 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-[11px] sm:text-xs font-bold text-neutral-900 dark:text-white disabled:opacity-40 hover:bg-neutral-100 dark:hover:bg-neutral-800"
           >
-            {poolCount > 0 ? 'Robar ficha y pasar' : 'Pasar turno'}
+            {poolCount > 0 ? 'Robar ficha' : 'Pasar'}
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => handleSortRack('num')}
-            className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold ${
+            className={`min-h-[34px] px-2 rounded-xl border text-[11px] font-semibold ${
               rackSortMode === 'num'
                 ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800 text-neutral-950 dark:text-white'
                 : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400'
             }`}
           >
-            Orden 123
+            123
           </button>
           <button
             type="button"
             onClick={() => handleSortRack('color')}
-            className={`min-h-[40px] px-2.5 rounded-xl border text-[11px] font-semibold ${
+            className={`min-h-[34px] px-2 rounded-xl border text-[11px] font-semibold ${
               rackSortMode === 'color'
                 ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800 text-neutral-950 dark:text-white'
                 : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400'
             }`}
           >
-            Orden Color
+            Color
           </button>
         </div>
       </div>
 
       {/* Player's Tile Rack */}
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3 shrink-0">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="text-xs font-bold text-neutral-900 dark:text-white">
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 sm:p-2.5 shrink-0">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <span className="text-[11px] sm:text-xs font-bold text-neutral-900 dark:text-white">
             Tu atril ({draftRack.length} fichas · {currentRackPenalty} pts)
           </span>
-          <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+          <span className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
             {isMyTurn
               ? selectedRackIds.length > 0
-                ? `${selectedRackIds.length} seleccionada${selectedRackIds.length > 1 ? 's' : ''}`
-                : 'Tu turno · Toca fichas para combinar'
+                ? `${selectedRackIds.length} sel.`
+                : 'Toca fichas para combinar'
               : phase === 'finished'
               ? 'Partida finalizada'
               : `Esperando a ${playersSummary.find((p) => p.seat === turnSeat)?.name ?? 'rival'}...`}
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 sm:gap-2">
+        <div className="flex flex-wrap gap-1 sm:gap-1.5 max-h-[120px] sm:max-h-none overflow-y-auto native-scroll">
           {draftRack.map((tile) => (
             <RummyTileView
               key={tile.id}

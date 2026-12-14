@@ -263,7 +263,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
       (mode === 'local-2p' || local.turnSeat === 0),
     turnKey: `${local.turnSeat}-${local.phase}-${local.players.get(local.turnSeat)?.pos ?? 0}-${local.doublesCount}-${local.players.get(local.turnSeat)?.money ?? 0}`,
     strikeKey: mode === 'local-2p' ? local.turnSeat : 0,
-    durationSec: 45,
+    durationSec: 90,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (isOnline || local.phase === 'finished') return;
@@ -370,71 +370,43 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
+    <div className="h-full w-full max-w-6xl mx-auto px-2.5 sm:px-5 py-1 flex flex-col gap-1.5 overflow-hidden">
       {isOnline && online.room && onlineState && (
-        <>
-          <OnlineRoomBar
-            gameId="monopoly"
-            gameName="Monopoly"
-            room={online.room}
-            onLeaveRoom={online.leaveRoom}
-          />
-          {onlineState.phase === 'finished' && (
-            <div className="flex justify-center">
-              <button
-                type="button"
-                disabled={onlineState.myRematchVoted}
-                onClick={() => online.sendAction({ type: 'room:rematch' })}
-                className="min-h-[42px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
-              >
-                {onlineState.myRematchVoted
-                  ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
-                  : `Revancha (${onlineState.rematchVotes}/${onlineState.players.length})`}
-              </button>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Player bar */}
-      <div className={`grid ${viewState.players.length <= 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
-        {viewState.players.map((p) => (
-          <div
-            key={p.seat}
-            className={`rounded-xl border p-2 text-xs flex items-center gap-2 ${
-              viewState.turnSeat === p.seat && viewState.phase !== 'finished'
-                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
-            } ${p.bankrupt ? 'opacity-45' : ''}`}
-          >
-            <span className={`w-3 h-3 rounded-full shrink-0 ${TOKEN_COLORS[p.seat % 4]}`} />
-            <div className="min-w-0">
-              <div className="font-bold truncate">
-                {!isOnline && mode !== 'local-2p'
-                  ? p.seat === 0
-                    ? 'Tú'
-                    : `Bot ${p.seat}`
-                  : `J${p.seat + 1}`}
-              </div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                {p.bankrupt ? 'Quiebra' : `${p.money}M`}
-                {p.inJail ? ' 🔒' : ''}
-              </div>
-            </div>
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex-1 min-w-[200px]">
+            <OnlineRoomBar
+              gameId="monopoly"
+              gameName="Monopoly"
+              room={online.room}
+              onLeaveRoom={online.leaveRoom}
+            />
           </div>
-        ))}
-      </div>
-
-      {!isOnline && (
-        <TurnTimerBar
-          timer={monopolyTimer}
-          label={mode === 'local-2p' ? `Turno J${local.turnSeat + 1}` : 'Tu turno'}
-          compact
-        />
+          {onlineState.phase === 'finished' && (
+            <button
+              type="button"
+              disabled={onlineState.myRematchVoted}
+              onClick={() => online.sendAction({ type: 'room:rematch' })}
+              className="min-h-[38px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0"
+            >
+              {onlineState.myRematchVoted
+                ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
+                : `Revancha (${onlineState.rematchVotes}/${onlineState.players.length})`}
+            </button>
+          )}
+        </div>
       )}
 
-      {/* 11x11 Perimeter Board */}
-      <div className="w-full max-w-[520px] aspect-square mx-auto rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-emerald-50/70 dark:bg-neutral-900 p-1 grid grid-cols-11 grid-rows-11 gap-0.5 relative">
+      {/* Split Workspace: 11x11 Board + Side HUD & Inspector */}
+      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_270px] lg:grid-cols-[minmax(0,1fr)_310px] gap-2 overflow-hidden">
+        {/* 11x11 Perimeter Board container */}
+        <div
+          className="flex-1 min-h-0 w-full flex items-center justify-center"
+          style={{ containerType: 'size' }}
+        >
+          <div
+            className="aspect-square rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-emerald-50/70 dark:bg-neutral-900 p-1 grid grid-cols-11 grid-rows-11 gap-0.5 relative"
+            style={{ width: 'min(100cqw, 100cqh)' }}
+          >
         {MONOPOLY_SQUARES.map((sq) => {
           const { row, col } = gridCoordForSquare(sq.idx);
           const own = viewState.boardState[sq.idx];
@@ -594,97 +566,142 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
           ) : (
             <div className="text-[11px] text-neutral-400">Esperando turno rival...</div>
           )}
-        </div>
-      </div>
-
-      {/* Selected square details & management */}
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div>
-          <div className="font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-            {inspectedSq.group && (
-              <span
-                className="w-3 h-3 rounded-sm inline-block"
-                style={{ backgroundColor: MONOPOLY_GROUP_COLORS[inspectedSq.group] }}
-              />
-            )}
-            <span>{inspectedSq.name}</span>
-          </div>
-          <div className="text-neutral-500 dark:text-neutral-400">
-            {inspectedSq.price
-              ? `Precio: ${inspectedSq.price}M · ${
-                  inspectedOwn?.ownerSeat !== null && inspectedOwn?.ownerSeat !== undefined
-                    ? `Dueño: J${inspectedOwn.ownerSeat + 1}${
-                        inspectedOwn.mortgaged
-                          ? ' (Hipotecada)'
-                          : inspectedOwn.houses > 0
-                            ? ` · ${inspectedOwn.houses === 5 ? 'Hotel' : `${inspectedOwn.houses} casas`}`
-                            : ''
-                      }`
-                    : 'Libre'
-                }`
-              : 'Casilla especial'}
           </div>
         </div>
+        </div>
 
-        {isMyTurn && inspectedOwn?.ownerSeat === mySeat && (
-          <div className="flex flex-wrap gap-1.5">
-            {inspectedSq.kind === 'property' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (isOnline) online.sendAction({ type: 'monopoly:build', squareIdx: inspectIdx });
-                    else
-                      setLocal((prev) => {
-                        const next = cloneCore(prev);
-                        applyMonopolyBuild(next, mySeat, inspectIdx);
-                        return next;
-                      });
-                  }}
-                  className="min-h-[38px] px-3 rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer"
-                >
-                  +Casa ({inspectedSq.houseCost}M)
-                </button>
-                {inspectedOwn.houses > 0 && (
+        {/* Right / Bottom HUD + Inspector */}
+        <div className="shrink-0 md:h-full flex flex-col justify-between gap-1.5 min-h-0">
+          <div
+            className={`grid ${
+              viewState.players.length <= 2 ? 'grid-cols-2 md:grid-cols-1' : 'grid-cols-4 md:grid-cols-2'
+            } gap-1`}
+          >
+            {viewState.players.map((p) => (
+              <div
+                key={p.seat}
+                className={`rounded-xl border px-2 py-1.5 text-[11px] flex items-center gap-1.5 ${
+                  viewState.turnSeat === p.seat && viewState.phase !== 'finished'
+                    ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                } ${p.bankrupt ? 'opacity-45' : ''}`}
+              >
+                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${TOKEN_COLORS[p.seat % 4]}`} />
+                <div className="min-w-0 flex-1 flex items-center justify-between gap-1">
+                  <span className="font-bold truncate">
+                    {!isOnline && mode !== 'local-2p'
+                      ? p.seat === 0
+                        ? 'Tú'
+                        : `Bot ${p.seat}`
+                      : `J${p.seat + 1}`}
+                  </span>
+                  <span className="font-mono-tabular text-[11px] text-neutral-600 dark:text-neutral-300 shrink-0">
+                    {p.bankrupt ? 'Quiebra' : `${p.money}M`}
+                    {p.inJail ? ' 🔒' : ''}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {!isOnline && (
+            <TurnTimerBar
+              timer={monopolyTimer}
+              label={mode === 'local-2p' ? `Turno J${local.turnSeat + 1}` : 'Tu turno'}
+              compact
+            />
+          )}
+
+          {/* Selected square details & management */}
+          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2.5 flex flex-wrap md:flex-col items-center md:items-stretch justify-between gap-2 text-xs">
+            <div className="min-w-0">
+              <div className="font-bold text-neutral-900 dark:text-white flex items-center gap-1.5 truncate">
+                {inspectedSq.group && (
+                  <span
+                    className="w-3 h-3 rounded-sm shrink-0"
+                    style={{ backgroundColor: MONOPOLY_GROUP_COLORS[inspectedSq.group] }}
+                  />
+                )}
+                <span className="truncate">{inspectedSq.name}</span>
+              </div>
+              <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                {inspectedSq.price
+                  ? `Precio: ${inspectedSq.price}M · ${
+                      inspectedOwn?.ownerSeat !== null && inspectedOwn?.ownerSeat !== undefined
+                        ? `Dueño: J${inspectedOwn.ownerSeat + 1}${
+                            inspectedOwn.mortgaged
+                              ? ' (Hipotecada)'
+                              : inspectedOwn.houses > 0
+                                ? ` · ${inspectedOwn.houses === 5 ? 'Hotel' : `${inspectedOwn.houses} casas`}`
+                                : ''
+                          }`
+                        : 'Libre'
+                    }`
+                  : 'Casilla especial'}
+              </div>
+            </div>
+
+            {isMyTurn && inspectedOwn?.ownerSeat === mySeat && (
+              <div className="flex flex-wrap gap-1.5 shrink-0">
+                {inspectedSq.kind === 'property' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isOnline) online.sendAction({ type: 'monopoly:build', squareIdx: inspectIdx });
+                        else
+                          setLocal((prev) => {
+                            const next = cloneCore(prev);
+                            applyMonopolyBuild(next, mySeat, inspectIdx);
+                            return next;
+                          });
+                      }}
+                      className="min-h-[36px] px-2.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      +Casa ({inspectedSq.houseCost}M)
+                    </button>
+                    {inspectedOwn.houses > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isOnline)
+                            online.sendAction({ type: 'monopoly:sell_house', squareIdx: inspectIdx });
+                          else
+                            setLocal((prev) => {
+                              const next = cloneCore(prev);
+                              applyMonopolySellHouse(next, mySeat, inspectIdx);
+                              return next;
+                            });
+                        }}
+                        className="min-h-[36px] px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold cursor-pointer"
+                      >
+                        -Casa
+                      </button>
+                    )}
+                  </>
+                )}
+                {inspectedOwn.houses === 0 && (
                   <button
                     type="button"
                     onClick={() => {
                       if (isOnline)
-                        online.sendAction({ type: 'monopoly:sell_house', squareIdx: inspectIdx });
+                        online.sendAction({ type: 'monopoly:mortgage', squareIdx: inspectIdx });
                       else
                         setLocal((prev) => {
                           const next = cloneCore(prev);
-                          applyMonopolySellHouse(next, mySeat, inspectIdx);
+                          applyMonopolyMortgage(next, mySeat, inspectIdx);
                           return next;
                         });
                     }}
-                    className="min-h-[38px] px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 font-semibold cursor-pointer"
+                    className="min-h-[36px] px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold cursor-pointer"
                   >
-                    -Casa
+                    {inspectedOwn.mortgaged ? 'Deshipotecar' : 'Hipotecar'}
                   </button>
                 )}
-              </>
-            )}
-            {inspectedOwn.houses === 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (isOnline)
-                    online.sendAction({ type: 'monopoly:mortgage', squareIdx: inspectIdx });
-                  else
-                    setLocal((prev) => {
-                      const next = cloneCore(prev);
-                      applyMonopolyMortgage(next, mySeat, inspectIdx);
-                      return next;
-                    });
-                }}
-                className="min-h-[38px] px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 font-semibold cursor-pointer"
-              >
-                {inspectedOwn.mortgaged ? 'Deshipotecar' : 'Hipotecar'}
-              </button>
+              </div>
             )}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

@@ -455,7 +455,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
     isTurnActive: soloPhase === 'playing' && soloTurn === 0,
     turnKey: `${soloTurn}-${soloScores[0]}-${soloScores[1]}-${soloBag.length}-${soloPasses}`,
     strikeKey: 'player',
-    durationSec: 60,
+    durationSec: 120,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (soloPhase !== 'playing' || soloTurn !== 0) return;
@@ -697,9 +697,9 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
   const winnerVal = onlineState ? onlineState.winnerSeat : soloWinner;
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-between px-2 sm:px-5 py-1.5 gap-1.5 max-w-2xl mx-auto overflow-y-auto native-scroll">
+    <div className="w-full h-full flex flex-col overflow-hidden px-2 sm:px-5 py-1 gap-1.5 max-w-6xl mx-auto">
       {mode === 'online' && online.room && (
-        <div className="w-full">
+        <div className="w-full shrink-0">
           <OnlineRoomBar
             gameId="scrabble"
             gameName="Scrabble"
@@ -709,83 +709,18 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
         </div>
       )}
 
-      {mode === 'ai' && (
-        <TurnTimerBar timer={turnTimer} label="Tu turno · Forma una palabra" />
-      )}
-
-      {/* Score Strip */}
-      <div className="w-full grid grid-cols-3 gap-1.5 text-xs">
+      {/* Split Workspace: 15x15 Board + Side HUD & Rack */}
+      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[minmax(0,1fr)_310px] gap-2 overflow-hidden">
+        {/* 15x15 Scrabble Board */}
         <div
-          className={`rounded-xl border px-2.5 py-1.5 flex items-center justify-between ${
-            activePhase === 'playing' && isMyTurn
-              ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
-              : 'border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75'
-          }`}
+          className="flex-1 min-h-0 w-full flex items-center justify-center"
+          style={{ containerType: 'size' }}
         >
-          <span className="font-semibold text-neutral-800 dark:text-neutral-200">Tú</span>
-          <span className="font-mono-tabular font-bold text-sm text-neutral-950 dark:text-white">
-            {myScore}
-          </span>
-        </div>
-
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75 px-2 py-1 text-center flex flex-col justify-center">
-          <span className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400">
-            Bolsa: {activeBagCount}
-          </span>
-          <span className="text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 truncate">
-            {activePhase === 'finished'
-              ? winnerVal === 'draw'
-                ? 'Empate'
-                : (mode === 'online' ? winnerVal === myOnlineSeat : winnerVal === 0)
-                ? '¡Ganaste!'
-                : 'Fin'
-              : isMyTurn
-              ? 'Tu turno'
-              : mode === 'online'
-              ? 'Turno rival'
-              : 'Pensando IA...'}
-          </span>
-        </div>
-
-        <div
-          className={`rounded-xl border px-2.5 py-1.5 flex items-center justify-between ${
-            activePhase === 'playing' && !isMyTurn
-              ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
-              : 'border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75'
-          }`}
-        >
-          <span className="font-semibold text-neutral-800 dark:text-neutral-200">
-            {mode === 'online' ? 'Rival' : 'IA'}
-          </span>
-          <span className="font-mono-tabular font-bold text-sm text-neutral-950 dark:text-white">
-            {oppScore}
-          </span>
-        </div>
-      </div>
-
-      {/* Status / Validation feedback */}
-      <div className="w-full text-center text-[11px] font-medium min-h-[16px] truncate px-1">
-        {displayError ? (
-          <span className="text-red-600 dark:text-red-400 font-semibold">{displayError}</span>
-        ) : liveEval ? (
-          liveEval.valid ? (
-            <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-              {liveEval.words.map((w) => w.word).join(' + ')} · +{liveEval.score} pts
-            </span>
-          ) : (
-            <span className="text-amber-700 dark:text-amber-400">{liveEval.error}</span>
-          )
-        ) : (
-          <span className="text-neutral-500 dark:text-neutral-400">
-            {onlineState?.lastWordSummary ?? soloSummary}
-          </span>
-        )}
-      </div>
-
-      {/* 15x15 Scrabble Board */}
-      <div className="flex-1 min-h-0 w-full flex items-center justify-center">
-        <div className="w-[min(92vw,420px,44dvh)] sm:w-[min(90vw,460px,54dvh)] aspect-square rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-200 dark:bg-neutral-800 p-0.5 sm:p-1 shadow-sm">
-          <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] grid-rows-[repeat(15,minmax(0,1fr))] gap-[1px] sm:gap-[2px] w-full h-full">
+          <div
+            className="aspect-square rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-200 dark:bg-neutral-800 p-0.5 sm:p-1 shadow-sm"
+            style={{ width: 'min(100cqw, 100cqh)' }}
+          >
+            <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] grid-rows-[repeat(15,minmax(0,1fr))] gap-[1px] sm:gap-[2px] w-full h-full">
             {Array.from({ length: 225 }, (_, i) => {
               const r = Math.floor(i / 15);
               const c = i % 15;
@@ -836,150 +771,229 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                 </button>
               );
             })}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Rack & Action Bar */}
-      {activePhase === 'finished' ? (
-        <div className="w-full max-w-md pb-1">
-          {mode === 'online' && onlineState ? (
-            <button
-              type="button"
-              disabled={onlineState.myRematchVoted}
-              onClick={() => {
-                soundService.tap();
-                online.sendAction({ type: 'room:rematch' });
-              }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
-            >
-              {onlineState.myRematchVoted
-                ? `Esperando revancha (${onlineState.rematchVotes}/2)...`
-                : `Jugar revancha (${onlineState.rematchVotes}/2)`}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                soundService.tap();
-                initSolo();
-              }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
-            >
-              Nueva partida de Scrabble
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="w-full max-w-md space-y-1.5 shrink-0">
-          {/* Player 7-Tile Rack */}
-          <div className="flex items-center justify-center gap-1.5">
-            {activeRack.map((tile) => {
-              const placedInDraft = draftUsedIds.has(tile.id);
-              const isSelected = swapMode ? swapIds.has(tile.id) : selectedRackTileId === tile.id;
-              return (
+        {/* Right / Bottom: Scores + Timer + Rack + Actions */}
+        <div className="shrink-0 md:h-full flex flex-col justify-between gap-1.5">
+          <div className="space-y-1.5">
+            {mode === 'ai' && (
+              <TurnTimerBar timer={turnTimer} label="Tu turno · Forma una palabra" compact />
+            )}
+
+            {/* Score Strip */}
+            <div className="grid grid-cols-3 gap-1 text-xs">
+              <div
+                className={`rounded-xl border px-2 py-1 flex items-center justify-between ${
+                  activePhase === 'playing' && isMyTurn
+                    ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75'
+                }`}
+              >
+                <span className="font-semibold text-neutral-800 dark:text-neutral-200">Tú</span>
+                <span className="font-mono-tabular font-bold text-sm text-neutral-950 dark:text-white">
+                  {myScore}
+                </span>
+              </div>
+
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75 px-1.5 py-0.5 text-center flex flex-col justify-center">
+                <span className="font-mono-tabular text-[10px] text-neutral-500 dark:text-neutral-400">
+                  Bolsa: {activeBagCount}
+                </span>
+                <span className="text-[10px] font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+                  {activePhase === 'finished'
+                    ? winnerVal === 'draw'
+                      ? 'Empate'
+                      : (mode === 'online' ? winnerVal === myOnlineSeat : winnerVal === 0)
+                      ? '¡Ganaste!'
+                      : 'Fin'
+                    : isMyTurn
+                    ? 'Tu turno'
+                    : mode === 'online'
+                    ? 'Rival'
+                    : 'IA...'}
+                </span>
+              </div>
+
+              <div
+                className={`rounded-xl border px-2 py-1 flex items-center justify-between ${
+                  activePhase === 'playing' && !isMyTurn
+                    ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
+                    : 'border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75'
+                }`}
+              >
+                <span className="font-semibold text-neutral-800 dark:text-neutral-200">
+                  {mode === 'online' ? 'Rival' : 'IA'}
+                </span>
+                <span className="font-mono-tabular font-bold text-sm text-neutral-950 dark:text-white">
+                  {oppScore}
+                </span>
+              </div>
+            </div>
+
+            {/* Status / Validation feedback */}
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 px-2.5 py-1 text-center text-[11px] font-medium truncate">
+              {displayError ? (
+                <span className="text-red-600 dark:text-red-400 font-semibold">{displayError}</span>
+              ) : liveEval ? (
+                liveEval.valid ? (
+                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                    {liveEval.words.map((w) => w.word).join(' + ')} · +{liveEval.score} pts
+                  </span>
+                ) : (
+                  <span className="text-amber-700 dark:text-amber-400">{liveEval.error}</span>
+                )
+              ) : (
+                <span className="text-neutral-500 dark:text-neutral-400">
+                  {onlineState?.lastWordSummary ?? soloSummary}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Rack & Action Bar */}
+          {activePhase === 'finished' ? (
+            <div className="w-full">
+              {mode === 'online' && onlineState ? (
                 <button
-                  key={tile.id}
                   type="button"
-                  disabled={!isMyTurn || (!swapMode && placedInDraft)}
+                  disabled={onlineState.myRematchVoted}
                   onClick={() => {
                     soundService.tap();
-                    if (swapMode) {
-                      setSwapIds((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(tile.id)) next.delete(tile.id);
-                        else next.add(tile.id);
-                        return next;
-                      });
-                    } else {
-                      setSelectedRackTileId(tile.id);
-                    }
+                    online.sendAction({ type: 'room:rematch' });
                   }}
-                  className={`relative h-9 w-9 min-[375px]:h-10 min-[375px]:w-10 sm:h-11 sm:w-11 rounded-xl border font-bold flex items-center justify-center transition-all ${
-                    placedInDraft
-                      ? 'opacity-25 border-dashed border-neutral-300 dark:border-neutral-700'
-                      : isSelected
-                      ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white -translate-y-0.5 shadow-sm'
-                      : 'bg-white dark:bg-[#171717] text-neutral-950 dark:text-white border-neutral-300 dark:border-neutral-700 hover:border-neutral-500'
-                  }`}
+                  className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
                 >
-                  <span className="text-sm sm:text-base">{tile.letter === '*' ? '★' : tile.letter}</span>
-                  <span className="absolute bottom-1 right-1 text-[9px] font-mono-tabular opacity-70 leading-none">
-                    {tile.points}
-                  </span>
+                  {onlineState.myRematchVoted
+                    ? `Esperando revancha (${onlineState.rematchVotes}/2)...`
+                    : `Jugar revancha (${onlineState.rematchVotes}/2)`}
                 </button>
-              );
-            })}
-          </div>
-
-          {/* Control Buttons */}
-          {swapMode ? (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSwapMode(false);
-                  setSwapIds(new Set());
-                }}
-                className="min-h-[40px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200"
-              >
-                Cancelar cambio
-              </button>
-              <button
-                type="button"
-                disabled={swapIds.size === 0 || swapIds.size > activeBagCount}
-                onClick={confirmSwap}
-                className="min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40"
-              >
-                Cambiar ({swapIds.size})
-              </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundService.tap();
+                    initSolo();
+                  }}
+                  className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+                >
+                  Nueva partida de Scrabble
+                </button>
+              )}
             </div>
           ) : (
-            <div className="grid grid-cols-4 gap-1.5">
-              <button
-                type="button"
-                disabled={!isMyTurn || drafts.length === 0}
-                onClick={() => {
-                  soundService.tap();
-                  setDrafts([]);
-                  setLocalError(null);
-                }}
-                className="min-h-[40px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40"
-              >
-                Retirar
-              </button>
-              <button
-                type="button"
-                disabled={!isMyTurn || activeBagCount === 0}
-                onClick={() => {
-                  soundService.tap();
-                  setDrafts([]);
-                  setSwapMode(true);
-                }}
-                className="min-h-[40px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40"
-              >
-                Cambiar
-              </button>
-              <button
-                type="button"
-                disabled={!isMyTurn}
-                onClick={handlePass}
-                className="min-h-[40px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40"
-              >
-                Pasar
-              </button>
-              <button
-                type="button"
-                disabled={!isMyTurn || drafts.length === 0}
-                onClick={submitPlay}
-                className="min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40"
-              >
-                Jugar{liveEval?.valid ? ` +${liveEval.score}` : ''}
-              </button>
+            <div className="space-y-1.5">
+              {/* Player 7-Tile Rack */}
+              <div className="flex items-center justify-center gap-1">
+                {activeRack.map((tile) => {
+                  const placedInDraft = draftUsedIds.has(tile.id);
+                  const isSelected = swapMode ? swapIds.has(tile.id) : selectedRackTileId === tile.id;
+                  return (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      disabled={!isMyTurn || (!swapMode && placedInDraft)}
+                      onClick={() => {
+                        soundService.tap();
+                        if (swapMode) {
+                          setSwapIds((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(tile.id)) next.delete(tile.id);
+                            else next.add(tile.id);
+                            return next;
+                          });
+                        } else {
+                          setSelectedRackTileId(tile.id);
+                        }
+                      }}
+                      className={`relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl border font-bold flex items-center justify-center transition-all ${
+                        placedInDraft
+                          ? 'opacity-25 border-dashed border-neutral-300 dark:border-neutral-700'
+                          : isSelected
+                          ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white -translate-y-0.5 shadow-sm'
+                          : 'bg-white dark:bg-[#171717] text-neutral-950 dark:text-white border-neutral-300 dark:border-neutral-700 hover:border-neutral-500'
+                      }`}
+                    >
+                      <span className="text-sm">{tile.letter === '*' ? '★' : tile.letter}</span>
+                      <span className="absolute bottom-1 right-1 text-[8px] font-mono-tabular opacity-70 leading-none">
+                        {tile.points}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Control Buttons */}
+              {swapMode ? (
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSwapMode(false);
+                      setSwapIds(new Set());
+                    }}
+                    className="min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={swapIds.size === 0 || swapIds.size > activeBagCount}
+                    onClick={confirmSwap}
+                    className="min-h-[38px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40"
+                  >
+                    Cambiar ({swapIds.size})
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-4 md:grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    disabled={!isMyTurn || drafts.length === 0}
+                    onClick={() => {
+                      soundService.tap();
+                      setDrafts([]);
+                      setLocalError(null);
+                    }}
+                    className="min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40"
+                  >
+                    Retirar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!isMyTurn || activeBagCount === 0}
+                    onClick={() => {
+                      soundService.tap();
+                      setDrafts([]);
+                      setSwapMode(true);
+                    }}
+                    className="min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40"
+                  >
+                    Cambiar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!isMyTurn}
+                    onClick={handlePass}
+                    className="min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40"
+                  >
+                    Pasar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!isMyTurn || drafts.length === 0}
+                    onClick={submitPlay}
+                    className="min-h-[38px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40"
+                  >
+                    Jugar{liveEval?.valid ? ` +${liveEval.score}` : ''}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
-      )}
+      </div>
 
       {/* Blank Wildcard Letter Picker */}
       {pendingBlankCell && (

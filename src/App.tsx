@@ -54,6 +54,7 @@ import {
   GachaHubTab,
 } from './components/GachaHubModal';
 import { KOFI_DONATION_URL, KofiDonationToast } from './components/KofiDonationToast';
+import { LandscapePromptBanner } from './components/LandscapePromptBanner';
 import { WordleGame, WordleLength, WordleMode } from './games/wordle/WordleGame';
 import { WordChainGame, WordChainMode } from './games/wordChain/WordChainGame';
 import { MastermindGame } from './games/mastermind/MastermindGame';
@@ -209,6 +210,10 @@ export default function App() {
   const [gachaTab, setGachaTab] = useState<GachaHubTab>('store');
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [isMobileKeyboardOpen, setIsMobileKeyboardOpen] = useState(false);
+  const [isShortLandscape, setIsShortLandscape] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth < 1024 && window.innerWidth > window.innerHeight && window.innerHeight <= 540;
+  });
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const isOnline = useOnlineStatus();
@@ -547,6 +552,23 @@ export default function App() {
       document.removeEventListener('focusout', onFocusOut);
       window.removeEventListener('resize', syncKeyboardState);
       window.visualViewport?.removeEventListener('resize', syncKeyboardState);
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncOrientation = () => {
+      const shortLand =
+        window.innerWidth < 1024 &&
+        window.innerWidth > window.innerHeight &&
+        window.innerHeight <= 540;
+      setIsShortLandscape(shortLand);
+    };
+    syncOrientation();
+    window.addEventListener('resize', syncOrientation);
+    window.addEventListener('orientationchange', syncOrientation);
+    return () => {
+      window.removeEventListener('resize', syncOrientation);
+      window.removeEventListener('orientationchange', syncOrientation);
     };
   }, []);
 
@@ -1668,17 +1690,25 @@ export default function App() {
       {/* Main Stage */}
       <main className="flex-1 relative h-full flex flex-col overflow-hidden">
         {/* Top Floating Controls */}
-        <header className="shrink-0 z-20 pt-header-safe w-full max-w-4xl mx-auto px-2.5 sm:px-6 pb-1 sm:pb-2 space-y-1.5 sm:space-y-2.5">
+        <header
+          className={`shrink-0 z-20 w-full max-w-5xl mx-auto px-2.5 sm:px-6 ${
+            isShortLandscape
+              ? 'pt-1.5 pb-1 flex flex-wrap items-center justify-between gap-1.5'
+              : 'pt-header-safe pb-1 sm:pb-2 space-y-1.5 sm:space-y-2.5'
+          }`}
+        >
           {/* Mobile Top Brand + Back to Suite Row */}
-          <div className="lg:hidden flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <BrandLogo className="h-8 w-8 rounded-xl" />
-              <span className="text-xs sm:text-sm font-bold tracking-tight text-neutral-950 dark:text-white truncate">
-                Juegos by XivIoT
-              </span>
+          {!isShortLandscape && (
+            <div className="lg:hidden flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <BrandLogo className="h-8 w-8 rounded-xl" />
+                <span className="text-xs sm:text-sm font-bold tracking-tight text-neutral-950 dark:text-white truncate">
+                  Juegos by XivIoT
+                </span>
+              </div>
+              <BackToSuiteLink compact onClick={() => soundService.tap()} />
             </div>
-            <BackToSuiteLink compact onClick={() => soundService.tap()} />
-          </div>
+          )}
 
           <div className="flex items-center justify-between gap-1.5 sm:gap-2">
             {/* Compact Primary Game Selector */}
@@ -1811,13 +1841,21 @@ export default function App() {
           )}
 
           {/* Row 2: Contextual Mode / Difficulty Selector */}
-          {segmented && <div className="flex justify-start sm:justify-center">{segmented}</div>}
+          {segmented && (
+            <div className={`flex ${isShortLandscape ? 'justify-start' : 'justify-start sm:justify-center'}`}>
+              {segmented}
+            </div>
+          )}
         </header>
 
         {/* Active Game Stage */}
         <section
-          className={`flex-1 min-h-0 overflow-hidden transition-[padding] duration-150 lg:pb-4 ${
-            isMobileKeyboardOpen ? 'pb-2' : 'pb-[calc(114px+env(safe-area-inset-bottom,0px))]'
+          className={`flex-1 min-h-0 overflow-hidden transition-[padding] duration-150 lg:pb-3 ${
+            isMobileKeyboardOpen
+              ? 'pb-2'
+              : isShortLandscape
+              ? 'pb-[calc(46px+env(safe-area-inset-bottom,0px))]'
+              : 'pb-[calc(114px+env(safe-area-inset-bottom,0px))]'
           }`}
         >
           {renderGame()}
@@ -1850,7 +1888,7 @@ export default function App() {
       <MobileBottomSheet
         height={sheetHeight}
         onChangeHeight={setSheetHeight}
-        hidden={isMobileKeyboardOpen}
+        hidden={isMobileKeyboardOpen || (isShortLandscape && sheetHeight === 'min')}
         title={
           sidebarTab === 'games'
             ? currentCatalogGame.name
@@ -1888,7 +1926,11 @@ export default function App() {
       <footer
         aria-label="Pie de página móvil"
         aria-hidden={isMobileKeyboardOpen}
-        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 h-[calc(64px+env(safe-area-inset-bottom,0px))] pb-safe bg-white/92 dark:bg-[#171717]/92 backdrop-blur-xl border-t border-neutral-200 dark:border-neutral-800 transition-all duration-200 ${
+        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 pb-safe bg-white/92 dark:bg-[#171717]/92 backdrop-blur-xl border-t border-neutral-200 dark:border-neutral-800 transition-all duration-200 ${
+          isShortLandscape
+            ? 'h-[calc(44px+env(safe-area-inset-bottom,0px))]'
+            : 'h-[calc(64px+env(safe-area-inset-bottom,0px))]'
+        } ${
           isMobileKeyboardOpen ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
         }`}
       >
@@ -1916,13 +1958,13 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => handleMobileTabClick(item.id)}
-                className={`min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors px-0.5 ${
+                className={`${isShortLandscape ? 'min-h-[38px] flex-row gap-1.5' : 'min-h-[44px] flex-col gap-1'} flex items-center justify-center transition-colors px-0.5 ${
                   active
                     ? 'text-neutral-950 dark:text-white'
                     : 'text-neutral-400 dark:text-neutral-500'
                 }`}
               >
-                <Icon className="w-5 h-5" />
+                <Icon className={isShortLandscape ? 'w-4 h-4' : 'w-5 h-5'} />
                 <span className="font-mono-tabular text-[10px] font-semibold leading-none truncate max-w-full">
                   {item.label}
                 </span>
@@ -2041,7 +2083,10 @@ export default function App() {
       )}
 
       {/* Floating Ko-fi Donation Notification */}
-      <KofiDonationToast hidden={isMobileKeyboardOpen} />
+      <KofiDonationToast hidden={isMobileKeyboardOpen || isShortLandscape} />
+
+      {/* Horizontal orientation prompt for wide/multi-panel games */}
+      <LandscapePromptBanner activeGame={activeGame} restartNonce={restartNonce} />
 
       {/* Modals */}
       <GameSelectorModal

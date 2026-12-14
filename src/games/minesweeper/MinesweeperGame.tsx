@@ -262,34 +262,39 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
     );
   };
 
-  const beginnerCellPx =
+  const fitCellPx =
     boardBoxSize.width > 0 && boardBoxSize.height > 0
-      ? Math.max(24, Math.min(44, Math.floor((Math.min(boardBoxSize.width, boardBoxSize.height) - 22 - 8 * 4) / 9)))
-      : 32;
-
-  const cellSizeClass =
-    difficulty === 'beginner'
-      ? beginnerCellPx < 30
-        ? 'text-xs'
-        : 'text-sm'
+      ? Math.floor(
+          Math.min(
+            (boardBoxSize.width - 18 - (cfg.cols - 1) * 3) / cfg.cols,
+            (boardBoxSize.height - 18 - (cfg.rows - 1) * 3) / cfg.rows
+          )
+        )
+      : difficulty === 'beginner'
+      ? 32
       : difficulty === 'intermediate'
-      ? 'w-7 h-7 sm:w-8 sm:h-8 text-xs'
-      : 'w-7 h-7 text-xs';
+      ? 22
+      : 18;
+
+  const minCellPx = difficulty === 'expert' ? 18 : difficulty === 'intermediate' ? 16 : 22;
+  const cellPx = Math.max(minCellPx, Math.min(44, fitCellPx));
+  const cellFontClass =
+    cellPx < 22 ? 'text-[10px]' : cellPx < 28 ? 'text-xs' : 'text-sm';
 
   return (
-    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6">
+    <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 overflow-hidden">
       {/* HUD */}
-      <div className="shrink-0 flex items-center justify-between gap-2 py-1.5 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center gap-3 sm:gap-4">
           <div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Minas</div>
-            <div className="font-mono-tabular text-base sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">Minas</div>
+            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
               {String(minesLeft).padStart(2, '0')}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Tiempo</div>
-            <div className="font-mono-tabular text-base sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">Tiempo</div>
+            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
               {formatSeconds(seconds)}
             </div>
           </div>
@@ -300,7 +305,7 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
           <button
             type="button"
             onClick={() => setFlagMode(false)}
-            className={`min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold transition-colors ${
+            className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold transition-colors ${
               !flagMode
                 ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
                 : 'text-neutral-600 dark:text-neutral-300'
@@ -311,7 +316,7 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
           <button
             type="button"
             onClick={() => setFlagMode(true)}
-            className={`min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+            className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               flagMode
                 ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
                 : 'text-neutral-600 dark:text-neutral-300'
@@ -329,8 +334,8 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
         className="flex-1 min-h-0 flex items-center justify-center overflow-auto native-scroll my-1"
       >
         <div
-          className="inline-grid gap-1 p-2 rounded-2xl bg-neutral-200 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700"
-          style={{ gridTemplateColumns: `repeat(${cfg.cols}, minmax(0, 1fr))` }}
+          className="inline-grid gap-[3px] p-1.5 sm:p-2 rounded-2xl bg-neutral-200 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700"
+          style={{ gridTemplateColumns: `repeat(${cfg.cols}, ${cellPx}px)` }}
         >
           {grid.map((cell, idx) => {
             return (
@@ -339,12 +344,8 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
                 type="button"
                 onClick={() => handleCellClick(idx)}
                 onContextMenu={(e) => toggleFlag(idx, e)}
-                style={
-                  difficulty === 'beginner'
-                    ? { width: `${beginnerCellPx}px`, height: `${beginnerCellPx}px` }
-                    : undefined
-                }
-                className={`${cellSizeClass} rounded-md font-mono-tabular font-bold flex items-center justify-center select-none transition-colors border ${
+                style={{ width: `${cellPx}px`, height: `${cellPx}px` }}
+                className={`${cellFontClass} rounded-md font-mono-tabular font-bold flex items-center justify-center select-none transition-colors border ${
                   cell.revealed
                     ? cell.mine
                       ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
@@ -356,14 +357,14 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
               >
                 {cell.revealed ? (
                   cell.mine ? (
-                    <span className="text-xs font-bold">✕</span>
+                    <span className="text-[10px] font-bold">✕</span>
                   ) : cell.adjacent > 0 ? (
                     cell.adjacent
                   ) : (
                     ''
                   )
                 ) : cell.flagged ? (
-                  <IconFlag className="w-3.5 h-3.5" />
+                  <IconFlag className="w-3 h-3" />
                 ) : (
                   ''
                 )}
@@ -374,28 +375,28 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
       </div>
 
       {/* End banner */}
-      <div className="shrink-0 pb-1">
-        {(status === 'won' || status === 'lost') && (
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
+      {(status === 'won' || status === 'lost') && (
+        <div className="shrink-0 py-1">
+          <div className="px-3 py-2 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-bold text-neutral-950 dark:text-white">
+              <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
                 {status === 'won' ? '¡Campo despejado!' : 'Mina detonada'}
               </div>
-              <div className="font-mono-tabular text-xs text-neutral-500 dark:text-neutral-400">
+              <div className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400">
                 Tiempo: {formatSeconds(seconds)}
               </div>
             </div>
             <button
               type="button"
               onClick={resetBoard}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-2"
+              className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-1.5"
             >
-              <IconRefresh className="w-4 h-4" />
+              <IconRefresh className="w-3.5 h-3.5" />
               Reintentar
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

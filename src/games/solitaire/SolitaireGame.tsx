@@ -693,12 +693,15 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
     return () => window.clearTimeout(timer);
   }, [autoCompleting, game, isWon]);
 
-  // Dynamic responsive sizing for 5" phones up to large desktop
-  const gap = stageSize.width >= 640 ? 10 : 4;
+  // Dynamic responsive sizing for 5" phones up to large desktop (bounded by width & height for zero scroll)
+  const gap = stageSize.width >= 640 ? 8 : 4;
   const maxBoardW = stageSize.width > 0 ? Math.min(stageSize.width, 760) : 340;
-  const cardW = Math.max(38, Math.min(82, Math.floor((maxBoardW - gap * 6) / 7)));
+  const maxWByWidth = Math.floor((maxBoardW - gap * 6) / 7);
+  const maxWByHeight =
+    stageSize.height > 0 ? Math.floor((stageSize.height - 18) / (3.35 * 1.42)) : 82;
+  const cardW = Math.max(32, Math.min(82, maxWByWidth, maxWByHeight));
   const cardH = Math.round(cardW * 1.42);
-  const availTableauH = stageSize.height > 0 ? Math.max(150, stageSize.height - cardH - 18) : 280;
+  const availTableauH = stageSize.height > 0 ? Math.max(110, stageSize.height - cardH - 16) : 260;
 
   const isSelectedCard = (src: Selection): boolean => {
     if (!selection) return false;
@@ -785,7 +788,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
     drawMode === 'draw3' ? game.waste.slice(-3) : game.waste.slice(-1);
 
   return (
-    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 gap-1.5 sm:gap-2 overflow-y-auto native-scroll">
+    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 gap-1.5 sm:gap-2 overflow-hidden">
       {/* Top HUD & Action Strip */}
       <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center gap-3 sm:gap-5">
@@ -867,7 +870,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
       )}
 
       {/* Main Board Stage */}
-      <div ref={stageRef} className="relative flex-1 min-h-0 flex flex-col items-center justify-start pt-0.5 overflow-y-auto native-scroll">
+      <div ref={stageRef} className="relative flex-1 min-h-0 flex flex-col items-center justify-start pt-0.5 overflow-hidden">
         {isShuffling ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3">
             <div className="relative w-24 h-24 flex items-center justify-center">
@@ -1001,8 +1004,8 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
                 const rawSpan = faceDownCount * downStep + Math.max(0, faceUpCount - 1) * upStep;
                 if (rawSpan > maxOffsetSpan && rawSpan > 0) {
                   const scale = maxOffsetSpan / rawSpan;
-                  downStep = Math.max(5, Math.floor(downStep * scale));
-                  upStep = Math.max(12, Math.floor(upStep * scale));
+                  downStep = Math.max(3, Math.floor(downStep * scale));
+                  upStep = Math.max(10, Math.floor(upStep * scale));
                 }
 
                 let accTop = 0;

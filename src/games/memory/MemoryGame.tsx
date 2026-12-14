@@ -476,7 +476,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
     isTurnActive: !local.finished && !local.resolving && (mode === 'local' || local.turn === 0),
     turnKey: `${local.turn}-${local.flipped.length}-${local.attempts}`,
     strikeKey: mode === 'local' ? local.turn : 0,
-    durationSec: 25,
+    durationSec: 50,
     resetKey: `${mode}-${gridSize}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       soundService.step();
@@ -543,7 +543,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
     const oppSeat = mySeat === 0 ? 1 : 0;
 
     return (
-      <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-2 overflow-y-auto native-scroll">
+      <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-1.5 sm:gap-2 overflow-hidden">
         <OnlineRoomBar
           gameId="memory"
           gameName="Parejas"
@@ -551,7 +551,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
           onLeaveRoom={online.leaveRoom}
         />
 
-        <div className="grid grid-cols-3 items-center gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/85 dark:bg-[#171717]/85 px-3 py-2 text-xs">
+        <div className="shrink-0 grid grid-cols-3 items-center gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/85 dark:bg-[#171717]/85 px-3 py-2 text-xs">
           <div>
             <div className="text-[10px] text-neutral-500">Tú (J{mySeat + 1})</div>
             <div className="font-mono-tabular text-base font-bold text-neutral-950 dark:text-white">
@@ -569,9 +569,13 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 flex items-center justify-center min-h-0">
+        <div
+          className="flex-1 flex items-center justify-center min-h-0 w-full"
+          style={{ containerType: 'size' }}
+        >
           <div
-            className="grid grid-cols-4 gap-1.5 sm:gap-2.5 w-full max-w-[min(92vw,52dvh,380px)]"
+            className="grid grid-cols-4 gap-1.5 sm:gap-2.5"
+            style={{ width: 'min(100cqw, calc(100cqh * 4 / (5 * 1.18)), 380px)' }}
           >
             {onlineState.cards.map((card) => {
               const canClick = isMyTurn && !card.revealed && card.matchedBy === null;
@@ -631,7 +635,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   const canHumanFlip = !local.finished && !local.resolving && (mode !== 'ai' || local.turn === 0);
 
   return (
-    <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-2 overflow-y-auto native-scroll">
+    <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-3 sm:px-6 gap-1.5 sm:gap-2 overflow-hidden">
       {(mode === 'ai' || mode === 'local') && (
         <TurnTimerBar
           timer={turnTimer}
@@ -666,15 +670,17 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
       </div>
 
       {/* Card Grid */}
-      <div className="flex-1 flex items-center justify-center min-h-0">
+      <div
+        className="flex-1 flex items-center justify-center min-h-0 w-full"
+        style={{ containerType: 'size' }}
+      >
         <div
-          className={`grid grid-cols-4 gap-1.5 sm:gap-2.5 w-full ${
-            local.rows === 6
-              ? 'max-w-[min(86vw,38dvh,320px)] sm:max-w-[min(86vw,44dvh,340px)]'
-              : local.rows === 5
-                ? 'max-w-[min(90vw,46dvh,370px)]'
-                : 'max-w-[min(92vw,54dvh,390px)]'
-          }`}
+          className="grid grid-cols-4 gap-1.5 sm:gap-2.5"
+          style={{
+            width: `min(100cqw, calc(100cqh * ${local.cols} / (${local.rows} * 1.18)), ${
+              local.rows === 6 ? 340 : 390
+            }px)`,
+          }}
         >
           {local.pairIds.map((pid, idx) => {
             const matched = local.matchedBy[idx] !== null;

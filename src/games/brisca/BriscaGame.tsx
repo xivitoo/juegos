@@ -642,7 +642,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
     enabled: mode !== 'online' && !isShuffling && !isDealing && turn !== 'finished',
     isTurnActive: turn === 'player' && !isShuffling && !isDealing && !playerPlayed,
     turnKey: `${turn}-${playerHand.length}-${aiHand.length}-${deck.length}-${playerPlayed?.id ?? 'n'}-${aiPlayed?.id ?? 'n'}`,
-    durationSec: 30,
+    durationSec: 60,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (turn !== 'player' || playerPlayed || playerHand.length === 0) return;
@@ -687,8 +687,8 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
     const isTrump = card.suit === activeTrumpSuit;
 
     const sizeClass = compact
-      ? 'w-[50px] h-[72px] min-[375px]:w-[54px] min-[375px]:h-[78px] sm:w-[68px] sm:h-[98px]'
-      : 'w-[70px] h-[102px] min-[375px]:w-[80px] min-[375px]:h-[116px] sm:w-[96px] sm:h-[138px]';
+      ? 'w-[46px] h-[66px] sm:w-[60px] sm:h-[86px]'
+      : 'w-[62px] h-[90px] sm:w-[84px] sm:h-[122px]';
 
     const inner = (
       <div
@@ -773,7 +773,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
       onlineState.deckCount + (!onlineState.trumpTaken && onlineState.trumpCard ? 1 : 0);
 
     return (
-      <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1.5 sm:gap-2 overflow-y-auto native-scroll">
+      <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1 sm:gap-1.5 overflow-hidden">
         <OnlineRoomBar
           gameId="brisca"
           gameName="Brisca"
@@ -782,7 +782,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
         />
 
         {/* Scoreboard HUD */}
-        <div className="shrink-0 grid grid-cols-3 items-center py-1.5 px-2.5 rounded-2xl bg-white/80 dark:bg-[#171717]/80 border border-neutral-200 dark:border-neutral-800">
+        <div className="shrink-0 grid grid-cols-3 items-center py-1 px-2.5 rounded-2xl bg-white/80 dark:bg-[#171717]/80 border border-neutral-200 dark:border-neutral-800">
           <div>
             <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
               Tú ({onlineState.myTricks} bazas)
@@ -900,7 +900,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   animClass: 'animate-card-deal',
                 })
               ) : (
-                <div className="w-[70px] h-[102px] min-[375px]:w-[80px] min-[375px]:h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
               )}
             </div>
 
@@ -913,7 +913,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   animClass: 'animate-card-deal',
                 })
               ) : (
-                <div className="w-[70px] h-[102px] min-[375px]:w-[80px] min-[375px]:h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
               )}
             </div>
           </div>
@@ -982,9 +982,9 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
 
   // ---------------- RENDER SOLO AI MODE ----------------
   return (
-    <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1.5 sm:gap-2.5 overflow-y-auto native-scroll">
+    <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1 sm:gap-1.5 overflow-hidden">
       {/* Top Scoreboard HUD */}
-      <div className="shrink-0 grid grid-cols-3 items-center py-1.5 px-2.5 rounded-2xl bg-white/80 dark:bg-[#171717]/80 border border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 grid grid-cols-3 items-center py-1 px-2.5 rounded-2xl bg-white/80 dark:bg-[#171717]/80 border border-neutral-200 dark:border-neutral-800">
         <div>
           <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
             Tú ({playerTricks} bazas)
@@ -1119,7 +1119,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                 {aiPlayed ? (
                   renderSpanishCard(aiPlayed, trumpSuit, { animClass: 'animate-card-deal' })
                 ) : (
-                  <div className="w-[70px] h-[102px] min-[375px]:w-[80px] min-[375px]:h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                  <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
                 )}
               </div>
 
@@ -1130,7 +1130,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                 {playerPlayed ? (
                   renderSpanishCard(playerPlayed, trumpSuit, { animClass: 'animate-card-deal' })
                 ) : (
-                  <div className="w-[70px] h-[102px] min-[375px]:w-[80px] min-[375px]:h-[116px] sm:w-[96px] sm:h-[138px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                  <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
                 )}
               </div>
             </div>
@@ -1192,7 +1192,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
           </div>
         ))}
         {playerHand.length === 0 && !isShuffling && turn !== 'finished' && (
-          <div className="h-[116px] sm:h-[138px]" />
+          <div className="h-[90px] sm:h-[122px]" />
         )}
       </div>
     </div>

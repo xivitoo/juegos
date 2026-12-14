@@ -512,7 +512,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
     enabled: mode !== 'online' && soloWinner === null,
     isTurnActive: soloWinner === null && soloTurn === 0,
     turnKey: `${soloTurn}-${soloEngine.deck.length}-${soloEngine.hands[0]?.length ?? 0}-${soloEngine.slotSeq}`,
-    durationSec: 35,
+    durationSec: 75,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (mode === 'online' || soloWinner !== null || soloTurn !== 0) return;
@@ -698,7 +698,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
     isMyTurn && !discardMode && selectedCard?.kind === 'treatment' && selectedCard.treatment === 'medical_error';
 
   return (
-    <div className="w-full h-full flex flex-col justify-between px-3 sm:px-6 py-1.5 gap-1.5 sm:gap-2 max-w-4xl mx-auto">
+    <div className="w-full h-full flex flex-col justify-between px-2 sm:px-4 py-1.5 gap-1.5 max-w-4xl mx-auto overflow-hidden">
       {mode === 'online' && online.room && (
         <OnlineRoomBar
           gameId="virus"
@@ -727,16 +727,15 @@ export const VirusGame: React.FC<VirusGameProps> = ({
 
       {mode !== 'online' && <TurnTimerBar timer={virusTimer} label="Tu turno" compact />}
 
-      {/* Scrollable Middle Boards (Opponents + My Body) */}
-      <div className="flex-1 min-h-0 overflow-y-auto native-scroll space-y-2 pr-0.5">
+      <div className="flex-1 min-h-0 overflow-y-auto native-scroll space-y-1.5 pr-0.5">
         {/* Opponents Grid (1 to 3 opponents) */}
         <div
-          className={`grid gap-2 ${
+          className={`grid gap-1.5 ${
             rivalPlayers.length === 1
               ? 'grid-cols-1'
               : rivalPlayers.length === 2
-              ? 'grid-cols-1 sm:grid-cols-2'
-              : 'grid-cols-1 sm:grid-cols-3'
+              ? 'grid-cols-2'
+              : 'grid-cols-2 lg:grid-cols-3'
           }`}
         >
           {rivalPlayers.map((rp) => {
@@ -992,7 +991,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                           setSelectedCardId((cur) => (cur === card.id ? null : card.id));
                         }
                       }}
-                      className={`min-h-[64px] rounded-xl border-2 p-2 text-left flex flex-col justify-between transition-all ${
+                      className={`min-h-[54px] rounded-xl border-2 p-1.5 sm:p-2 text-left flex flex-col justify-between transition-all ${
                         st.border
                       } bg-white dark:bg-[#171717] ${
                         selected

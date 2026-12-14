@@ -627,7 +627,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
     enabled: mode === 'ai' && (local.phase === 'submitting' || local.phase === 'judging'),
     isTurnActive: playerNeedsAiAction,
     turnKey: `${local.round}-${local.phase}-${local.czarSeat}`,
-    durationSec: 45,
+    durationSec: 90,
     resetKey: `${mode}-${restartNonce}-${aiTargetScore}-${aiIncludeSpicy}`,
     onTimeout: () => {
       if (mode !== 'ai') return;
@@ -909,7 +909,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
     .filter((t): t is string => Boolean(t));
 
   return (
-    <div className="h-full w-full flex flex-col gap-3 p-2.5 sm:p-4 max-w-6xl mx-auto overflow-y-auto native-scroll">
+    <div className="h-full w-full flex flex-col gap-1.5 sm:gap-2 p-1.5 sm:p-3 max-w-6xl mx-auto overflow-hidden">
       {isOnline && online.room && (
         <OnlineRoomBar
           gameId="humanidad"
@@ -920,11 +920,11 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
       )}
 
       {mode === 'ai' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="flex-1 min-w-[200px]">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+          <div className="flex-1 min-w-[180px]">
             <TurnTimerBar timer={aiTimer} label={amICzar ? 'Elige ganadora' : 'Elige tu carta'} compact />
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             {([5, 7] as const).map((pts) => (
               <button
                 key={pts}
@@ -933,7 +933,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                   soundService.tap();
                   setAiTargetScore(pts);
                 }}
-                className={`min-h-[36px] px-2.5 rounded-xl border text-[11px] font-bold ${
+                className={`min-h-[32px] px-2 rounded-xl border text-[11px] font-bold ${
                   aiTargetScore === pts
                     ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
                     : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-neutral-700 dark:text-neutral-300'
@@ -948,48 +948,48 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                 soundService.tap();
                 setAiIncludeSpicy((v) => !v);
               }}
-              className={`min-h-[36px] px-2.5 rounded-xl border text-[11px] font-bold ${
+              className={`min-h-[32px] px-2 rounded-xl border text-[11px] font-bold ${
                 aiIncludeSpicy
                   ? 'bg-rose-600 text-white border-rose-600'
                   : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-neutral-700 dark:text-neutral-300'
               }`}
             >
-              {aiIncludeSpicy ? '+18 ON' : 'Modo suave'}
+              {aiIncludeSpicy ? '+18 ON' : 'Suave'}
             </button>
           </div>
         </div>
       )}
 
       {/* Scoreboard Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 shrink-0">
         {playersSummary.map((p) => {
           const isMe = isOnline ? p.seat === onlineState!.mySeat : mode === 'ai' && p.seat === 0;
           return (
             <div
               key={p.seat}
-              className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${
+              className={`rounded-xl border px-2.5 py-1.5 flex items-center justify-between gap-2 ${
                 p.isCzar
                   ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
                   : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-neutral-900 dark:text-neutral-100'
               }`}
             >
               <div className="min-w-0">
-                <div className="text-xs font-bold truncate">
+                <div className="text-[11px] sm:text-xs font-bold truncate">
                   {isMe ? `${p.name} (Tú)` : p.name}
                 </div>
                 <div
-                  className={`text-[10px] ${
+                  className={`text-[9px] sm:text-[10px] truncate ${
                     p.isCzar ? 'opacity-80' : 'text-neutral-500 dark:text-neutral-400'
                   }`}
                 >
                   {p.isCzar
-                    ? 'ZAR de esta ronda'
+                    ? 'ZAR'
                     : p.hasSubmitted
-                    ? 'Carta enviada ✓'
+                    ? 'Enviada ✓'
                     : 'Eligiendo...'}
                 </div>
               </div>
-              <div className="font-mono-tabular text-sm font-black shrink-0">
+              <div className="font-mono-tabular text-xs sm:text-sm font-black shrink-0">
                 {p.score}/{targetScore}
               </div>
             </div>
@@ -997,204 +997,195 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
         })}
       </div>
 
-      {/* Main Arena: Black Prompt Card + Submissions/Outcome */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 shrink-0">
+      {/* Main Split Workspace: Left Black Card + Status, Right White Hand OR Judging Submissions */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2 overflow-hidden">
         {/* Iconic Black Prompt Card */}
-        <div className="lg:col-span-5 rounded-2xl bg-[#111111] text-white border border-neutral-800 p-5 sm:p-6 flex flex-col justify-between min-h-[210px] shadow-md">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-widest text-neutral-400">
-            <span>Carta Negra · Ronda {round}</span>
-            <span>Elige {currentBlack.pick}</span>
-          </div>
+        <div className="md:col-span-4 lg:col-span-5 flex flex-col gap-2 min-h-0 shrink-0">
+          <div className="flex-1 min-h-0 rounded-2xl bg-[#111111] text-white border border-neutral-800 p-3.5 sm:p-5 flex flex-col justify-between shadow-md">
+            <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-neutral-400">
+              <span>Carta Negra · R{round}</span>
+              <span>Elige {currentBlack.pick}</span>
+            </div>
 
-          <p className="text-lg sm:text-xl font-extrabold leading-snug my-4">
-            {phase === 'submitting' && !amICzar && previewAnswers.length > 0
-              ? formatCahFilledText(currentBlack.text, previewAnswers)
-              : currentBlack.text}
-          </p>
+            <p className="text-sm sm:text-lg lg:text-xl font-extrabold leading-snug my-2 overflow-y-auto native-scroll">
+              {phase === 'submitting' && !amICzar && previewAnswers.length > 0
+                ? formatCahFilledText(currentBlack.text, previewAnswers)
+                : currentBlack.text}
+            </p>
 
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-800 text-[11px] text-neutral-400">
-            <span>Cartas contra la Humanidad</span>
-            <span>{currentBlack.spice === 'picante' ? 'Edición +18' : 'Clásica ES'}</span>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-800 text-[10px] sm:text-[11px] text-neutral-400">
+              <span>{lastEventText}</span>
+              <span className="shrink-0">{currentBlack.spice === 'picante' ? '+18' : 'ES'}</span>
+            </div>
           </div>
         </div>
 
-        {/* Judging / Status / Round Result Panel */}
-        <div className="lg:col-span-7 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 flex flex-col justify-between gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
-              {lastEventText}
-            </p>
-            {phase === 'round_end' && (amICzar || !isOnline || (onlineState && onlineState.mySeat === onlineState.hostSeat)) && (
-              <button
-                type="button"
-                onClick={advanceNextRound}
-                className="min-h-[42px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
-              >
-                Siguiente ronda →
-              </button>
-            )}
-            {phase === 'finished' && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.tap();
-                  if (isOnline) online.sendAction({ type: 'room:rematch' });
-                  else if (mode === 'local') {
-                    statsRecordedRef.current = false;
-                    setLocal(createLocalSetupState());
-                  } else {
-                    statsRecordedRef.current = false;
-                    setLocal(createAiMatchState(aiTargetScore, aiIncludeSpicy));
-                  }
-                }}
-                className="min-h-[42px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
-              >
-                {isOnline
-                  ? onlineState?.myRematchVoted
-                    ? `Revancha (${onlineState.rematchVotes}/${playersSummary.length})`
-                    : 'Jugar otra vez'
-                  : 'Nueva partida'}
-              </button>
-            )}
-          </div>
+        {/* Right Panel: Hand Picker OR Submissions / Result */}
+        <div className="md:col-span-8 lg:col-span-7 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3.5 flex flex-col gap-2 overflow-hidden">
+          {phase === 'submitting' && !amICzar && !myAlreadySubmitted ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <span className="text-xs font-bold text-neutral-900 dark:text-white">
+                  Tu mano ({currentHand.length} cartas · Elige {needPick})
+                </span>
+                <button
+                  type="button"
+                  disabled={selectedCardIds.length !== needPick}
+                  onClick={() => submitSelectedCards()}
+                  className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-extrabold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
+                >
+                  Enviar jugada ({selectedCardIds.length}/{needPick})
+                </button>
+              </div>
 
-          {phase === 'submitting' ? (
-            <div className="my-auto py-6 text-center space-y-2">
-              {amICzar ? (
-                <>
-                  <div className="text-sm font-bold text-neutral-950 dark:text-white">
-                    Eres el Zar de esta ronda
-                  </div>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Esperando a que los demás envíen su carta más graciosa para que elijas la ganadora.
-                  </p>
-                </>
-              ) : myAlreadySubmitted ? (
-                <>
-                  <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                    ¡Jugada secreta enviada!
-                  </div>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Esperando al resto de jugadores para revelar todas las combinaciones de golpe.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <div className="text-sm font-bold text-neutral-950 dark:text-white">
-                    Elige {currentBlack.pick === 2 ? '2 cartas blancas' : '1 carta blanca'} de tu mano
-                  </div>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Lee arriba en tiempo real cómo queda la frase con tu combinación antes de enviarla.
-                  </p>
-                </>
-              )}
-            </div>
+              <div className="flex-1 min-h-0 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2 overflow-y-auto native-scroll content-start pr-0.5">
+                {currentHand.map((card) => {
+                  const selIdx = selectedCardIds.indexOf(card.id);
+                  const selected = selIdx !== -1;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => toggleSelectWhiteCard(card.id)}
+                      className={`text-left rounded-xl border p-2 sm:p-2.5 min-h-[68px] sm:min-h-[76px] flex flex-col justify-between transition-all shadow-sm ${
+                        selected
+                          ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white ring-2 ring-amber-400'
+                          : 'bg-white dark:bg-[#212121] text-neutral-950 dark:text-neutral-100 border-neutral-300 dark:border-neutral-700 hover:border-neutral-900 dark:hover:border-neutral-400 active:scale-[0.98]'
+                      }`}
+                    >
+                      <span className="text-[11px] sm:text-xs font-bold leading-snug">{card.text}</span>
+                      <div className="flex items-center justify-between pt-1 text-[9px] sm:text-[10px] font-bold opacity-70">
+                        <span>{card.spice === 'picante' ? '+18' : 'ES'}</span>
+                        {selected && (
+                          <span>{needPick === 2 ? `${selIdx + 1}ª` : '✓'}</span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {submissions.map((sub) => {
-                const filled = formatCahFilledText(
-                  currentBlack.text,
-                  sub.cards.map((c) => c.text)
-                );
-                const ownerName =
-                  sub.ownerSeat !== null
-                    ? playersSummary.find((p) => p.seat === sub.ownerSeat)?.name ??
-                      `J${sub.ownerSeat + 1}`
-                    : null;
-                const canJudgePick = phase === 'judging' && amICzar;
-                return (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                  {phase === 'submitting'
+                    ? amICzar
+                      ? 'Eres el Zar de esta ronda'
+                      : '¡Jugada secreta enviada!'
+                    : phase === 'judging'
+                    ? amICzar
+                      ? 'Toca la combinación más graciosa'
+                      : 'El Zar está decidiendo...'
+                    : lastEventText}
+                </p>
+                {phase === 'round_end' && (amICzar || !isOnline || (onlineState && onlineState.mySeat === onlineState.hostSeat)) && (
                   <button
-                    key={sub.id}
                     type="button"
-                    disabled={!canJudgePick}
-                    onClick={() => pickWinningSubmission(sub.id)}
-                    className={`text-left rounded-xl border p-3.5 transition-all flex flex-col justify-between gap-2 min-h-[104px] ${
-                      sub.isWinner
-                        ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 ring-2 ring-amber-400'
-                        : canJudgePick
-                        ? 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-950 dark:hover:border-white cursor-pointer active:scale-[0.98]'
-                        : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 cursor-default'
-                    }`}
+                    onClick={advanceNextRound}
+                    className="min-h-[38px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
                   >
-                    <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white leading-snug">
-                      {filled}
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] font-semibold">
-                      <span
-                        className={
-                          sub.isWinner
-                            ? 'text-amber-700 dark:text-amber-300 font-extrabold'
-                            : 'text-neutral-500 dark:text-neutral-400'
-                        }
-                      >
-                        {sub.isWinner
-                          ? `★ Ganadora · ${ownerName}`
-                          : ownerName
-                          ? ownerName
-                          : canJudgePick
-                          ? 'Toca para premiar'
-                          : 'Anónima'}
-                      </span>
-                    </div>
+                    Siguiente ronda →
                   </button>
-                );
-              })}
-            </div>
-          )}
+                )}
+                {phase === 'finished' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.tap();
+                      if (isOnline) online.sendAction({ type: 'room:rematch' });
+                      else if (mode === 'local') {
+                        statsRecordedRef.current = false;
+                        setLocal(createLocalSetupState());
+                      } else {
+                        statsRecordedRef.current = false;
+                        setLocal(createAiMatchState(aiTargetScore, aiIncludeSpicy));
+                      }
+                    }}
+                    className="min-h-[38px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+                  >
+                    {isOnline
+                      ? onlineState?.myRematchVoted
+                        ? `Revancha (${onlineState.rematchVotes}/${playersSummary.length})`
+                        : 'Jugar otra vez'
+                      : 'Nueva partida'}
+                  </button>
+                )}
+              </div>
 
-          {phase === 'finished' && winnerSeat !== null && (
-            <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-2 text-xs font-bold text-amber-900 dark:text-amber-200 text-center">
-              ¡{playersSummary.find((p) => p.seat === winnerSeat)?.name ?? 'Ganador'} domina la mesa de Cartas contra la Humanidad!
-            </div>
+              {phase === 'submitting' ? (
+                <div className="m-auto text-center space-y-1.5 py-6">
+                  <div className="text-sm font-bold text-neutral-950 dark:text-white">
+                    {amICzar ? 'Esperando respuestas...' : 'Cartas enviadas en secreto'}
+                  </div>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    {amICzar
+                      ? 'En cuanto todos envíen sus cartas blancas podrás coronar la ganadora.'
+                      : 'Se revelarán todas de golpe cuando falten cero jugadores.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="flex-1 min-h-0 grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto native-scroll content-start pr-0.5">
+                  {submissions.map((sub) => {
+                    const filled = formatCahFilledText(
+                      currentBlack.text,
+                      sub.cards.map((c) => c.text)
+                    );
+                    const ownerName =
+                      sub.ownerSeat !== null
+                        ? playersSummary.find((p) => p.seat === sub.ownerSeat)?.name ??
+                          `J${sub.ownerSeat + 1}`
+                        : null;
+                    const canJudgePick = phase === 'judging' && amICzar;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        disabled={!canJudgePick}
+                        onClick={() => pickWinningSubmission(sub.id)}
+                        className={`text-left rounded-xl border p-3 transition-all flex flex-col justify-between gap-2 min-h-[88px] ${
+                          sub.isWinner
+                            ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 ring-2 ring-amber-400'
+                            : canJudgePick
+                            ? 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-950 dark:hover:border-white cursor-pointer active:scale-[0.98]'
+                            : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 cursor-default'
+                        }`}
+                      >
+                        <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white leading-snug">
+                          {filled}
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] font-semibold">
+                          <span
+                            className={
+                              sub.isWinner
+                                ? 'text-amber-700 dark:text-amber-300 font-extrabold'
+                                : 'text-neutral-500 dark:text-neutral-400'
+                            }
+                          >
+                            {sub.isWinner
+                              ? `★ Ganadora · ${ownerName}`
+                              : ownerName
+                              ? ownerName
+                              : canJudgePick
+                              ? 'Toca para premiar'
+                              : 'Anónima'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {phase === 'finished' && winnerSeat !== null && (
+                <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 text-xs font-bold text-amber-900 dark:text-amber-200 text-center shrink-0">
+                  ¡{playersSummary.find((p) => p.seat === winnerSeat)?.name ?? 'Ganador'} domina Cartas contra la Humanidad!
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
-
-      {/* Player Hand (Only when submitting and not Zar, or read-only preview) */}
-      {phase === 'submitting' && !amICzar && !myAlreadySubmitted && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3 sm:p-4 space-y-3 shrink-0">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-neutral-900 dark:text-white">
-              Tu mano ({currentHand.length} cartas blancas · Selecciona {needPick})
-            </span>
-            <button
-              type="button"
-              disabled={selectedCardIds.length !== needPick}
-              onClick={() => submitSelectedCards()}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-extrabold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
-            >
-              Enviar jugada secreta ({selectedCardIds.length}/{needPick})
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
-            {currentHand.map((card) => {
-              const selIdx = selectedCardIds.indexOf(card.id);
-              const selected = selIdx !== -1;
-              return (
-                <button
-                  key={card.id}
-                  type="button"
-                  onClick={() => toggleSelectWhiteCard(card.id)}
-                  className={`text-left rounded-xl border p-3 min-h-[96px] flex flex-col justify-between transition-all shadow-sm ${
-                    selected
-                      ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white -translate-y-0.5 ring-2 ring-amber-400'
-                      : 'bg-white dark:bg-[#212121] text-neutral-950 dark:text-neutral-100 border-neutral-300 dark:border-neutral-700 hover:border-neutral-900 dark:hover:border-neutral-400 active:scale-[0.98]'
-                  }`}
-                >
-                  <span className="text-xs font-bold leading-snug">{card.text}</span>
-                  <div className="flex items-center justify-between pt-2 text-[10px] font-bold opacity-70">
-                    <span>{card.spice === 'picante' ? '+18' : 'ES'}</span>
-                    {selected && (
-                      <span>{needPick === 2 ? `${selIdx + 1}ª` : '✓'}</span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

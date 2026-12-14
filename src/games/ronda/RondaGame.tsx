@@ -313,7 +313,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
     enabled: mode !== 'online' && local.phase === 'playing',
     isTurnActive: local.phase === 'playing' && local.turnSeat === 0,
     turnKey: `${local.turnSeat}-${local.hands[0]?.length ?? 0}-${local.deck.length}-${local.tableCards.length}`,
-    durationSec: 30,
+    durationSec: 60,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (mode === 'online' || local.phase !== 'playing' || local.turnSeat !== 0) return;
@@ -365,7 +365,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
     const isMyTurn = onlineState.phase === 'playing' && onlineState.turnSeat === mySeat;
 
     return (
-      <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
+      <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between gap-2 p-1.5 sm:p-2 overflow-hidden">
         <OnlineRoomBar
           gameId="ronda"
           gameName="La Ronda Española"
@@ -373,12 +373,12 @@ export const RondaGame: React.FC<RondaGameProps> = ({
           onLeaveRoom={online.leaveRoom}
         />
         {onlineState.phase === 'finished' && (
-          <div className="flex justify-center">
+          <div className="shrink-0 flex justify-center">
             <button
               type="button"
               disabled={onlineState.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[42px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
@@ -387,20 +387,20 @@ export const RondaGame: React.FC<RondaGameProps> = ({
           </div>
         )}
 
-        <div className={`grid ${onlineState.players.length <= 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
+        <div className={`shrink-0 grid ${onlineState.players.length <= 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
           {onlineState.players.map((p) => (
             <div
               key={p.seat}
-              className={`rounded-xl border p-2 text-center text-xs ${
+              className={`rounded-xl border px-2 py-1.5 text-center text-xs ${
                 onlineState.turnSeat === p.seat && onlineState.phase === 'playing'
                   ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
                   : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
               }`}
             >
-              <div className="font-bold text-neutral-900 dark:text-white">
+              <div className="font-bold text-neutral-900 dark:text-white truncate">
                 J{p.seat + 1} {p.seat === mySeat ? '(Tú)' : ''}
               </div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              <div className="text-[11px] font-mono-tabular text-neutral-500 dark:text-neutral-400">
                 {p.points} pts · {p.capturedCount} rec.
               </div>
               {p.lastCall && (
@@ -412,16 +412,17 @@ export const RondaGame: React.FC<RondaGameProps> = ({
           ))}
         </div>
 
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3">
-          <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+        <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
+          <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center line-clamp-2">
             {onlineState.lastEventText}
           </div>
           {onlineState.tableCards.length > 0 ? (
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2 overflow-y-auto native-scroll py-0.5">
               {onlineState.tableCards.map((c) => (
                 <SpanishCardView
                   key={c.id}
                   card={c}
+                  compact
                   highlighted={onlineState.lastThrownCard?.id === c.id}
                 />
               ))}
@@ -434,7 +435,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
         </div>
 
         {onlineState.phase === 'playing' && (
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="shrink-0 flex flex-wrap justify-center gap-2 pb-0.5">
             {onlineState.myHand.map((card) => (
               <SpanishCardView
                 key={card.id}
@@ -458,12 +459,12 @@ export const RondaGame: React.FC<RondaGameProps> = ({
   const isMyTurn = local.phase === 'playing' && local.turnSeat === 0;
 
   return (
-    <div className="w-full max-w-3xl mx-auto flex flex-col gap-3">
-      <div className={`grid ${local.playerCount === 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
+    <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between gap-2 p-1.5 sm:p-2 overflow-hidden">
+      <div className={`shrink-0 grid ${local.playerCount === 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1.5`}>
         {local.hands.map((_, s) => (
           <div
             key={s}
-            className={`rounded-xl border p-2 text-center text-xs ${
+            className={`rounded-xl border px-2 py-1.5 text-center text-xs ${
               local.turnSeat === s && local.phase === 'playing'
                 ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
                 : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
@@ -472,7 +473,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
             <div className="font-bold text-neutral-900 dark:text-white">
               {s === 0 ? 'Tú' : `Bot ${s}`}
             </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] font-mono-tabular text-neutral-500 dark:text-neutral-400">
               {totalRondaPts(local.captured[s], local.bonus[s], local.playerCount)} pts ·{' '}
               {local.captured[s]} rec.
             </div>
@@ -485,18 +486,21 @@ export const RondaGame: React.FC<RondaGameProps> = ({
         ))}
       </div>
 
-      <TurnTimerBar timer={rondaTimer} label="Tu turno" compact />
+      <div className="shrink-0">
+        <TurnTimerBar timer={rondaTimer} label="Tu turno" compact />
+      </div>
 
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-4 flex flex-col items-center gap-3">
-        <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+      <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
+        <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center line-clamp-2">
           {local.lastEventText}
         </div>
         {local.tableCards.length > 0 ? (
-          <div className="flex flex-wrap justify-center gap-2">
+          <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2 overflow-y-auto native-scroll py-0.5">
             {local.tableCards.map((c) => (
               <SpanishCardView
                 key={c.id}
                 card={c}
+                compact
                 highlighted={local.lastThrownCard?.id === c.id}
               />
             ))}
@@ -509,7 +513,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
       </div>
 
       {local.phase === 'playing' ? (
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="shrink-0 flex flex-wrap justify-center gap-2 pb-0.5">
           {local.hands[0].map((card) => (
             <SpanishCardView
               key={card.id}
@@ -525,7 +529,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
           ))}
         </div>
       ) : (
-        <div className="flex justify-center">
+        <div className="shrink-0 flex justify-center pb-0.5">
           <button
             type="button"
             onClick={() => {
@@ -533,7 +537,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
               setRoundNonce((n) => n + 1);
               setLocal(createLocalRonda(localCount));
             }}
-            className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+            className="min-h-[42px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
           >
             Nueva partida
           </button>

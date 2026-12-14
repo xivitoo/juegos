@@ -1082,7 +1082,7 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     isTurnActive: local.phase === 'playing' && !isAnimating && local.turnSeat === 0,
     turnKey: `${local.turnSeat}-${localShotCount}`,
     strikeKey: 'player',
-    durationSec: 45,
+    durationSec: 90,
     resetKey: `${mode}-${restartNonce}-${roundNonce}`,
     onTimeout: () => {
       if (local.phase !== 'playing') return;
@@ -1146,68 +1146,78 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
     mode === 'online' ? onlineState?.lastEventText || '' : local.statusText;
 
   return (
-    <div className="h-full w-full overflow-y-auto native-scroll px-2.5 sm:px-6 py-2">
-      <div className="w-full max-w-4xl mx-auto space-y-2.5">
-        {mode === 'online' && online.room && (
+    <div className="h-full w-full overflow-hidden px-2.5 sm:px-5 py-1 flex flex-col max-w-5xl mx-auto gap-1.5">
+      {mode === 'online' && online.room && (
+        <div className="shrink-0">
           <OnlineRoomBar
             gameId="billiards"
             gameName="Billar 2D"
             room={online.room}
             onLeaveRoom={online.leaveRoom}
           />
-        )}
+        </div>
+      )}
 
-        {mode !== 'online' && (
-          <TurnTimerBar timer={turnTimer} label="Tu turno · Apunta y golpea" />
-        )}
+      {mode !== 'online' && (
+        <div className="shrink-0">
+          <TurnTimerBar timer={turnTimer} label="Tu turno · Apunta y golpea" compact />
+        </div>
+      )}
 
-        {/* Match Header: Players + Ball Groups */}
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 p-2.5 sm:p-3 space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            <div
-              className={`rounded-xl px-3 py-2 border transition-colors ${
-                activePhase === 'playing' && activeTurnSeat === mySeat
-                  ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60'
-              }`}
-            >
-              <div className="text-[11px] opacity-75">
-                {mode === 'online' ? `Tú (J${mySeat + 1})` : 'Tú'}
-              </div>
-              <div className="text-xs font-bold truncate">{groupLabel(myGroup)}</div>
-            </div>
-
-            <div
-              className={`rounded-xl px-3 py-2 border text-right transition-colors ${
-                activePhase === 'playing' && activeTurnSeat === oppSeat
-                  ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60'
-              }`}
-            >
-              <div className="text-[11px] opacity-75">
-                {mode === 'online'
-                  ? `Rival (J${oppSeat + 1})`
-                  : mode === 'ai-hard'
-                  ? 'IA Difícil'
-                  : 'IA Fácil'}
-              </div>
-              <div className="text-xs font-bold truncate">{groupLabel(oppGroup)}</div>
-            </div>
+      {/* Match Header: Players + Ball Groups + Status */}
+      <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 px-2.5 py-1.5 space-y-1">
+        <div className="grid grid-cols-2 gap-1.5">
+          <div
+            className={`rounded-xl px-2.5 py-1 border flex items-center justify-between gap-2 transition-colors ${
+              activePhase === 'playing' && activeTurnSeat === mySeat
+                ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60'
+            }`}
+          >
+            <span className="text-[11px] font-bold truncate">
+              {mode === 'online' ? `Tú (J${mySeat + 1})` : 'Tú'}
+            </span>
+            <span className="text-[11px] font-semibold opacity-80 truncate">{groupLabel(myGroup)}</span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-neutral-700 dark:text-neutral-300">{statusText}</span>
-            <div className="flex items-center gap-2 font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400">
-              <span>Lisas: {remainingSolids.length}</span>
-              <span>·</span>
-              <span>Rayadas: {remainingStripes.length}</span>
-            </div>
+          <div
+            className={`rounded-xl px-2.5 py-1 border flex items-center justify-between gap-2 transition-colors ${
+              activePhase === 'playing' && activeTurnSeat === oppSeat
+                ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60'
+            }`}
+          >
+            <span className="text-[11px] font-semibold opacity-80 truncate">{groupLabel(oppGroup)}</span>
+            <span className="text-[11px] font-bold truncate">
+              {mode === 'online'
+                ? `Rival (J${oppSeat + 1})`
+                : mode === 'ai-hard'
+                ? 'IA Difícil'
+                : 'IA Fácil'}
+            </span>
           </div>
         </div>
 
-        {/* 2D Pool Table Canvas */}
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 p-2 sm:p-3">
-          <div className="relative w-full aspect-[2/1] rounded-xl overflow-hidden shadow-md touch-none select-none">
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <span className="font-medium text-neutral-700 dark:text-neutral-300 truncate">{statusText}</span>
+          <div className="flex items-center gap-1.5 font-mono-tabular text-[10px] text-neutral-500 dark:text-neutral-400 shrink-0">
+            <span>Lisas: {remainingSolids.length}</span>
+            <span>·</span>
+            <span>Rayadas: {remainingStripes.length}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 2D Pool Table Canvas: fits available space in 2:1 aspect */}
+      <div
+        className="flex-1 min-h-0 w-full flex items-center justify-center"
+        style={{ containerType: 'size' }}
+      >
+        <div
+          className="aspect-[2/1] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 p-1 sm:p-1.5 shadow-md"
+          style={{ width: 'min(100cqw, calc(100cqh * 2))' }}
+        >
+          <div className="relative w-full h-full rounded-xl overflow-hidden touch-none select-none">
             <canvas
               ref={canvasRef}
               onPointerDown={(e) => {
@@ -1228,15 +1238,17 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
             />
           </div>
         </div>
+      </div>
 
-        {/* Controls Bar: Power + Ball-in-Hand + Shoot / Rematch */}
+      {/* Controls Bar: Power + Ball-in-Hand + Shoot / Rematch */}
+      <div className="shrink-0">
         {activePhase === 'finished' ? (
-          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-sm font-bold text-neutral-950 dark:text-white">
+          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white truncate">
                 {activeWinner === mySeat ? '¡Victoria en Billar 2D!' : 'Derrota en Billar 2D'}
               </div>
-              <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
                 {mode === 'online' ? onlineState?.winReason : local.winReason}
                 {activeWinner === mySeat ? ' · +20 Xoin' : ''}
               </div>
@@ -1250,7 +1262,7 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                   soundService.tap();
                   online.sendAction({ type: 'room:rematch' });
                 }}
-                className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50"
+                className="min-h-[40px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50"
               >
                 {onlineState.myRematchVoted
                   ? `Esperando rival (${onlineState.rematchVotes}/2)`
@@ -1267,24 +1279,19 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                   setRoundNonce((n) => n + 1);
                   setLocal(createInitialLocalBilliards());
                 }}
-                className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+                className="min-h-[40px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
               >
                 Jugar de nuevo
               </button>
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 p-3 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex-1 min-w-[160px] space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-neutral-700 dark:text-neutral-300">
-                    Potencia de tiro
-                  </span>
-                  <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
-                    {Math.round(power * 100)}%
-                  </span>
-                </div>
+          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 px-3 py-2 space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex-1 min-w-[140px] flex items-center gap-2">
+                <span className="text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 shrink-0">
+                  Potencia
+                </span>
                 <input
                   type="range"
                   min={10}
@@ -1293,8 +1300,11 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                   onChange={(e) => setPower(Number(e.target.value) / 100)}
                   disabled={!isMyTurn}
                   aria-label="Potencia de tiro"
-                  className="w-full accent-neutral-900 dark:accent-white cursor-pointer"
+                  className="flex-1 accent-neutral-900 dark:accent-white cursor-pointer"
                 />
+                <span className="font-mono-tabular text-[11px] font-bold text-neutral-950 dark:text-white w-9 text-right shrink-0">
+                  {Math.round(power * 100)}%
+                </span>
               </div>
 
               {activeBallInHand && isMyTurn && (
@@ -1305,13 +1315,13 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                     setPlacingCue((p) => !p);
                     setGhostCue(null);
                   }}
-                  className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-bold transition-colors ${
+                  className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold transition-colors ${
                     placingCue
                       ? 'border-emerald-600 bg-emerald-600 text-white'
                       : 'border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                   }`}
                 >
-                  {placingCue ? 'Toca mesa para colocar' : 'Bola en mano: Mover'}
+                  {placingCue ? 'Toca mesa' : 'Bola en mano'}
                 </button>
               )}
 
@@ -1319,19 +1329,19 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                 type="button"
                 disabled={!isMyTurn || placingCue}
                 onClick={shootNow}
-                className="min-h-[44px] px-5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
+                className="min-h-[40px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
               >
                 {isAnimating ? 'En juego...' : isMyTurn ? 'Golpear' : 'Esperando...'}
               </button>
             </div>
 
-            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-              {placingCue
-                ? activeBreakShot
+            {placingCue && (
+              <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium truncate">
+                {activeBreakShot
                   ? 'Toca en la zona izquierda tras la línea blanca para colocar la bola.'
-                  : 'Toca cualquier espacio libre del tapete para colocar la bola blanca.'
-                : 'Toca o arrastra sobre el tapete para apuntar el taco, ajusta la potencia y pulsa Golpear.'}
-            </p>
+                  : 'Toca cualquier espacio libre del tapete para colocar la bola blanca.'}
+              </p>
+            )}
           </div>
         )}
       </div>
