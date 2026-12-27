@@ -63,7 +63,7 @@ export const MobileBottomSheet: React.FC<MobileBottomSheetProps> = ({
   return (
     <div
       aria-hidden={hidden}
-      className={`lg:hidden fixed inset-x-0 z-30 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] h-[78dvh] rounded-t-3xl bg-white/95 dark:bg-[#171717]/95 backdrop-blur-xl shadow-2xl border-t border-neutral-200 dark:border-neutral-800 flex flex-col will-change-transform transition-opacity duration-200 ${
+      className={`lg:hidden fixed inset-x-0 z-30 bottom-[calc(64px+env(safe-area-inset-bottom,0px))] h-[78dvh] rounded-t-[28px] bg-[var(--md-surface-container-low)] border-t border-[var(--md-outline-variant)]/45 shadow-lg flex flex-col will-change-transform ${
         hidden ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={{
@@ -71,7 +71,10 @@ export const MobileBottomSheet: React.FC<MobileBottomSheetProps> = ({
           draggingDelta && !hidden
             ? `translateY(calc(${height === 'full' ? '0%' : height === 'mid' ? '42%' : '100% - 46px'} + ${draggingDelta}px))`
             : getTranslateY(),
-        transition: draggingDelta && !hidden ? 'none' : 'transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease',
+        transition:
+          draggingDelta && !hidden
+            ? 'none'
+            : 'transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms cubic-bezier(0.2, 0, 0, 1)',
       }}
     >
       <button
@@ -81,14 +84,14 @@ export const MobileBottomSheet: React.FC<MobileBottomSheetProps> = ({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         aria-label="Desplegar o contraer panel"
-        className="w-full shrink-0 px-5 pt-2 pb-2.5 flex flex-col items-center border-b border-neutral-100 dark:border-neutral-800/80 touch-none"
+        className="w-full shrink-0 px-5 pt-2 pb-2.5 flex flex-col items-center border-b border-[var(--md-outline-variant)]/40 touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] rounded-t-[28px]"
       >
-        <div className="h-1.5 w-11 rounded-full bg-neutral-300 dark:bg-neutral-700 mb-2" />
+        <div className="h-1 w-9 rounded-full bg-[var(--md-outline)]/50 mb-2" />
         <div className="w-full flex items-center justify-between gap-3">
-          <span className="text-xs font-semibold text-neutral-950 dark:text-white truncate">
+          <span className="text-xs font-semibold text-[var(--md-on-surface)] truncate">
             {title}
           </span>
-          <span className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 shrink-0">
+          <span className="tabular-nums text-[11px] font-medium text-[var(--md-on-surface-variant)] shrink-0">
             {meta}
           </span>
         </div>

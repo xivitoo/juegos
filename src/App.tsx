@@ -37,8 +37,10 @@ import {
   IconHelp,
   IconKofiCup,
   IconMaximize,
+  IconMinimize,
   IconMoon,
   IconRefresh,
+  IconRotateDevice,
   IconSun,
   IconTrophy,
   IconVolume,
@@ -209,16 +211,18 @@ export default function App() {
   const [gachaOpen, setGachaOpen] = useState(false);
   const [gachaTab, setGachaTab] = useState<GachaHubTab>('store');
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
+  const [desktopDrawerOpen, setDesktopDrawerOpen] = useState(false);
   const [isMobileKeyboardOpen, setIsMobileKeyboardOpen] = useState(false);
   const [isShortLandscape, setIsShortLandscape] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return window.innerWidth < 1024 && window.innerWidth > window.innerHeight && window.innerHeight <= 540;
+    return window.innerWidth < 1024 && window.innerWidth > window.innerHeight && window.innerHeight <= 560;
   });
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const isOnline = useOnlineStatus();
 
-  // Apply dark mode class + theme-color meta
+  // Apply dark mode class + theme-color meta (Adriatic Teal)
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -228,7 +232,7 @@ export default function App() {
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#0f0f0f' : '#f5f5f5');
+      meta.setAttribute('content', theme === 'dark' ? '#0e1514' : '#f4fbf9');
     }
     storageService.setTheme(theme);
   }, [theme]);
@@ -560,7 +564,7 @@ export default function App() {
       const shortLand =
         window.innerWidth < 1024 &&
         window.innerWidth > window.innerHeight &&
-        window.innerHeight <= 540;
+        window.innerHeight <= 560;
       setIsShortLandscape(shortLand);
     };
     syncOrientation();
@@ -571,6 +575,54 @@ export default function App() {
       window.removeEventListener('orientationchange', syncOrientation);
     };
   }, []);
+
+  // Sync native Fullscreen API state (with iOS/iframe CSS pseudo-fullscreen fallback)
+  useEffect(() => {
+    const getNativeFs = () => {
+      const d = document as Document & { webkitFullscreenElement?: Element | null };
+      return Boolean(d.fullscreenElement || d.webkitFullscreenElement);
+    };
+    let hadNativeFs = getNativeFs();
+
+    const onFsChange = () => {
+      const nowNative = getNativeFs();
+      if (hadNativeFs && !nowNative) {
+        setIsFullscreen(false);
+        try {
+          (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
+        } catch {
+          // ignore
+        }
+      } else if (nowNative) {
+        setIsFullscreen(true);
+      }
+      hadNativeFs = nowNative;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === 'Escape' &&
+        isFullscreen &&
+        !getNativeFs() &&
+        !selectorOpen &&
+        !rulesOpen &&
+        !challengesOpen &&
+        !gachaOpen &&
+        !iosGuideOpen
+      ) {
+        setIsFullscreen(false);
+      }
+    };
+
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isFullscreen, selectorOpen, rulesOpen, challengesOpen, gachaOpen, iosGuideOpen]);
 
   const focusWordChainInput = useCallback(() => {
     const el = document.querySelector<HTMLInputElement>('[data-wordchain-input="true"]');
@@ -683,13 +735,82 @@ export default function App() {
     }
   }, [stats, chips, loyalty, challengeTelemetry]);
 
-  const handleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-    } else {
-      document.exitFullscreen?.().catch(() => {});
+  const tryLockLandscape = useCallback(() => {
+    try {
+      const orient = screen.orientation as ScreenOrientation & {
+        lock?: (mode: string) => Promise<void>;
+      };
+      if (orient && typeof orient.lock === 'function') {
+        orient.lock('landscape').catch(() => {});
+      }
+    } catch {
+      // ignore unsupported orientation lock (e.g. iOS Safari)
     }
-  };
+  }, []);
+
+  const enterFullscreen = useCallback(
+    (preferLandscape = false) => {
+      soundService.tap();
+      setSheetHeight('min');
+      setDesktopDrawerOpen(false);
+      setIsFullscreen(true);
+      try {
+        const el = document.documentElement as HTMLElement & {
+          webkitRequestFullscreen?: () => Promise<void> | void;
+        };
+        if (!document.fullscreenElement) {
+          if (typeof el.requestFullscreen === 'function') {
+            el.requestFullscreen().then(() => {
+              if (preferLandscape) tryLockLandscape();
+            }).catch(() => {
+              if (preferLandscape) tryLockLandscape();
+            });
+          } else if (typeof el.webkitRequestFullscreen === 'function') {
+            el.webkitRequestFullscreen();
+            if (preferLandscape) tryLockLandscape();
+          } else if (preferLandscape) {
+            tryLockLandscape();
+          }
+        } else if (preferLandscape) {
+          tryLockLandscape();
+        }
+      } catch {
+        // CSS pseudo-fullscreen stays active
+      }
+    },
+    [tryLockLandscape]
+  );
+
+  const exitFullscreen = useCallback(() => {
+    soundService.tap();
+    setIsFullscreen(false);
+    try {
+      (screen.orientation as ScreenOrientation & { unlock?: () => void })?.unlock?.();
+    } catch {
+      // ignore
+    }
+    try {
+      const d = document as Document & {
+        webkitFullscreenElement?: Element | null;
+        webkitExitFullscreen?: () => Promise<void> | void;
+      };
+      if (d.fullscreenElement && typeof d.exitFullscreen === 'function') {
+        d.exitFullscreen().catch(() => {});
+      } else if (d.webkitFullscreenElement && typeof d.webkitExitFullscreen === 'function') {
+        d.webkitExitFullscreen();
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const handleFullscreen = useCallback(() => {
+    if (isFullscreen) {
+      exitFullscreen();
+    } else {
+      enterFullscreen(false);
+    }
+  }, [isFullscreen, enterFullscreen, exitFullscreen]);
 
   const handleMobileTabClick = (tab: SidebarTab) => {
     soundService.tap();
@@ -718,10 +839,10 @@ export default function App() {
             window.requestAnimationFrame(() => focusWordChainInput());
           }
         }}
-        className={`min-h-[38px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+        className={`min-h-[34px] sm:min-h-[36px] px-3 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 md-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] ${
           active
-            ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-            : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
+            ? 'bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)]'
+            : 'text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]'
         }`}
       >
         {label}
@@ -731,10 +852,10 @@ export default function App() {
     switch (activeGame) {
       case 'wordle':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(wordleMode === 'daily', 'Diario', () => setWordleMode('daily'), 'daily')}
             {pillBtn(wordleMode === 'unlimited', 'Ilimitado', () => setWordleMode('unlimited'), 'unlim')}
-            <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1 shrink-0" />
+            <div className="h-5 w-px bg-[var(--md-outline-variant)]/60 mx-1 shrink-0" />
             {([4, 5, 6, 7, 8] as WordleLength[]).map((len) =>
               pillBtn(wordleLength === len, `${len}`, () => setWordleLength(len), `len-${len}`)
             )}
@@ -742,7 +863,7 @@ export default function App() {
         );
       case 'wordChain':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(wordChainMode === 'ai', 'Vs IA', () => setWordChainMode('ai'), 'ai')}
             {pillBtn(
               wordChainMode === 'survival',
@@ -760,38 +881,38 @@ export default function App() {
         );
       case 'mastermind':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(mmLength === 4, '4 pos.', () => setMmLength(4), 'mm4')}
             {pillBtn(mmLength === 5, '5 pos.', () => setMmLength(5), 'mm5')}
-            <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1 shrink-0" />
+            <div className="h-5 w-px bg-[var(--md-outline-variant)]/60 mx-1 shrink-0" />
             {pillBtn(!mmDuplicates, 'Sin repetir', () => setMmDuplicates(false), 'nodup')}
             {pillBtn(mmDuplicates, 'Con repetir', () => setMmDuplicates(true), 'dup')}
           </div>
         );
       case 'blackjack':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(blackjackMode === 'solo', 'Individual', () => setBlackjackMode('solo'), 'bjsolo')}
             {pillBtn(blackjackMode === 'online', 'Online (2J)', () => setBlackjackMode('online'), 'bjonline')}
           </div>
         );
       case 'slots':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(slotsReels === 3, '3×3', () => setSlotsReels(3), 'r3')}
             {pillBtn(slotsReels === 5, '5×5', () => setSlotsReels(5), 'r5')}
           </div>
         );
       case 'solitaire':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(solitaireMode === 'draw1', 'Robar 1', () => setSolitaireMode('draw1'), 's1')}
             {pillBtn(solitaireMode === 'draw3', 'Robar 3', () => setSolitaireMode('draw3'), 's3')}
           </div>
         );
       case 'brisca':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(briscaMode === 'normal', 'IA Normal', () => setBriscaMode('normal'), 'bn')}
             {pillBtn(briscaMode === 'hard', 'IA Experta', () => setBriscaMode('hard'), 'bh')}
             {pillBtn(briscaMode === 'online', 'Online (2J)', () => setBriscaMode('online'), 'bo')}
@@ -799,7 +920,7 @@ export default function App() {
         );
       case 'sudoku':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(sudokuDiff === 'easy', 'Fácil', () => setSudokuDiff('easy'), 'se')}
             {pillBtn(sudokuDiff === 'medium', 'Medio', () => setSudokuDiff('medium'), 'sm')}
             {pillBtn(sudokuDiff === 'hard', 'Difícil', () => setSudokuDiff('hard'), 'sh')}
@@ -807,7 +928,7 @@ export default function App() {
         );
       case 'minesweeper':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(minesDiff === 'beginner', '9×9', () => setMinesDiff('beginner'), 'mb')}
             {pillBtn(minesDiff === 'intermediate', '16×16', () => setMinesDiff('intermediate'), 'mi')}
             {pillBtn(minesDiff === 'expert', '30×16', () => setMinesDiff('expert'), 'me')}
@@ -815,7 +936,7 @@ export default function App() {
         );
       case 'pong':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(pongMode === 'ai-easy', '1J Fácil', () => setPongMode('ai-easy'), 'pe')}
             {pillBtn(pongMode === 'ai-normal', '1J Normal', () => setPongMode('ai-normal'), 'pn')}
             {pillBtn(pongMode === 'ai-impossible', '1J Imposible', () => setPongMode('ai-impossible'), 'pi')}
@@ -825,7 +946,7 @@ export default function App() {
         );
       case 'parchis':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(parchisMode === 'ai-2p', 'IA (2J)', () => setParchisMode('ai-2p'), 'pa2')}
             {pillBtn(parchisMode === 'ai-4p', 'IA (4J)', () => setParchisMode('ai-4p'), 'pa4')}
             {pillBtn(parchisMode === 'online', 'Online (2–4J)', () => setParchisMode('online'), 'pao')}
@@ -833,14 +954,14 @@ export default function App() {
         );
       case 'battleship':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(battleshipMode === 'ai', 'Vs IA', () => setBattleshipMode('ai'), 'bsai')}
             {pillBtn(battleshipMode === 'online', 'Online (2J)', () => setBattleshipMode('online'), 'bson')}
           </div>
         );
       case 'connect4':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(connect4Mode === 'ai-easy', 'IA Fácil', () => setConnect4Mode('ai-easy'), 'c4e')}
             {pillBtn(connect4Mode === 'ai-hard', 'IA Difícil', () => setConnect4Mode('ai-hard'), 'c4h')}
             {pillBtn(connect4Mode === 'local', '2J Local', () => setConnect4Mode('local'), 'c4l')}
@@ -849,7 +970,7 @@ export default function App() {
         );
       case 'tictactoe':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(tttMode === 'ai', 'Vs IA', () => setTttMode('ai'), 'tttai')}
             {pillBtn(tttMode === 'local', '2J Local', () => setTttMode('local'), 'tttl')}
             {pillBtn(tttMode === 'online', 'Online (2J)', () => setTttMode('online'), 'ttto')}
@@ -857,14 +978,14 @@ export default function App() {
         );
       case 'scrabble':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(scrabbleMode === 'ai', 'Vs IA', () => setScrabbleMode('ai'), 'scai')}
             {pillBtn(scrabbleMode === 'online', 'Online (2J)', () => setScrabbleMode('online'), 'scon')}
           </div>
         );
       case 'virus':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(virusMode === 'ai', 'IA (2J)', () => setVirusMode('ai'), 'vai')}
             {pillBtn(virusMode === 'ai-4p', 'IA (4J)', () => setVirusMode('ai-4p'), 'va4')}
             {pillBtn(virusMode === 'online', 'Online (2–4J)', () => setVirusMode('online'), 'von')}
@@ -872,7 +993,7 @@ export default function App() {
         );
       case 'oca':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(ocaMode === 'ai-2p', 'IA (2J)', () => setOcaMode('ai-2p'), 'oa2')}
             {pillBtn(ocaMode === 'ai-4p', 'IA (4J)', () => setOcaMode('ai-4p'), 'oa4')}
             {pillBtn(ocaMode === 'local-2p', '2J Local', () => setOcaMode('local-2p'), 'ol2')}
@@ -881,39 +1002,39 @@ export default function App() {
         );
       case 'impostor':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(impostorMode === 'local', 'Local (Pasar móvil)', () => setImpostorMode('local'), 'impl')}
             {pillBtn(impostorMode === 'online', 'Online (3–8J)', () => setImpostorMode('online'), 'impo')}
           </div>
         );
       case 'pinturillo':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(pinturilloMode === 'local', 'Pizarra Libre', () => setPinturilloMode('local'), 'pinl')}
             {pillBtn(pinturilloMode === 'online', 'Online (2–8J)', () => setPinturilloMode('online'), 'pino')}
           </div>
         );
       case 'yahtzee':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(yahtzeeMode === 'solo', 'Solitario', () => setYahtzeeMode('solo'), 'ys')}
             {pillBtn(yahtzeeMode === 'ai', 'Vs IA', () => setYahtzeeMode('ai'), 'yai')}
             {pillBtn(yahtzeeMode === 'online', 'Online (2–4J)', () => setYahtzeeMode('online'), 'yon')}
-            <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1 shrink-0" />
+            <div className="h-5 w-px bg-[var(--md-outline-variant)]/60 mx-1 shrink-0" />
             {pillBtn(yahtzeeDiceCount === 5, '5 dados', () => setYahtzeeDiceCount(5), 'yd5')}
             {pillBtn(yahtzeeDiceCount === 6, '6 dados', () => setYahtzeeDiceCount(6), 'yd6')}
           </div>
         );
       case 'pueblo':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(puebloMode === 'local', 'Local (Pasar móvil)', () => setPuebloMode('local'), 'pul')}
             {pillBtn(puebloMode === 'online', 'Online (4–12J)', () => setPuebloMode('online'), 'puo')}
           </div>
         );
       case 'domino':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(dominoMode === 'ai-2p', 'IA (2J)', () => setDominoMode('ai-2p'), 'da2')}
             {pillBtn(dominoMode === 'ai-4p', 'IA (4J)', () => setDominoMode('ai-4p'), 'da4')}
             {pillBtn(dominoMode === 'online', 'Online (2–4J)', () => setDominoMode('online'), 'don')}
@@ -921,21 +1042,21 @@ export default function App() {
         );
       case 'presidente':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(presidenteMode === 'ai-4p', 'IA (4J)', () => setPresidenteMode('ai-4p'), 'pr4')}
             {pillBtn(presidenteMode === 'online', 'Online (2–6J)', () => setPresidenteMode('online'), 'pron')}
           </div>
         );
       case 'mentiroso':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(mentirosoMode === 'ai-4p', 'IA (4J)', () => setMentirosoMode('ai-4p'), 'mn4')}
             {pillBtn(mentirosoMode === 'online', 'Online (2–6J)', () => setMentirosoMode('online'), 'mnon')}
           </div>
         );
       case 'uno':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(unoMode === 'ai-2p', 'IA (2J)', () => setUnoMode('ai-2p'), 'ua2')}
             {pillBtn(unoMode === 'ai-4p', 'IA (4J)', () => setUnoMode('ai-4p'), 'ua4')}
             {pillBtn(unoMode === 'online', 'Online (2–6J)', () => setUnoMode('online'), 'uon')}
@@ -943,7 +1064,7 @@ export default function App() {
         );
       case 'ronda':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(rondaMode === 'ai-2p', 'IA (2J)', () => setRondaMode('ai-2p'), 'ra2')}
             {pillBtn(rondaMode === 'ai-4p', 'IA (4J)', () => setRondaMode('ai-4p'), 'ra4')}
             {pillBtn(rondaMode === 'online', 'Online (2–4J)', () => setRondaMode('online'), 'ron')}
@@ -951,7 +1072,7 @@ export default function App() {
         );
       case 'jenga':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(jengaMode === 'solo', 'Solitario', () => setJengaMode('solo'), 'js')}
             {pillBtn(jengaMode === 'local-2p', '2J Local', () => setJengaMode('local-2p'), 'j2')}
             {pillBtn(jengaMode === 'local-4p', '4J Local', () => setJengaMode('local-4p'), 'j4')}
@@ -959,7 +1080,7 @@ export default function App() {
         );
       case 'chinchon':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(chinchonMode === 'ai-2p', 'IA (2J)', () => setChinchonMode('ai-2p'), 'ca2')}
             {pillBtn(chinchonMode === 'ai-4p', 'IA (4J)', () => setChinchonMode('ai-4p'), 'ca4')}
             {pillBtn(chinchonMode === 'online', 'Online (2–4J)', () => setChinchonMode('online'), 'con')}
@@ -967,14 +1088,14 @@ export default function App() {
         );
       case 'poker':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(pokerMode === 'ai', 'Mesa IA (4J)', () => setPokerMode('ai'), 'pkai')}
             {pillBtn(pokerMode === 'online', 'Online (2–6J)', () => setPokerMode('online'), 'pkon')}
           </div>
         );
       case 'monopoly':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(monopolyMode === 'ai-2p', 'IA (2J)', () => setMonopolyMode('ai-2p'), 'ma2')}
             {pillBtn(monopolyMode === 'ai-4p', 'IA (4J)', () => setMonopolyMode('ai-4p'), 'ma4')}
             {pillBtn(monopolyMode === 'local-2p', '2J Local', () => setMonopolyMode('local-2p'), 'ml2')}
@@ -983,7 +1104,7 @@ export default function App() {
         );
       case 'catan':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(catanMode === 'ai-3p', 'IA (3J)', () => setCatanMode('ai-3p'), 'cta3')}
             {pillBtn(catanMode === 'ai-4p', 'IA (4J)', () => setCatanMode('ai-4p'), 'cta4')}
             {pillBtn(catanMode === 'online', 'Online (2–4J)', () => setCatanMode('online'), 'cton')}
@@ -991,14 +1112,14 @@ export default function App() {
         );
       case 'memory':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(memoryMode === 'solo', 'Solitario', () => setMemoryMode('solo'), 'mems')}
             {pillBtn(memoryMode === 'ai', 'Vs IA', () => setMemoryMode('ai'), 'memai')}
             {pillBtn(memoryMode === 'local', '2J Local', () => setMemoryMode('local'), 'meml')}
             {pillBtn(memoryMode === 'online', 'Online (2J)', () => setMemoryMode('online'), 'memo')}
             {memoryMode !== 'online' && (
               <>
-                <div className="h-5 w-px bg-neutral-200 dark:bg-neutral-800 mx-1 shrink-0" />
+                <div className="h-5 w-px bg-[var(--md-outline-variant)]/60 mx-1 shrink-0" />
                 {pillBtn(memoryGrid === '4x4', '4×4', () => setMemoryGrid('4x4'), 'mg44')}
                 {pillBtn(memoryGrid === '4x5', '4×5', () => setMemoryGrid('4x5'), 'mg45')}
                 {pillBtn(memoryGrid === '6x4', '6×4', () => setMemoryGrid('6x4'), 'mg64')}
@@ -1008,7 +1129,7 @@ export default function App() {
         );
       case 'checkers':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(checkersMode === 'ai-easy', 'IA Fácil', () => setCheckersMode('ai-easy'), 'cke')}
             {pillBtn(checkersMode === 'ai-hard', 'IA Difícil', () => setCheckersMode('ai-hard'), 'ckh')}
             {pillBtn(checkersMode === 'local', '2J Local', () => setCheckersMode('local'), 'ckl')}
@@ -1017,7 +1138,7 @@ export default function App() {
         );
       case 'chess':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(chessMode === 'ai-easy', 'IA Fácil', () => setChessMode('ai-easy'), 'che')}
             {pillBtn(chessMode === 'ai-hard', 'IA Difícil', () => setChessMode('ai-hard'), 'chh')}
             {pillBtn(chessMode === 'local', '2J Local', () => setChessMode('local'), 'chl')}
@@ -1026,14 +1147,14 @@ export default function App() {
         );
       case 'roulette':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 inline-flex items-center gap-1">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 inline-flex items-center gap-1">
             {pillBtn(rouletteMode === 'solo', 'Individual', () => setRouletteMode('solo'), 'rsolo')}
             {pillBtn(rouletteMode === 'online', 'Online (2–4J)', () => setRouletteMode('online'), 'ronline')}
           </div>
         );
       case 'bingo':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(bingoMode === 'solo', 'Solitario', () => setBingoMode('solo'), 'bgs')}
             {pillBtn(bingoMode === 'local', 'Local (2–4J)', () => setBingoMode('local'), 'bgl')}
             {pillBtn(bingoMode === 'online', 'Online (2–10J)', () => setBingoMode('online'), 'bgo')}
@@ -1043,7 +1164,7 @@ export default function App() {
         return null;
       case 'billiards':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(billiardsMode === 'ai-easy', 'IA Fácil', () => setBilliardsMode('ai-easy'), 'bae')}
             {pillBtn(billiardsMode === 'ai-hard', 'IA Difícil', () => setBilliardsMode('ai-hard'), 'bah')}
             {pillBtn(billiardsMode === 'online', 'Online (2J)', () => setBilliardsMode('online'), 'bao')}
@@ -1051,7 +1172,7 @@ export default function App() {
         );
       case 'rummy':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(rummyMode === 'ai-2p', 'IA (2J)', () => setRummyMode('ai-2p'), 'rum2')}
             {pillBtn(rummyMode === 'ai-4p', 'IA (4J)', () => setRummyMode('ai-4p'), 'rum4')}
             {pillBtn(rummyMode === 'online', 'Online (2–4J)', () => setRummyMode('online'), 'rumo')}
@@ -1059,7 +1180,7 @@ export default function App() {
         );
       case 'humanidad':
         return (
-          <div className="rounded-2xl p-1 bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-sm ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 overflow-x-auto native-scroll">
+          <div className="rounded-full p-1 bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 overflow-x-auto native-scroll">
             {pillBtn(humanidadMode === 'ai', 'Vs Bots IA', () => setHumanidadMode('ai'), 'humai')}
             {pillBtn(humanidadMode === 'local', 'Fiesta Local (3–8J)', () => setHumanidadMode('local'), 'humloc')}
             {pillBtn(humanidadMode === 'online', 'Online (3–8J)', () => setHumanidadMode('online'), 'humon')}
@@ -1579,323 +1700,558 @@ export default function App() {
 
   const segmented = renderSegmentedBar();
 
+  const handleDesktopRailClick = (tab: SidebarTab) => {
+    soundService.tap();
+    if (desktopDrawerOpen && sidebarTab === tab) {
+      setDesktopDrawerOpen(false);
+    } else {
+      setSidebarTab(tab);
+      setDesktopDrawerOpen(true);
+    }
+  };
+
   return (
-    <div className="h-[100dvh] w-full overflow-hidden bg-neutral-100 dark:bg-[#0f0f0f] text-neutral-950 dark:text-neutral-100 lg:flex">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:w-[410px] lg:shrink-0 lg:h-full border-r border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 flex-col">
-        <div className="px-4 py-3.5 border-b border-neutral-100 dark:border-neutral-800 shrink-0 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <BrandLogo className="h-10 w-10 rounded-xl" />
-            <div className="min-w-0">
-              <h1 className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white truncate">
-                Juegos by XivIoT
-              </h1>
-              <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
-                {GAME_CATALOG.length} juegos · 100 % offline
-              </p>
-            </div>
+    <div
+      className={`${
+        isFullscreen
+          ? 'fixed inset-0 z-50 h-[100dvh] w-[100dvw]'
+          : 'h-[100dvh] w-full'
+      } overflow-hidden bg-[var(--md-surface)] text-[var(--md-on-surface)] lg:flex`}
+    >
+      {/* Desktop M3 Navigation Rail */}
+      <nav
+        aria-label="Navegación principal"
+        className={`${
+          isFullscreen ? 'hidden' : 'hidden lg:flex'
+        } lg:w-[88px] lg:shrink-0 lg:sticky lg:top-0 lg:h-dvh bg-[var(--md-surface-container-low)] border-r border-[var(--md-outline-variant)]/40 flex-col items-center justify-between py-4 px-2 z-30`}
+      >
+        <div className="flex flex-col items-center gap-5 w-full">
+          <button
+            type="button"
+            onClick={() => {
+              soundService.tap();
+              setSelectorOpen(true);
+            }}
+            aria-label="Abrir catálogo de juegos"
+            title="Juegos by XivIoT"
+            className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] active:scale-[0.96] md-transition"
+          >
+            <BrandLogo className="h-11 w-11 rounded-2xl" />
+          </button>
+
+          <div className="flex flex-col items-center gap-2 w-full">
+            {(
+              [
+                { id: 'games', label: 'Juegos', badge: 0, icon: IconGamepad },
+                { id: 'gacha', label: 'Sobres', badge: readyFusionsCount, icon: IconCards },
+                { id: 'daily', label: 'Retos', badge: readyChallengesCount, icon: IconCalendar },
+                { id: 'records', label: 'Récords', badge: 0, icon: IconTrophy },
+              ] as const
+            ).map((item) => {
+              const active = desktopDrawerOpen && sidebarTab === item.id;
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleDesktopRailClick(item.id)}
+                  aria-pressed={active}
+                  className="group w-full flex flex-col items-center gap-1 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] rounded-2xl"
+                >
+                  <div
+                    className={`relative h-8 w-14 rounded-full flex items-center justify-center md-transition ${
+                      active
+                        ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
+                        : 'text-[var(--md-on-surface-variant)] group-hover:bg-[var(--md-surface-container-high)] group-hover:text-[var(--md-on-surface)]'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    {item.badge > 0 && (
+                      <span className="absolute -top-1 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] font-mono tabular-nums text-[10px] font-bold flex items-center justify-center leading-none">
+                        {item.badge}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={`text-[11px] font-semibold leading-none whitespace-nowrap ${
+                      active ? 'text-[var(--md-on-surface)]' : 'text-[var(--md-on-surface-variant)]'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <BackToSuiteLink onClick={() => soundService.tap()} />
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto native-scroll">
-          <SidebarContent
-            tab={sidebarTab}
-            activeGame={activeGame}
-            stats={stats}
-            chips={chips}
-            loyalty={loyalty}
-            economyProfile={economyProfile}
-            remainingBoosterSec={remainingBoosterSec}
-            challenges={evaluatedChallenges}
-            wordCount={dictionary?.totalCount ?? 0}
-            preserveEnie={preserveEnie}
-            onToggleEnie={handleToggleEnie}
-            onSelectGame={selectGame}
-            onOpenDailyWordle={handleOpenDailyWordle}
-            onClaimChallenge={handleClaimChallenge}
-            onClaimAllChallenges={handleClaimAllChallenges}
-            onOpenChallengesModal={() => setChallengesOpen(true)}
-            onOpenGachaHub={openGachaHub}
-            onResetStats={handleResetStats}
-          />
-        </div>
+        <div className="flex flex-col items-center gap-2 w-full">
+          <button
+            type="button"
+            onClick={handleToggleTheme}
+            aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+            className="h-11 w-11 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)] hover:text-[var(--md-on-surface)] md-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+          >
+            {theme === 'dark' ? <IconSun className="w-5 h-5" /> : <IconMoon className="w-5 h-5" />}
+          </button>
 
-        <nav
-          aria-label="Navegación lateral"
-          className="shrink-0 border-t border-neutral-200 dark:border-neutral-800 grid grid-cols-4 gap-1 p-1.5"
-        >
-          {(
-            [
-              { id: 'games', label: 'Juegos', icon: IconGamepad },
-              {
-                id: 'gacha',
-                label: readyFusionsCount > 0 ? `Sobres (${readyFusionsCount})` : 'Sobres',
-                icon: IconCards,
-              },
-              {
-                id: 'daily',
-                label: readyChallengesCount > 0 ? `Retos (${readyChallengesCount})` : 'Retos',
-                icon: IconCalendar,
-              },
-              { id: 'records', label: 'Récords', icon: IconTrophy },
-            ] as const
-          ).map((item) => {
-            const active = sidebarTab === item.id;
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  soundService.tap();
-                  setSidebarTab(item.id);
-                }}
-                className={`min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors px-1 ${
-                  active
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                    : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800/60'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="font-mono-tabular text-[11px] font-semibold leading-none truncate max-w-full">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <footer
-          aria-label="Pie de página"
-          className="shrink-0 border-t border-neutral-200 dark:border-neutral-800 px-2.5 py-2 flex items-center justify-between gap-2"
-        >
-          <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400 truncate pl-1">
-            Apoya el proyecto
-          </span>
           <a
             href={KOFI_DONATION_URL}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => soundService.tap()}
-            aria-label="Donación en Ko-fi (se abre en una nueva pestaña)"
-            className="min-h-[44px] px-3.5 rounded-xl bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 inline-flex items-center justify-center gap-1.5 text-xs font-bold shadow-sm transition-colors active:scale-[0.98] shrink-0"
+            aria-label="Donación en Ko-fi"
+            title="Apoyar en Ko-fi"
+            className="h-11 w-11 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)] hover:text-[var(--md-on-surface)] md-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
           >
-            <IconKofiCup className="w-4 h-4 shrink-0" />
-            <span>Donación</span>
+            <IconKofiCup className="w-5 h-5" />
           </a>
-        </footer>
-      </aside>
 
-      {/* Main Stage */}
-      <main className="flex-1 relative h-full flex flex-col overflow-hidden">
-        {/* Top Floating Controls */}
-        <header
-          className={`shrink-0 z-20 w-full max-w-5xl mx-auto px-2.5 sm:px-6 ${
-            isShortLandscape
-              ? 'pt-1.5 pb-1 flex flex-wrap items-center justify-between gap-1.5'
-              : 'pt-header-safe pb-1 sm:pb-2 space-y-1.5 sm:space-y-2.5'
-          }`}
+          <a
+            href="https://xiviot.com/"
+            onClick={() => soundService.tap()}
+            aria-label="Volver a la Suite XivIoT"
+            title="Volver a XivIoT Suite"
+            className="min-h-[36px] px-2.5 rounded-full bg-[var(--md-surface-container)] hover:bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] text-[11px] font-semibold inline-flex items-center justify-center whitespace-nowrap md-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+          >
+            Suite
+          </a>
+        </div>
+      </nav>
+
+      {/* Collapsible Desktop Drawer Panel */}
+      {desktopDrawerOpen && !isFullscreen && (
+        <aside
+          aria-label="Panel lateral"
+          className="hidden lg:flex lg:w-[348px] xl:w-[376px] lg:shrink-0 lg:h-full border-r border-[var(--md-outline-variant)]/40 bg-[var(--md-surface-container-lowest)] flex-col z-20"
         >
-          {/* Mobile Top Brand + Back to Suite Row */}
-          {!isShortLandscape && (
-            <div className="lg:hidden flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <BrandLogo className="h-8 w-8 rounded-xl" />
-                <span className="text-xs sm:text-sm font-bold tracking-tight text-neutral-950 dark:text-white truncate">
-                  Juegos by XivIoT
-                </span>
-              </div>
-              <BackToSuiteLink compact onClick={() => soundService.tap()} />
+          <div className="px-4 h-14 border-b border-[var(--md-outline-variant)]/35 shrink-0 flex items-center justify-between gap-2 bg-[var(--md-surface-container-low)]">
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold tracking-tight text-[var(--md-on-surface)] truncate">
+                {sidebarTab === 'games'
+                  ? 'Juegos'
+                  : sidebarTab === 'gacha'
+                  ? 'Sobres y álbum'
+                  : sidebarTab === 'daily'
+                  ? 'Retos'
+                  : 'Récords y copia'}
+              </h2>
+              <p className="text-[11px] text-[var(--md-on-surface-variant)] truncate tabular-nums">
+                {GAME_CATALOG.length} juegos · Offline y online
+              </p>
             </div>
-          )}
-
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2">
-            {/* Compact Primary Game Selector */}
             <button
               type="button"
               onClick={() => {
                 soundService.tap();
-                setSelectorOpen(true);
+                setDesktopDrawerOpen(false);
               }}
-              className="min-h-[42px] sm:min-h-[44px] px-2.5 sm:px-3.5 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white hover:bg-white dark:hover:bg-[#1c1c1c] transition-colors active:scale-[0.98] min-w-0"
+              aria-label="Contraer panel lateral"
+              className="h-9 px-3 rounded-full text-xs font-semibold text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
             >
-              <GameIcon id={activeGame} className="w-4 h-4 shrink-0" />
-              <span className="truncate">{currentCatalogGame.name}</span>
-              {!isOnline && (
-                <span className="text-[11px] font-normal text-neutral-500 dark:text-neutral-400 shrink-0">
-                  · Offline
-                </span>
-              )}
-              <IconChevronDown className="w-4 h-4 text-neutral-400 shrink-0" />
+              Ocultar
             </button>
+          </div>
 
-            {/* Quick Square Action Buttons */}
-            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-              {remainingBoosterSec > 0 && economyProfile.activeBooster && (
-                <button
-                  type="button"
-                  onClick={() => openGachaHub('backpack')}
-                  title={`${economyProfile.activeBooster.name} activo (${formatDurationMMSS(remainingBoosterSec)})`}
-                  className="hidden sm:flex min-h-[44px] px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 backdrop-blur-md shadow-md ring-1 ring-amber-400/60 items-center gap-1 font-mono-tabular text-xs font-extrabold text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors shrink-0"
-                >
-                  <IconBolt className="w-3.5 h-3.5" />
-                  <span>x{economyProfile.activeBooster.multiplier}</span>
-                  <span>·</span>
-                  <span>{formatDurationMMSS(remainingBoosterSec)}</span>
-                </button>
-              )}
+          <div className="flex-1 min-h-0 overflow-y-auto native-scroll md-scrollbar">
+            <SidebarContent
+              tab={sidebarTab}
+              activeGame={activeGame}
+              stats={stats}
+              chips={chips}
+              loyalty={loyalty}
+              economyProfile={economyProfile}
+              remainingBoosterSec={remainingBoosterSec}
+              challenges={evaluatedChallenges}
+              wordCount={dictionary?.totalCount ?? 0}
+              preserveEnie={preserveEnie}
+              onToggleEnie={handleToggleEnie}
+              onSelectGame={selectGame}
+              onOpenDailyWordle={handleOpenDailyWordle}
+              onClaimChallenge={handleClaimChallenge}
+              onClaimAllChallenges={handleClaimAllChallenges}
+              onOpenChallengesModal={() => setChallengesOpen(true)}
+              onOpenGachaHub={openGachaHub}
+              onResetStats={handleResetStats}
+            />
+          </div>
+        </aside>
+      )}
 
-              <button
-                type="button"
-                onClick={() => openGachaHub('store')}
-                aria-label="Abrir tienda de sobres y álbum"
-                title="Tienda de sobres, álbum y mochila"
-                className="relative min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1.5 text-xs font-bold text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
-              >
-                <IconCards className="w-4 h-4 shrink-0" />
-                <span className="hidden sm:inline">Sobres</span>
-                {readyFusionsCount > 0 && (
-                  <span className="font-mono-tabular px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] leading-none">
-                    {readyFusionsCount}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.tap();
-                  setSidebarTab('records');
-                  if (window.innerWidth < 1024) {
-                    setSheetHeight('mid');
-                  }
-                }}
-                title={`Cartera única: ${chips.toLocaleString('es-ES')} Xoin · Racha ${loyalty.streak}/10`}
-                className="min-h-[40px] sm:min-h-[44px] px-2 sm:px-3 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center gap-1 text-xs font-bold text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors shrink-0"
-              >
-                <span className="font-mono-tabular">{chips.toLocaleString('es-ES')}</span>
-                <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-                  Xoin
-                </span>
-              </button>
-
-              {!isInstalled && (isInstallable || isIOS) && (
+      {/* Main Stage */}
+      <main className="flex-1 relative h-full flex flex-col overflow-hidden min-w-0">
+        {/* Top App Bar (compact glass bar on mobile, ultra-slim single row in short landscape, hidden in fullscreen) */}
+        {!isFullscreen && (
+          <header
+            className={`shrink-0 z-20 w-full sticky top-0 bg-[var(--md-bar-glass)] backdrop-blur-md border-b border-[var(--md-outline-variant)]/30 ${
+              isShortLandscape
+                ? 'px-[max(0.5rem,env(safe-area-inset-left,0px))] pr-[max(0.5rem,env(safe-area-inset-right,0px))] py-1'
+                : 'px-3 sm:px-6 pt-header-safe pb-2 space-y-2'
+            }`}
+          >
+            {isShortLandscape ? (
+              <div className="flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => {
-                    if (isInstallable) void install();
-                    else if (isIOS) setIosGuideOpen(true);
+                    soundService.tap();
+                    setSelectorOpen(true);
                   }}
-                  aria-label="Instalar aplicación PWA"
-                  className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
+                  className="h-8 px-2.5 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1.5 text-[11px] font-semibold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.98] shrink-0 max-w-[160px]"
                 >
-                  <IconDownload className="w-5 h-5" />
+                  <GameIcon id={activeGame} className="w-3.5 h-3.5 shrink-0 text-[var(--md-tertiary)]" />
+                  <span className="truncate">{currentCatalogGame.name}</span>
+                  <IconChevronDown className="w-3.5 h-3.5 text-[var(--md-on-surface-variant)] shrink-0" />
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={handleToggleMute}
-                aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
-                className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
-              >
-                <IconVolume muted={muted} className="w-5 h-5" />
-              </button>
+                {segmented && (
+                  <div className="flex-1 min-w-0 overflow-x-auto native-scroll flex items-center [&_button]:min-h-[28px] [&_button]:px-2.5 [&_button]:text-[11px] [&_div]:py-0.5">
+                    {segmented}
+                  </div>
+                )}
 
-              <button
-                type="button"
-                onClick={handleToggleTheme}
-                aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
-              >
-                {theme === 'dark' ? <IconSun className="w-5 h-5" /> : <IconMoon className="w-5 h-5" />}
-              </button>
+                <div className="flex items-center gap-1 shrink-0 ml-auto">
+                  <button
+                    type="button"
+                    onClick={() => openGachaHub('store')}
+                    aria-label="Abrir sobres y álbum"
+                    className="relative h-8 px-2 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 text-[11px] font-bold text-[var(--md-on-surface)]"
+                  >
+                    <span className="tabular-nums">{chips.toLocaleString('es-ES')}</span>
+                    <IconCards className="w-3.5 h-3.5 text-[var(--md-primary)]" />
+                    {readyFusionsCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[var(--md-success-container)] text-[var(--md-on-success-container)] text-[9px] font-bold flex items-center justify-center">
+                        {readyFusionsCount}
+                      </span>
+                    )}
+                  </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  soundService.tap();
-                  setRulesOpen(true);
-                }}
-                aria-label="Reglas y ayuda"
-                className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
-              >
-                <IconHelp className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
+                  <button
+                    type="button"
+                    onClick={() => handleMobileTabClick('games')}
+                    aria-label="Abrir menú"
+                    title="Menú de juegos, retos y récords"
+                    className="relative h-8 w-8 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center justify-center text-[var(--md-on-surface)]"
+                  >
+                    <IconGamepad className="w-4 h-4" />
+                    {readyChallengesCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] text-[9px] font-bold flex items-center justify-center">
+                        {readyChallengesCount}
+                      </span>
+                    )}
+                  </button>
 
-          {remainingBoosterSec > 0 && economyProfile.activeBooster && (
-            <button
-              type="button"
-              onClick={() => openGachaHub('backpack')}
-              className="sm:hidden w-full min-h-[30px] px-3 rounded-xl bg-amber-50/95 dark:bg-amber-950/60 ring-1 ring-amber-400/60 flex items-center justify-between text-[11px] font-bold text-amber-900 dark:text-amber-200"
-            >
-              <span className="flex items-center gap-1.5">
-                <IconBolt className="w-3.5 h-3.5" />
-                {economyProfile.activeBooster.name} activo
-              </span>
-              <span className="font-mono-tabular">{formatDurationMMSS(remainingBoosterSec)}</span>
-            </button>
-          )}
+                  <button
+                    type="button"
+                    onClick={handleToggleMute}
+                    aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
+                    className="h-8 w-8 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center justify-center text-[var(--md-on-surface)]"
+                  >
+                    <IconVolume muted={muted} className="w-4 h-4" />
+                  </button>
 
-          {/* Row 2: Contextual Mode / Difficulty Selector */}
-          {segmented && (
-            <div className={`flex ${isShortLandscape ? 'justify-start' : 'justify-start sm:justify-center'}`}>
-              {segmented}
-            </div>
-          )}
-        </header>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.tap();
+                      setRulesOpen(true);
+                    }}
+                    aria-label="Reglas y ayuda"
+                    className="h-8 w-8 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center justify-center text-[var(--md-on-surface)]"
+                  >
+                    <IconHelp className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleFullscreen}
+                    aria-label="Pantalla completa"
+                    title="Pantalla completa"
+                    className="h-8 w-8 rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] border border-[var(--md-primary)]/25 flex items-center justify-center"
+                  >
+                    <IconMaximize className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Mobile Top Brand + Back to Suite Row */}
+                <div className="lg:hidden flex items-center justify-between gap-2 h-9">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <BrandLogo className="h-8 w-8 rounded-xl" />
+                    <span className="text-sm font-bold tracking-tight text-[var(--md-on-surface)] truncate">
+                      Juegos by XivIoT
+                    </span>
+                  </div>
+                  <BackToSuiteLink compact onClick={() => soundService.tap()} />
+                </div>
+
+                <div className="max-w-6xl w-full mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
+                  {/* Compact Primary Game Selector */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundService.tap();
+                      setSelectorOpen(true);
+                    }}
+                    className="min-h-[40px] sm:min-h-[42px] px-3 sm:px-4 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.98] min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+                  >
+                    <GameIcon id={activeGame} className="w-4 h-4 shrink-0 text-[var(--md-tertiary)]" />
+                    <span className="truncate">{currentCatalogGame.name}</span>
+                    {!isOnline && (
+                      <span className="text-[11px] font-normal text-[var(--md-on-surface-variant)] shrink-0">
+                        · Offline
+                      </span>
+                    )}
+                    <IconChevronDown className="w-4 h-4 text-[var(--md-on-surface-variant)] shrink-0" />
+                  </button>
+
+                  {/* Quick Action Controls */}
+                  <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                    {remainingBoosterSec > 0 && economyProfile.activeBooster && (
+                      <button
+                        type="button"
+                        onClick={() => openGachaHub('backpack')}
+                        title={`${economyProfile.activeBooster.name} activo (${formatDurationMMSS(remainingBoosterSec)})`}
+                        className="hidden sm:flex min-h-[40px] px-3 rounded-full bg-[var(--md-warning-container)] text-[var(--md-on-warning-container)] items-center gap-1 tabular-nums text-xs font-bold hover:opacity-90 md-transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+                      >
+                        <IconBolt className="w-3.5 h-3.5" />
+                        <span>x{economyProfile.activeBooster.multiplier}</span>
+                        <span>·</span>
+                        <span>{formatDurationMMSS(remainingBoosterSec)}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => openGachaHub('store')}
+                      aria-label="Abrir tienda de sobres y álbum"
+                      title="Tienda de sobres, álbum y mochila"
+                      className="relative min-h-[40px] px-2.5 sm:px-3 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1.5 text-xs font-semibold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+                    >
+                      <IconCards className="w-4 h-4 shrink-0 text-[var(--md-primary)]" />
+                      <span className="hidden sm:inline">Sobres</span>
+                      {readyFusionsCount > 0 && (
+                        <span className="font-mono tabular-nums px-1.5 py-0.5 rounded-full bg-[var(--md-success-container)] text-[var(--md-on-success-container)] text-[10px] leading-none font-bold">
+                          {readyFusionsCount}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.tap();
+                        setSidebarTab('records');
+                        if (window.innerWidth < 1024) {
+                          setSheetHeight('mid');
+                        } else {
+                          setDesktopDrawerOpen(true);
+                        }
+                      }}
+                      title={`Cartera única: ${chips.toLocaleString('es-ES')} Xoin · Racha ${loyalty.streak}/10`}
+                      className="min-h-[40px] px-2.5 sm:px-3 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center gap-1 text-xs font-bold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+                    >
+                      <span className="tabular-nums">{chips.toLocaleString('es-ES')}</span>
+                      <span className="hidden sm:inline text-[11px] font-medium text-[var(--md-on-surface-variant)]">
+                        Xoin
+                      </span>
+                    </button>
+
+                    {!isInstalled && (isInstallable || isIOS) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isInstallable) void install();
+                          else if (isIOS) setIosGuideOpen(true);
+                        }}
+                        aria-label="Instalar aplicación PWA"
+                        className="h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center justify-center text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+                      >
+                        <IconDownload className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleFullscreen}
+                      aria-label="Pantalla completa"
+                      title="Pantalla completa"
+                      className="lg:hidden h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] border border-[var(--md-primary)]/25 flex items-center justify-center hover:opacity-90 md-transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+                    >
+                      <IconMaximize className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleToggleMute}
+                      aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
+                      className="h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center justify-center text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+                    >
+                      <IconVolume muted={muted} className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleToggleTheme}
+                      aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                      className="lg:hidden h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center justify-center text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+                    >
+                      {theme === 'dark' ? <IconSun className="w-4 h-4 sm:w-5 sm:h-5" /> : <IconMoon className="w-4 h-4 sm:w-5 sm:h-5" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundService.tap();
+                        setRulesOpen(true);
+                      }}
+                      aria-label="Reglas y ayuda"
+                      className="h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/45 flex items-center justify-center text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+                    >
+                      <IconHelp className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </button>
+                  </div>
+                </div>
+
+                {remainingBoosterSec > 0 && economyProfile.activeBooster && (
+                  <button
+                    type="button"
+                    onClick={() => openGachaHub('backpack')}
+                    className="sm:hidden w-full min-h-[30px] px-3 rounded-full bg-[var(--md-warning-container)] text-[var(--md-on-warning-container)] flex items-center justify-between text-[11px] font-bold"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <IconBolt className="w-3.5 h-3.5" />
+                      {economyProfile.activeBooster.name} activo
+                    </span>
+                    <span className="tabular-nums">{formatDurationMMSS(remainingBoosterSec)}</span>
+                  </button>
+                )}
+
+                {/* Row 2: Contextual Mode / Difficulty Selector */}
+                {segmented && (
+                  <div className="max-w-6xl w-full mx-auto flex justify-start sm:justify-center">
+                    {segmented}
+                  </div>
+                )}
+              </>
+            )}
+          </header>
+        )}
 
         {/* Active Game Stage */}
         <section
-          className={`flex-1 min-h-0 overflow-hidden transition-[padding] duration-150 lg:pb-3 ${
-            isMobileKeyboardOpen
-              ? 'pb-2'
-              : isShortLandscape
-              ? 'pb-[calc(46px+env(safe-area-inset-bottom,0px))]'
-              : 'pb-[calc(114px+env(safe-area-inset-bottom,0px))]'
+          className={`flex-1 min-h-0 overflow-hidden transition-[padding] duration-150 ${
+            isFullscreen
+              ? 'pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]'
+              : isMobileKeyboardOpen || isShortLandscape
+              ? 'pb-1 lg:pb-3'
+              : 'pb-[calc(114px+env(safe-area-inset-bottom,0px))] lg:pb-3'
           }`}
         >
           {renderGame()}
         </section>
 
+        {/* Immersive Fullscreen Floating Exit/Utility Bar (Mobile + Desktop) */}
+        {isFullscreen && (
+          <div
+            className="fixed z-40 flex items-center gap-1 p-1 rounded-full bg-[var(--md-surface-container-low)]/92 backdrop-blur-md border border-[var(--md-outline-variant)]/50 shadow-lg"
+            style={{
+              top: 'max(0.5rem, env(safe-area-inset-top, 0px))',
+              right: 'max(0.5rem, env(safe-area-inset-right, 0px))',
+            }}
+          >
+            <button
+              type="button"
+              onClick={tryLockLandscape}
+              aria-label="Intentar girar a horizontal"
+              title="Girar a horizontal"
+              className="lg:hidden h-8 w-8 rounded-full flex items-center justify-center text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.95]"
+            >
+              <IconRotateDevice className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                setRestartNonce((n) => n + 1);
+              }}
+              aria-label="Reiniciar partida"
+              title="Reiniciar partida"
+              className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.95]"
+            >
+              <IconRefresh className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleMute}
+              aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}
+              className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.95]"
+            >
+              <IconVolume muted={muted} className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundService.tap();
+                setRulesOpen(true);
+              }}
+              aria-label="Reglas y ayuda"
+              className="h-8 w-8 rounded-full flex items-center justify-center text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.95]"
+            >
+              <IconHelp className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={exitFullscreen}
+              aria-label="Salir de pantalla completa"
+              title="Salir de pantalla completa"
+              className="h-8 px-2.5 rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] flex items-center gap-1 text-[11px] font-semibold md-transition hover:opacity-90 active:scale-[0.95]"
+            >
+              <IconMinimize className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Salir</span>
+            </button>
+          </div>
+        )}
+
         {/* Desktop Bottom-Right Secondary Floating Controls */}
-        <div className="hidden lg:flex fixed bottom-5 right-5 z-20 gap-2">
-          <button
-            type="button"
-            onClick={() => setRestartNonce((n) => n + 1)}
-            aria-label="Reiniciar partida"
-            title="Reiniciar partida"
-            className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
-          >
-            <IconRefresh className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={handleFullscreen}
-            aria-label="Pantalla completa"
-            title="Pantalla completa"
-            className="h-11 w-11 rounded-xl bg-white/92 dark:bg-[#171717]/92 backdrop-blur-md shadow-md ring-1 ring-black/10 dark:ring-white/15 flex items-center justify-center text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors active:scale-[0.97]"
-          >
-            <IconMaximize className="w-5 h-5" />
-          </button>
-        </div>
+        {!isFullscreen && (
+          <div className="hidden lg:flex fixed bottom-5 right-5 z-20 gap-2">
+            <button
+              type="button"
+              onClick={() => setRestartNonce((n) => n + 1)}
+              aria-label="Reiniciar partida"
+              title="Reiniciar partida"
+              className="h-11 w-11 rounded-full bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/50 shadow-sm flex items-center justify-center text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+            >
+              <IconRefresh className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleFullscreen}
+              aria-label="Pantalla completa"
+              title="Pantalla completa"
+              className="h-11 w-11 rounded-full bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/50 shadow-sm flex items-center justify-center text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+            >
+              <IconMaximize className="w-5 h-5" />
+            </button>
+          </div>
+        )}
       </main>
 
       {/* Mobile Bottom Sheet */}
       <MobileBottomSheet
         height={sheetHeight}
         onChangeHeight={setSheetHeight}
-        hidden={isMobileKeyboardOpen || (isShortLandscape && sheetHeight === 'min')}
+        hidden={isFullscreen || isMobileKeyboardOpen || (isShortLandscape && sheetHeight === 'min')}
         title={
           sidebarTab === 'games'
             ? currentCatalogGame.name
             : sidebarTab === 'gacha'
-            ? 'Sobres y Álbum'
+            ? 'Sobres y álbum'
             : sidebarTab === 'daily'
-            ? 'Retos diarios'
+            ? 'Retos'
             : 'Récords'
         }
         meta={gameMeta || currentCatalogGame.category}
@@ -1922,33 +2278,23 @@ export default function App() {
         />
       </MobileBottomSheet>
 
-      {/* Mobile Fixed Bottom Footer Nav */}
+      {/* Mobile M3 Bottom Navigation Bar (hidden on short landscape, fullscreen, and when keyboard is open) */}
       <footer
         aria-label="Pie de página móvil"
-        aria-hidden={isMobileKeyboardOpen}
-        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 pb-safe bg-white/92 dark:bg-[#171717]/92 backdrop-blur-xl border-t border-neutral-200 dark:border-neutral-800 transition-all duration-200 ${
-          isShortLandscape
-            ? 'h-[calc(44px+env(safe-area-inset-bottom,0px))]'
-            : 'h-[calc(64px+env(safe-area-inset-bottom,0px))]'
-        } ${
-          isMobileKeyboardOpen ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'
+        aria-hidden={isFullscreen || isMobileKeyboardOpen || isShortLandscape}
+        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 pb-safe bg-[var(--md-bar-glass)] backdrop-blur-xl border-t border-[var(--md-outline-variant)]/40 md-transition h-[calc(64px+env(safe-area-inset-bottom,0px))] ${
+          isFullscreen || isMobileKeyboardOpen || isShortLandscape
+            ? 'translate-y-full opacity-0 pointer-events-none'
+            : 'translate-y-0 opacity-100'
         }`}
       >
-        <nav aria-label="Navegación principal móvil" className="grid grid-cols-5 h-full">
+        <nav aria-label="Navegación principal móvil" className="grid grid-cols-5 h-full px-1">
           {(
             [
-              { id: 'games', label: 'Juegos', icon: IconGamepad },
-              {
-                id: 'gacha',
-                label: readyFusionsCount > 0 ? `Sobres (${readyFusionsCount})` : 'Sobres',
-                icon: IconCards,
-              },
-              {
-                id: 'daily',
-                label: readyChallengesCount > 0 ? `Retos (${readyChallengesCount})` : 'Retos',
-                icon: IconCalendar,
-              },
-              { id: 'records', label: 'Récords', icon: IconTrophy },
+              { id: 'games', label: 'Juegos', badge: 0, icon: IconGamepad },
+              { id: 'gacha', label: 'Sobres', badge: readyFusionsCount, icon: IconCards },
+              { id: 'daily', label: 'Retos', badge: readyChallengesCount, icon: IconCalendar },
+              { id: 'records', label: 'Récords', badge: 0, icon: IconTrophy },
             ] as const
           ).map((item) => {
             const active = sidebarTab === item.id;
@@ -1958,14 +2304,29 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => handleMobileTabClick(item.id)}
-                className={`${isShortLandscape ? 'min-h-[38px] flex-row gap-1.5' : 'min-h-[44px] flex-col gap-1'} flex items-center justify-center transition-colors px-0.5 ${
-                  active
-                    ? 'text-neutral-950 dark:text-white'
-                    : 'text-neutral-400 dark:text-neutral-500'
-                }`}
+                className={`${isShortLandscape ? 'min-h-[38px] flex-row gap-1.5' : 'min-h-[44px] flex-col gap-0.5'} flex items-center justify-center md-transition px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] rounded-2xl`}
               >
-                <Icon className={isShortLandscape ? 'w-4 h-4' : 'w-5 h-5'} />
-                <span className="font-mono-tabular text-[10px] font-semibold leading-none truncate max-w-full">
+                <div
+                  className={`relative flex items-center justify-center rounded-full md-transition ${
+                    isShortLandscape ? 'h-7 w-7' : 'h-7 w-12'
+                  } ${
+                    active
+                      ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
+                      : 'text-[var(--md-on-surface-variant)]'
+                  }`}
+                >
+                  <Icon className={isShortLandscape ? 'w-4 h-4' : 'w-5 h-5'} />
+                  {item.badge > 0 && (
+                    <span className="absolute -top-1 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] font-mono tabular-nums text-[9px] font-bold flex items-center justify-center leading-none">
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`text-[10px] font-semibold leading-none truncate max-w-full ${
+                    active ? 'text-[var(--md-on-surface)]' : 'text-[var(--md-on-surface-variant)]'
+                  }`}
+                >
                   {item.label}
                 </span>
               </button>
@@ -1978,9 +2339,11 @@ export default function App() {
             rel="noopener noreferrer"
             onClick={() => soundService.tap()}
             aria-label="Donación en Ko-fi (se abre en una nueva pestaña)"
-            className="min-h-[44px] flex flex-col items-center justify-center gap-1 text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white transition-colors active:scale-[0.97] px-0.5"
+            className={`${isShortLandscape ? 'min-h-[38px] flex-row gap-1.5' : 'min-h-[44px] flex-col gap-0.5'} flex items-center justify-center text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)] md-transition active:scale-[0.97] px-0.5`}
           >
-            <IconKofiCup className="w-5 h-5" />
+            <div className="h-7 w-12 flex items-center justify-center">
+              <IconKofiCup className={isShortLandscape ? 'w-4 h-4' : 'w-5 h-5'} />
+            </div>
             <span className="text-[10px] font-semibold leading-none truncate max-w-full">Donación</span>
           </a>
         </nav>
@@ -1991,9 +2354,9 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed z-40 left-1/2 -translate-x-1/2 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] lg:bottom-6 pointer-events-none px-3.5 py-2 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 shadow-lg text-xs font-bold flex items-center gap-2 border border-white/10 dark:border-black/10 max-w-[92vw]"
+          className="fixed z-40 left-1/2 -translate-x-1/2 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] lg:bottom-6 pointer-events-none px-4 py-2 rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] border border-[var(--md-primary)]/25 shadow-md text-xs font-bold flex items-center gap-2 max-w-[92vw]"
         >
-          <span className="font-mono-tabular shrink-0">
+          <span className="tabular-nums shrink-0">
             {xoinToast.insufficient
               ? `Necesitas ${xoinToast.required ?? 10} Xoin`
               : xoinToast.delta > 0
@@ -2001,10 +2364,10 @@ export default function App() {
               : `${xoinToast.delta} Xoin`}
           </span>
           {xoinToast.reason && (
-            <span className="font-normal opacity-80 truncate">· {xoinToast.reason}</span>
+            <span className="font-medium opacity-85 truncate">· {xoinToast.reason}</span>
           )}
           {((xoinToast.cardBonusPct ?? 0) > 0 || (xoinToast.tempMultiplier ?? 1) > 1) && (
-            <span className="font-mono-tabular text-[11px] font-bold text-emerald-300 dark:text-emerald-700 shrink-0">
+            <span className="tabular-nums text-[11px] font-bold text-[var(--md-success)] shrink-0">
               ({[
                 (xoinToast.cardBonusPct ?? 0) > 0 ? `+${xoinToast.cardBonusPct}%` : null,
                 (xoinToast.tempMultiplier ?? 1) > 1 ? `x${xoinToast.tempMultiplier}` : null,
@@ -2022,19 +2385,19 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Regalo diario de Xoin"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-[var(--md-scrim)] backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 shadow-xl space-y-4">
+          <div className="w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface)] p-5 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                  {dailyBanner.isMilestone10 ? '¡Hito de 10 días seguidos!' : 'Fidelidad diaria'}
+                <div className="text-[11px] font-semibold text-[var(--md-primary)]">
+                  {dailyBanner.isMilestone10 ? 'Hito de 10 días seguidos' : 'Fidelidad diaria'}
                 </div>
-                <h2 className="text-lg font-bold text-neutral-950 dark:text-white mt-0.5">
+                <h2 className="text-lg font-bold text-[var(--md-on-surface)] mt-0.5 tabular-nums">
                   +{dailyBanner.reward.toLocaleString('es-ES')} Xoin de regalo
                 </h2>
               </div>
-              <span className="font-mono-tabular px-2.5 py-1 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold">
+              <span className="tabular-nums px-2.5 py-1 rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] text-xs font-bold shrink-0">
                 Día {dailyBanner.dayInCycle}/10
               </span>
             </div>
@@ -2047,23 +2410,23 @@ export default function App() {
                     key={i}
                     className={`h-2 rounded-full ${
                       filled
-                        ? 'bg-neutral-900 dark:bg-white'
-                        : 'bg-neutral-200 dark:bg-neutral-800'
+                        ? 'bg-[var(--md-primary)]'
+                        : 'bg-[var(--md-surface-container-highest)]'
                     }`}
                   />
                 );
               })}
             </div>
 
-            <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+            <p className="text-xs text-[var(--md-on-surface-variant)] leading-relaxed">
               {dailyBanner.isMilestone10
-                ? '¡Has completado 10 días consecutivos! Disfruta de tus 1.000 Xoin en cualquiera de los juegos.'
+                ? 'Has completado 10 días consecutivos. Disfruta de tus 1.000 Xoin en cualquiera de los juegos.'
                 : `Racha actual: ${dailyBanner.streak} ${dailyBanner.streak === 1 ? 'día' : 'días'}. Vuelve mañana por +50 Xoin más y consigue +1.000 Xoin al llegar a 10 días seguidos.`}
             </p>
 
-            <div className="rounded-xl bg-neutral-100 dark:bg-neutral-900 px-3 py-2 flex items-center justify-between text-xs">
-              <span className="text-neutral-500 dark:text-neutral-400">Tu cartera Xoin</span>
-              <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
+            <div className="rounded-2xl bg-[var(--md-surface-container-low)] px-3.5 py-2.5 flex items-center justify-between text-xs border border-[var(--md-outline-variant)]/35">
+              <span className="text-[var(--md-on-surface-variant)]">Tu cartera Xoin</span>
+              <span className="tabular-nums font-bold text-[var(--md-on-surface)]">
                 {dailyBanner.totalXoin.toLocaleString('es-ES')} Xoin
               </span>
             </div>
@@ -2074,7 +2437,7 @@ export default function App() {
                 soundService.win();
                 setDailyBanner(null);
               }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold hover:opacity-90 active:scale-[0.98]"
+              className="w-full min-h-[48px] rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] text-sm font-semibold hover:opacity-90 md-transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
             >
               Recoger y jugar
             </button>
@@ -2083,10 +2446,15 @@ export default function App() {
       )}
 
       {/* Floating Ko-fi Donation Notification */}
-      <KofiDonationToast hidden={isMobileKeyboardOpen || isShortLandscape} />
+      <KofiDonationToast hidden={isFullscreen || isMobileKeyboardOpen || isShortLandscape} />
 
       {/* Horizontal orientation prompt for wide/multi-panel games */}
-      <LandscapePromptBanner activeGame={activeGame} restartNonce={restartNonce} />
+      <LandscapePromptBanner
+        activeGame={activeGame}
+        restartNonce={restartNonce}
+        hidden={isFullscreen}
+        onRequestFullscreenLandscape={() => enterFullscreen(true)}
+      />
 
       {/* Modals */}
       <GameSelectorModal

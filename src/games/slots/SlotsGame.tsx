@@ -468,12 +468,12 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
   return (
     <div className="w-full h-full max-w-xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 overflow-hidden">
       {/* Bank header */}
-      <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-[var(--md-outline-variant)]/45">
         <div>
-          <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+          <div className="text-[11px] text-[var(--md-on-surface-variant)]">
             Xoin disponibles
           </div>
-          <div className="font-mono-tabular text-lg sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+          <div className="font-mono-tabular text-lg sm:text-xl font-bold text-[var(--md-on-surface)] leading-tight">
             {chips.toLocaleString('es-ES')}
           </div>
         </div>
@@ -484,7 +484,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
               soundService.win();
               storageService.claimRescueXoin('Rescate Tragaperras');
             }}
-            className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+            className="min-h-[38px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold"
           >
             Rescate +50 Xoin
           </button>
@@ -492,7 +492,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
           <button
             type="button"
             onClick={() => setShowPaytable((v) => !v)}
-            className="min-h-[38px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5"
+            className="min-h-[38px] px-3 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] flex items-center gap-1.5"
           >
             Tabla de premios
             <IconChevronDown
@@ -508,16 +508,16 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
         className="flex-1 w-full flex flex-col items-center justify-center min-h-0 overflow-hidden gap-1.5 my-0.5"
       >
         {showPaytable && (
-          <div className="w-full max-h-[108px] overflow-y-auto native-scroll p-2.5 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 grid grid-cols-2 sm:grid-cols-3 gap-1 shrink-0">
+          <div className="w-full max-h-[108px] overflow-y-auto native-scroll p-2.5 rounded-2xl bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/45 grid grid-cols-2 sm:grid-cols-3 gap-1 shrink-0">
             {SYMBOLS.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-2 px-1.5 py-0.5">
                 <div className="flex items-center gap-1.5">
-                  <SlotGlyph id={s.id} className="w-3.5 h-3.5 text-neutral-950 dark:text-white" />
-                  <span className="text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
+                  <SlotGlyph id={s.id} className="w-3.5 h-3.5 text-[var(--md-on-surface)]" />
+                  <span className="text-[11px] font-medium text-[var(--md-on-surface-variant)]">
                     {s.label}
                   </span>
                 </div>
-                <span className="font-mono-tabular text-[11px] font-bold text-neutral-950 dark:text-white">
+                <span className="font-mono-tabular text-[11px] font-bold text-[var(--md-on-surface)]">
                   ×{reelsCount === 3 ? s.mult3 : s.mult5}
                 </span>
               </div>
@@ -526,7 +526,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
         )}
 
         <div className="w-full flex items-center justify-center gap-2 sm:gap-3 min-h-0">
-          <div className="flex-1 min-w-0 p-2.5 sm:p-4 rounded-3xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 shadow-sm">
+          <div className="flex-1 min-w-0 p-2.5 sm:p-4 rounded-3xl bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/45 shadow-sm">
             <div
               style={{ maxWidth: `${gridMaxWidthPx}px` }}
               className={`grid gap-1 sm:gap-2 mx-auto ${
@@ -569,8 +569,8 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
                       key={`${r}-${c}`}
                       className={`relative aspect-square rounded-xl border overflow-hidden flex items-center justify-center transition-colors ${
                         isWinning
-                          ? 'animate-tile-pop bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
-                          : 'bg-neutral-50 text-neutral-950 border-neutral-200 dark:bg-[#0f0f0f] dark:text-white dark:border-neutral-800'
+                          ? 'animate-tile-pop bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                          : 'bg-[var(--md-surface-container)] text-[var(--md-on-surface)] border-[var(--md-outline-variant)]/45 bg-[var(--md-surface)]  border-[var(--md-outline-variant)]/45'
                       }`}
                     >
                       {tape ? (
@@ -607,17 +607,17 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
 
             <div className="mt-2 min-h-[20px] flex items-center justify-center">
               {spinning ? (
-                <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                <span className="text-xs font-medium text-[var(--md-on-surface-variant)]">
                   Girando rodillos {reelsCount}×{reelsCount}...
                 </span>
               ) : lastWin ? (
-                <span className="font-mono-tabular text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
+                <span className="font-mono-tabular text-xs sm:text-sm font-bold text-[var(--md-on-surface)]">
                   {lastWin.amount > 0
                     ? `${lastWin.text} · +${lastWin.amount.toLocaleString('es-ES')} Xoin`
                     : lastWin.text}
                 </span>
               ) : (
-                <span className="text-[11px] sm:text-xs text-neutral-400">
+                <span className="text-[11px] sm:text-xs text-[var(--md-on-surface-variant)]/80">
                   Alinea símbolos en filas o diagonales
                 </span>
               )}
@@ -631,12 +631,12 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
             onClick={spin}
             aria-label="Tirar de la palanca"
             title="Tirar de la palanca"
-            className="shrink-0 w-9 sm:w-11 h-[clamp(112px,22dvh,200px)] rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col items-center justify-center relative disabled:opacity-45 group cursor-pointer select-none"
+            className="shrink-0 w-9 sm:w-11 h-[clamp(112px,22dvh,200px)] rounded-2xl bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/45 shadow-sm flex flex-col items-center justify-center relative disabled:opacity-45 group cursor-pointer select-none"
           >
             {/* Vertical slot track */}
-            <div className="w-2 h-24 sm:h-32 rounded-full bg-neutral-200 dark:bg-neutral-800 relative">
+            <div className="w-2 h-24 sm:h-32 rounded-full bg-[var(--md-surface-container-highest)] relative">
               {/* Pivot base */}
-              <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-neutral-400 dark:bg-neutral-600" />
+              <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[var(--md-outline-variant)] bg-[var(--md-surface-container-highest)]" />
               {/* Moving shaft + knob */}
               <div
                 className="absolute inset-x-0 top-0 flex flex-col items-center transition-transform duration-300 ease-out"
@@ -644,9 +644,9 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
                   transform: leverPulled ? 'translateY(56px)' : 'translateY(0px)',
                 }}
               >
-                <div className="w-6 h-6 sm:w-7 sm:h-7 -mt-2 rounded-full bg-neutral-900 dark:bg-white border-2 border-white dark:border-neutral-900 shadow-md group-hover:scale-105 transition-transform" />
+                <div className="w-6 h-6 sm:w-7 sm:h-7 -mt-2 rounded-full bg-[var(--md-tertiary)] border-2 border-white border-[var(--md-outline-variant)]/45 shadow-md group-hover:scale-105 transition-transform" />
                 <div
-                  className={`w-1.5 bg-neutral-700 dark:bg-neutral-300 rounded-full transition-all duration-300 ${
+                  className={`w-1.5 bg-[var(--md-secondary)] dark:bg-[var(--md-surface-container-highest)] rounded-full transition-all duration-300 ${
                     leverPulled ? 'h-6' : 'h-16 sm:h-24'
                   }`}
                 />
@@ -670,8 +670,8 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
               }}
               className={`h-[clamp(34px,5.2dvh,44px)] flex-1 rounded-xl border font-mono-tabular text-xs font-semibold transition-colors ${
                 bet === val
-                  ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                  : 'bg-white dark:bg-[#171717] border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100'
+                  ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                  : 'bg-[var(--md-surface-container-low)] border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface)]'
               }`}
             >
               {val}
@@ -683,7 +683,7 @@ export const SlotsGame: React.FC<SlotsGameProps> = ({
           type="button"
           disabled={spinning || chips < bet}
           onClick={spin}
-          className="w-full h-[clamp(40px,6dvh,50px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-transform"
+          className="w-full h-[clamp(40px,6dvh,50px)] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-transform"
         >
           {spinning ? 'Girando...' : `Tirar (${bet} Xoin)`}
         </button>

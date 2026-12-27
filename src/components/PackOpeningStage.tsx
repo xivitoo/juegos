@@ -49,15 +49,15 @@ function getPreFlipAuraClass(rarity: CardRarity, isJackpot = false): string {
 
 function getCardBorderClass(rarity: CardRarity, isJackpot = false): string {
   if (isJackpot || rarity === 'holo') {
-    return 'border-fuchsia-400/80 dark:border-fuchsia-400/80 gacha-holo-foil bg-white dark:bg-[#171717]';
+    return 'border-fuchsia-400/80 gacha-holo-foil bg-[var(--md-surface-container-low)]';
   }
   if (rarity === 'gold') {
-    return 'border-amber-400 dark:border-amber-500 bg-gradient-to-br from-amber-50 via-white to-amber-100/70 dark:from-amber-950/50 dark:via-[#171717] dark:to-amber-900/25';
+    return 'border-amber-400 dark:border-amber-500 bg-gradient-to-br from-amber-50 via-[var(--md-surface-container-lowest)] to-amber-100/70 dark:from-amber-950/50 dark:via-[#161d1c] dark:to-amber-900/25';
   }
   if (rarity === 'silver') {
-    return 'border-slate-300 dark:border-slate-500 bg-gradient-to-br from-slate-100 via-white to-slate-200/70 dark:from-slate-800/70 dark:via-[#171717] dark:to-slate-900/60';
+    return 'border-[var(--md-tertiary)]/70 bg-gradient-to-br from-[#d3e4ff]/65 via-[var(--md-surface-container-lowest)] to-[#d5e6e5]/65 dark:from-[#334863]/70 dark:via-[#161d1c] dark:to-[#1a2120]/80';
   }
-  return 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#1b1b1b]';
+  return 'border-[var(--md-outline-variant)]/60 bg-[var(--md-surface-container-low)]';
 }
 
 function getPackVisualClasses(packId: PackId): {
@@ -69,7 +69,7 @@ function getPackVisualClasses(packId: PackId): {
   if (packId === 'legendary') {
     return {
       shell:
-        'border-amber-400/80 bg-gradient-to-br from-amber-950 via-neutral-950 to-amber-900/80 text-white shadow-xl shadow-amber-500/20',
+        'border-amber-400/80 bg-gradient-to-br from-amber-950 via-[#090f0f] to-amber-900/80 text-white shadow-xl shadow-amber-500/20',
       accent: 'text-amber-300',
       seal: 'bg-amber-400/20 border-amber-300/60 text-amber-200',
       badgeText: '5 RECOMPENSAS · ORO / HOLO / JACKPOT',
@@ -78,17 +78,17 @@ function getPackVisualClasses(packId: PackId): {
   if (packId === 'epic') {
     return {
       shell:
-        'border-slate-300/80 bg-gradient-to-br from-slate-900 via-neutral-900 to-slate-800 text-white shadow-xl shadow-slate-500/20',
-      accent: 'text-slate-200',
-      seal: 'bg-slate-300/15 border-slate-300/50 text-slate-100',
+        'border-[#b3c8e8]/75 bg-gradient-to-br from-[#1c314b] via-[#0e1514] to-[#334863] text-white shadow-xl shadow-[#4b607c]/25',
+      accent: 'text-[#d3e4ff]',
+      seal: 'bg-[#d3e4ff]/15 border-[#b3c8e8]/50 text-[#d3e4ff]',
       badgeText: '4 RECOMPENSAS · PLATA GARANTIZADA',
     };
   }
   return {
     shell:
-      'border-neutral-700 bg-gradient-to-br from-neutral-900 via-neutral-950 to-neutral-800 text-white shadow-xl',
-    accent: 'text-neutral-300',
-    seal: 'bg-white/10 border-white/25 text-neutral-100',
+      'border-[#80d5d4]/45 bg-gradient-to-br from-[#003737] via-[#0e1514] to-[#1a2120] text-white shadow-xl',
+    accent: 'text-[#9cf1f0]',
+    seal: 'bg-white/10 border-white/25 text-[#e6efed]',
     badgeText: '3 RECOMPENSAS · COLECCIÓN 40 JUEGOS',
   };
 }
@@ -301,21 +301,21 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={`Apertura de ${pack.name}`}
-      className="fixed inset-0 z-[60] flex flex-col bg-neutral-950/92 backdrop-blur-md text-white overflow-y-auto native-scroll"
+      className="fixed inset-0 z-[60] flex flex-col bg-[#090f0f]/94 backdrop-blur-md text-white overflow-y-auto native-scroll"
     >
       {/* Top Bar */}
       <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-white/10">
         <div className="min-w-0">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#b0cccb]">
             Apertura de sobre
           </div>
           <h2 className="text-base sm:text-lg font-bold tracking-tight text-white truncate">
-            {pack.name} · <span className="font-mono-tabular">{pack.price.toLocaleString('es-ES')} Xoin</span>
+            {pack.name} · <span className="font-mono-tabular tabular-nums">{pack.price.toLocaleString('es-ES')} Xoin</span>
           </h2>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <div className="rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 font-mono-tabular text-xs font-bold">
+          <div className="rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 font-mono-tabular tabular-nums text-xs font-bold">
             {xoins.toLocaleString('es-ES')} Xoin
           </div>
           <button
@@ -326,7 +326,7 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
               onClose();
             }}
             aria-label="Cerrar apertura"
-            className="h-10 w-10 rounded-xl border border-white/15 bg-white/5 hover:bg-white/15 flex items-center justify-center text-white disabled:opacity-40"
+            className="md-transition h-10 w-10 rounded-full border border-white/15 bg-white/8 hover:bg-white/16 flex items-center justify-center text-white disabled:opacity-40"
           >
             <IconClose className="w-5 h-5" />
           </button>
@@ -338,7 +338,7 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
         {(phase === 'sealed' || phase === 'ripping') && (
           <div className="w-full max-w-sm flex flex-col items-center gap-5">
             <div className="text-center space-y-1">
-              <p className="text-xs font-medium text-neutral-300">
+              <p className="text-xs font-medium text-[#d5e6e5]">
                 Desliza el precinto superior hacia la derecha o mantén pulsado el sobre para abrirlo.
               </p>
             </div>
@@ -397,22 +397,22 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                   <div className="text-2xl font-extrabold tracking-tight text-white">
                     {pack.name}
                   </div>
-                  <p className="text-xs text-neutral-300 leading-relaxed">
+                  <p className="text-xs text-[#d5e6e5] leading-relaxed">
                     {pack.guarantee}
                   </p>
                 </div>
 
                 {/* Hold progress bar */}
                 <div className="w-full space-y-1.5">
-                  <div className="h-2 w-full rounded-sm bg-white/10 overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-white/12 overflow-hidden">
                     <div
-                      className="h-full bg-white transition-none"
+                      className="h-full rounded-full bg-[#80d5d4] transition-none"
                       style={{
                         width: `${Math.round(Math.max(holdProgress, tearProgress) * 100)}%`,
                       }}
                     />
                   </div>
-                  <div className="text-[11px] text-neutral-300 font-medium">
+                  <div className="text-[11px] text-[#d5e6e5] font-medium">
                     {isRequesting
                       ? 'Validando recompensas en servidor...'
                       : isHolding
@@ -426,7 +426,7 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
             {errorMsg && (
               <div
                 role="alert"
-                className="w-full rounded-xl border border-red-500/60 bg-red-950/60 px-3.5 py-2.5 text-xs font-semibold text-red-200 text-center"
+                className="w-full rounded-2xl border border-red-400/50 bg-red-950/65 px-4 py-2.5 text-xs font-semibold text-red-100 text-center"
               >
                 {errorMsg}
               </div>
@@ -436,7 +436,7 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
               type="button"
               disabled={isRequesting || phase === 'ripping'}
               onClick={() => void triggerServerOpen()}
-              className="w-full min-h-[46px] rounded-xl bg-white text-neutral-950 hover:bg-neutral-200 text-sm font-bold transition-colors active:scale-[0.98] disabled:opacity-45"
+              className="md-transition w-full min-h-[46px] rounded-full bg-[#80d5d4] text-[#003737] hover:opacity-92 text-sm font-bold active:scale-[0.98] disabled:opacity-45"
             >
               {isRequesting
                 ? 'Abriendo sobre...'
@@ -448,10 +448,10 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
         {phase === 'revealing' && (
           <div className="w-full max-w-5xl flex flex-col items-center gap-5">
             <div className="text-center space-y-1">
-              <div className="text-xs font-bold uppercase tracking-wider text-neutral-400">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#b0cccb]">
                 {allRevealed ? 'Sobre completado' : 'Toca cada carta para voltearla'}
               </div>
-              <p className="text-xs text-neutral-300">
+              <p className="text-xs text-[#d5e6e5]">
                 El resplandor exterior anticipa la rareza antes de descubrir cada recompensa.
               </p>
             </div>
@@ -484,17 +484,17 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                     >
                       {/* Card Back (Face Down with Pre-Flip Rarity Aura) */}
                       <div
-                        className={`gacha-card-face absolute inset-0 rounded-2xl border-2 p-4 flex flex-col items-center justify-between text-center transition-transform group-hover:scale-[1.02] ${
+                        className={`gacha-card-face absolute inset-0 rounded-[24px] border-2 p-4 flex flex-col items-center justify-between text-center transition-transform group-hover:scale-[1.02] ${
                           isJackpot || item.rarity === 'holo'
-                            ? 'border-fuchsia-400/80 bg-neutral-900'
+                            ? 'border-fuchsia-400/80 bg-[#1a2120]'
                             : item.rarity === 'gold'
-                            ? 'border-amber-400/90 bg-neutral-900'
+                            ? 'border-amber-400/90 bg-[#1a2120]'
                             : item.rarity === 'silver'
-                            ? 'border-slate-300/80 bg-neutral-900'
-                            : 'border-neutral-600 bg-neutral-900'
+                            ? 'border-[#b3c8e8]/80 bg-[#1a2120]'
+                            : 'border-[#3f4948] bg-[#1a2120]'
                         } ${auraClass}`}
                       >
-                        <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+                        <div className="text-[10px] font-bold uppercase tracking-widest text-[#b0cccb]">
                           Recompensa #{idx + 1}
                         </div>
 
@@ -502,24 +502,24 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                           <div className="text-lg font-extrabold tracking-tight text-white">
                             ?
                           </div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-200">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-[#e6efed]">
                             Resplandor {getRarityLabel(item.rarity, isJackpot)}
                           </div>
                         </div>
 
-                        <div className="w-full py-1.5 rounded-lg border border-white/15 bg-white/5 text-[11px] font-semibold text-white">
+                        <div className="w-full py-1.5 rounded-full border border-white/15 bg-white/8 text-[11px] font-semibold text-white">
                           Tocar para voltear
                         </div>
                       </div>
 
                       {/* Card Front (Revealed) */}
                       <div
-                        className={`gacha-card-face gacha-card-front absolute inset-0 rounded-2xl border-2 p-4 flex flex-col justify-between text-neutral-950 dark:text-white shadow-lg ${faceClass}`}
+                        className={`gacha-card-face gacha-card-front absolute inset-0 rounded-[24px] border-2 p-4 flex flex-col justify-between text-[var(--md-on-surface)] shadow-lg ${faceClass}`}
                       >
                         {item.kind === 'card' && (
                           <>
                             <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-                              <span className="font-mono-tabular opacity-75">
+                              <span className="font-mono-tabular tabular-nums opacity-75">
                                 #{String(item.cardNumber).padStart(2, '0')} · {item.category}
                               </span>
                               <span className="uppercase tracking-wider">
@@ -528,28 +528,28 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                             </div>
 
                             <div className="flex flex-col items-center text-center gap-2.5 my-auto">
-                              <div className="w-14 h-14 rounded-2xl border border-black/10 dark:border-white/15 bg-black/5 dark:bg-white/10 flex items-center justify-center">
+                              <div className="w-14 h-14 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] flex items-center justify-center">
                                 <GameIcon id={item.gameId} className="w-7 h-7" />
                               </div>
                               <div>
                                 <div className="text-base font-extrabold leading-tight">
                                   {item.gameName}
                                 </div>
-                                <div className="text-[11px] text-neutral-600 dark:text-neutral-300 mt-0.5">
+                                <div className="text-[11px] text-[var(--md-on-surface-variant)] mt-0.5">
                                   {item.tagline}
                                 </div>
                               </div>
                             </div>
 
-                            <div className="space-y-1.5 border-t border-black/10 dark:border-white/10 pt-2.5">
+                            <div className="space-y-1.5 border-t border-[var(--md-outline-variant)]/35 pt-2.5">
                               <div className="flex items-center justify-between text-xs font-bold">
                                 <span>Bonus permanente</span>
-                                <span className="font-mono-tabular text-emerald-700 dark:text-emerald-400">
+                                <span className="font-mono-tabular tabular-nums text-[var(--md-success)]">
                                   +{item.bonusPctAfter}% Xoin
                                 </span>
                               </div>
                               {(item.isNewUnlock || item.upgradedHighestTier) && (
-                                <div className="rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 px-2 py-1 text-[10px] font-bold text-center">
+                                <div className="rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] px-2.5 py-1 text-[10px] font-bold text-center">
                                   {item.isNewUnlock
                                     ? 'NUEVA EN TU ÁLBUM'
                                     : '¡RANGO MÁXIMO SUPERADO!'}
@@ -569,16 +569,16 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                             </div>
 
                             <div className="flex flex-col items-center text-center gap-2 my-auto">
-                              <div className="w-14 h-14 rounded-2xl border border-black/10 dark:border-white/15 bg-black/5 dark:bg-white/10 flex items-center justify-center font-mono-tabular text-xl font-extrabold">
+                              <div className="w-14 h-14 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] flex items-center justify-center font-mono-tabular tabular-nums text-xl font-extrabold">
                                 x{item.multiplier}
                               </div>
                               <div className="text-base font-extrabold">{item.name}</div>
-                              <div className="font-mono-tabular text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+                              <div className="font-mono-tabular tabular-nums text-xs font-semibold text-[var(--md-on-surface-variant)]">
                                 Duración: {Math.round(item.durationSec / 60)} minutos
                               </div>
                             </div>
 
-                            <div className="rounded-lg border border-black/10 dark:border-white/15 bg-black/5 dark:bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-center flex items-center justify-center gap-1">
+                            <div className="rounded-full border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] px-3 py-1.5 text-[11px] font-semibold text-center flex items-center justify-center gap-1">
                               <IconCheck className="w-3.5 h-3.5 shrink-0" />
                               Guardado en tu Mochila
                             </div>
@@ -595,15 +595,15 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                             </div>
 
                             <div className="flex flex-col items-center text-center gap-2 my-auto">
-                              <div className="font-mono-tabular text-2xl sm:text-3xl font-extrabold tracking-tight">
+                              <div className="font-mono-tabular tabular-nums text-2xl sm:text-3xl font-extrabold tracking-tight">
                                 +{item.amount.toLocaleString('es-ES')}
                               </div>
-                              <div className="text-xs font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-300">
+                              <div className="text-xs font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                                 Xoin directos
                               </div>
                             </div>
 
-                            <div className="rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 px-2.5 py-1.5 text-[11px] font-bold text-center">
+                            <div className="rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] px-3 py-1.5 text-[11px] font-bold text-center">
                               Sumados a tu cartera única
                             </div>
                           </>
@@ -621,7 +621,7 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                 <button
                   type="button"
                   onClick={flipAllCards}
-                  className="min-h-[44px] px-5 rounded-xl bg-white text-neutral-950 hover:bg-neutral-200 text-sm font-bold active:scale-[0.98]"
+                  className="md-transition min-h-[44px] px-6 rounded-full bg-[#80d5d4] text-[#003737] hover:opacity-92 text-sm font-bold active:scale-[0.98]"
                 >
                   Voltear todas
                 </button>
@@ -631,7 +631,7 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                     type="button"
                     disabled={!canAffordAnother}
                     onClick={resetForAnotherPack}
-                    className="min-h-[44px] px-4 rounded-xl bg-white text-neutral-950 hover:bg-neutral-200 text-xs sm:text-sm font-bold disabled:opacity-45 active:scale-[0.98]"
+                    className="md-transition min-h-[44px] px-5 rounded-full bg-[#80d5d4] text-[#003737] hover:opacity-92 text-xs sm:text-sm font-bold disabled:opacity-45 active:scale-[0.98]"
                   >
                     Abrir otro ({pack.price.toLocaleString('es-ES')} Xoin)
                   </button>
@@ -641,7 +641,7 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                       soundService.tap();
                       onGoToAlbum();
                     }}
-                    className="min-h-[44px] px-4 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-semibold text-white"
+                    className="md-transition min-h-[44px] px-4 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-semibold text-white"
                   >
                     Ver Álbum
                   </button>
@@ -651,7 +651,7 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                       soundService.tap();
                       onGoToBackpack();
                     }}
-                    className="min-h-[44px] px-4 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-semibold text-white"
+                    className="md-transition min-h-[44px] px-4 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-semibold text-white"
                   >
                     Abrir Mochila
                   </button>
@@ -661,7 +661,7 @@ export const PackOpeningStage: React.FC<PackOpeningStageProps> = ({
                       soundService.tap();
                       onClose();
                     }}
-                    className="min-h-[44px] px-4 rounded-xl border border-white/15 text-xs sm:text-sm font-semibold text-neutral-300 hover:text-white"
+                    className="md-transition min-h-[44px] px-4 rounded-full border border-white/15 text-xs sm:text-sm font-semibold text-[#d5e6e5] hover:text-white"
                   >
                     Cerrar
                   </button>

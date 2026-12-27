@@ -85,22 +85,22 @@ export const KofiDonationToast: React.FC<KofiDonationToastProps> = ({ hidden = f
       aria-live="polite"
       aria-label="Aviso de apoyo al proyecto"
       aria-hidden={hidden}
-      className={`fixed right-3.5 left-3.5 sm:left-auto sm:right-5 sm:w-[336px] bottom-[calc(118px+env(safe-area-inset-bottom,0px))] lg:bottom-20 z-50 transition-all duration-200 ${
+      className={`fixed right-3.5 left-3.5 sm:left-auto sm:right-5 sm:w-[344px] bottom-[calc(118px+env(safe-area-inset-bottom,0px))] lg:bottom-20 z-50 md-transition ${
         hidden ? 'opacity-0 pointer-events-none translate-y-3' : 'opacity-100 translate-y-0'
       }`}
     >
-      <div className="rounded-2xl bg-white/95 dark:bg-[#171717]/95 backdrop-blur-xl ring-1 ring-black/10 dark:ring-white/15 shadow-xl p-3.5 text-neutral-900 dark:text-neutral-100">
+      <div className="rounded-[24px] bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/50 shadow-lg p-4 text-[var(--md-on-surface)]">
         <div className="flex items-start gap-3">
-          <div className="h-10 w-10 shrink-0 rounded-xl bg-neutral-100 dark:bg-neutral-800 ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-center text-neutral-900 dark:text-white">
+          <div className="h-10 w-10 shrink-0 rounded-2xl bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] flex items-center justify-center">
             <IconKofiCup className="w-5 h-5" />
           </div>
 
           <div className="flex-1 min-w-0 pt-0.5">
-            <p className="text-xs font-bold tracking-tight text-neutral-950 dark:text-white">
+            <p className="text-xs font-bold tracking-tight text-[var(--md-on-surface)]">
               ¿Disfrutas de Juegos by XivIoT?
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
-              Este proyecto es gratuito, sin anuncios ni registros. Si te resulta útil, puedes invitarme a un café en Ko-fi.
+            <p className="mt-1 text-xs leading-relaxed text-[var(--md-on-surface-variant)]">
+              Proyecto gratuito, sin anuncios ni registros. Si te resulta útil, puedes invitarme a un café en Ko-fi.
             </p>
           </div>
 
@@ -108,7 +108,7 @@ export const KofiDonationToast: React.FC<KofiDonationToastProps> = ({ hidden = f
             type="button"
             onClick={handleDismiss}
             aria-label="Cerrar notificación de donación"
-            className="h-11 w-11 min-h-[44px] min-w-[44px] -mt-1.5 -mr-1.5 shrink-0 rounded-xl flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-800 transition-colors active:scale-[0.96]"
+            className="h-11 w-11 min-h-[44px] min-w-[44px] -mt-1.5 -mr-1.5 shrink-0 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
           >
             <IconClose className="w-4 h-4" />
           </button>
@@ -118,7 +118,7 @@ export const KofiDonationToast: React.FC<KofiDonationToastProps> = ({ hidden = f
           <button
             type="button"
             onClick={handleDismiss}
-            className="min-h-[44px] px-3.5 rounded-xl text-xs font-semibold text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-800 transition-colors active:scale-[0.98]"
+            className="min-h-[44px] px-4 rounded-full text-xs font-semibold text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] md-transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
           >
             Ahora no
           </button>
@@ -128,7 +128,7 @@ export const KofiDonationToast: React.FC<KofiDonationToastProps> = ({ hidden = f
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleDonateInteract}
-            className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 text-xs font-bold inline-flex items-center justify-center gap-2 shadow-sm transition-colors active:scale-[0.98]"
+            className="min-h-[44px] px-5 rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] hover:opacity-90 text-xs font-semibold inline-flex items-center justify-center gap-2 md-transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
           >
             <IconKofiCup className="w-4 h-4 shrink-0" />
             <span>Donación</span>

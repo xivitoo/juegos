@@ -210,12 +210,12 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
   return (
     <div className="w-full h-full max-w-lg mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 overflow-hidden">
       {/* Secret header / Reveal */}
-      <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 flex items-center justify-between py-1.5 border-b border-[var(--md-outline-variant)]/45">
         <div className="flex items-center gap-1.5 sm:gap-2">
           {secret.map((sym, i) => (
             <div
               key={i}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] flex items-center justify-center font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] flex items-center justify-center font-mono-tabular text-xs font-bold text-[var(--md-on-surface)]"
             >
               {status === 'playing' ? '?' : (
                 <div className="flex items-center gap-0.5">
@@ -226,7 +226,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
           ))}
         </div>
 
-        <div className="text-right font-mono-tabular text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400">
+        <div className="text-right font-mono-tabular text-[11px] sm:text-xs text-[var(--md-on-surface-variant)]">
           <div>
             {rows.length}/{maxRows} intentos
           </div>
@@ -239,9 +239,9 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
         {rows.map((row, idx) => (
           <div
             key={idx}
-            className="flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800"
+            className="flex items-center justify-between gap-2.5 px-2.5 py-1.5 rounded-2xl bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/45"
           >
-            <span className="font-mono-tabular text-xs text-neutral-400 w-5">
+            <span className="font-mono-tabular text-xs text-[var(--md-on-surface-variant)]/80 w-5">
               {String(idx + 1).padStart(2, '0')}
             </span>
 
@@ -249,7 +249,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
               {row.guess.map((sym, sIdx) => (
                 <div
                   key={sIdx}
-                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-neutral-100 dark:bg-[#222] text-neutral-950 dark:text-white flex items-center justify-center gap-0.5"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] flex items-center justify-center gap-0.5"
                 >
                   <SymbolGlyph id={sym} className="w-3.5 h-3.5" />
                   <span className="font-mono-tabular text-[10px] font-bold">{sym}</span>
@@ -262,23 +262,23 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
                 {Array.from({ length: row.exact }).map((_, i) => (
                   <span
                     key={`e-${i}`}
-                    className="w-2.5 h-2.5 rounded-full bg-neutral-950 dark:bg-white"
+                    className="w-2.5 h-2.5 rounded-full bg-[var(--md-tertiary)]"
                   />
                 ))}
                 {Array.from({ length: row.misplaced }).map((_, i) => (
                   <span
                     key={`m-${i}`}
-                    className="w-2.5 h-2.5 rounded-full border-2 border-neutral-800 dark:border-neutral-200"
+                    className="w-2.5 h-2.5 rounded-full border-2 border-[var(--md-tertiary)] dark:border-[var(--md-outline-variant)]/45"
                   />
                 ))}
                 {Array.from({ length: codeLength - row.exact - row.misplaced }).map((_, i) => (
                   <span
                     key={`n-${i}`}
-                    className="w-2 h-2 rounded-full bg-neutral-200 dark:bg-neutral-800"
+                    className="w-2 h-2 rounded-full bg-[var(--md-surface-container-highest)]"
                   />
                 ))}
               </div>
-              <span className="font-mono-tabular text-[11px] text-neutral-500 w-7 text-right">
+              <span className="font-mono-tabular text-[11px] text-[var(--md-on-surface-variant)] w-7 text-right">
                 {row.exact}·{row.misplaced}
               </span>
             </div>
@@ -286,8 +286,8 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
         ))}
 
         {status === 'playing' && (
-          <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-2xl bg-neutral-50 dark:bg-[#1c1c1c] border-2 border-neutral-900 dark:border-white">
-            <span className="font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white w-5">
+          <div className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-2xl bg-[var(--md-surface-container)] border-2 border-[var(--md-tertiary)]">
+            <span className="font-mono-tabular text-xs font-bold text-[var(--md-on-surface)] w-5">
               {String(rows.length + 1).padStart(2, '0')}
             </span>
 
@@ -299,8 +299,8 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
                   onClick={() => setActiveSlot(sIdx)}
                   className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center gap-0.5 transition-all ${
                     activeSlot === sIdx
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 ring-2 ring-neutral-900/20 dark:ring-white/20'
-                      : 'bg-white dark:bg-[#171717] border border-neutral-300 dark:border-neutral-700 text-neutral-950 dark:text-white'
+                      ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] ring-2 ring-[var(--md-tertiary)]/20'
+                      : 'bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface)]'
                   }`}
                 >
                   {sym !== null ? (
@@ -315,7 +315,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
               ))}
             </div>
 
-            <span className="text-[11px] text-neutral-500 dark:text-neutral-400">Turno</span>
+            <span className="text-[11px] text-[var(--md-on-surface-variant)]">Turno</span>
           </div>
         )}
       </div>
@@ -323,12 +323,12 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
       {/* Bottom symbol pad or game result */}
       <div className="shrink-0 space-y-1.5 pb-0.5">
         {status !== 'playing' ? (
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-2xl bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/45 flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-bold text-neutral-950 dark:text-white">
+              <div className="text-sm font-bold text-[var(--md-on-surface)]">
                 {status === 'won' ? '¡Código descifrado!' : 'Sin intentos restantes'}
               </div>
-              <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              <div className="text-xs text-[var(--md-on-surface-variant)]">
                 {status === 'won'
                   ? `Resuelto en ${rows.length} intentos`
                   : `Código revelado arriba (${secret.join(' · ')})`}
@@ -337,7 +337,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
             <button
               type="button"
               onClick={resetGame}
-              className="min-h-[42px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-2 shrink-0"
+              className="min-h-[42px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold flex items-center gap-2 shrink-0"
             >
               <IconRefresh className="w-4 h-4" />
               Jugar otra
@@ -357,8 +357,8 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
                     onClick={() => pickSymbol(sym)}
                     className={`h-[clamp(38px,5.6dvh,48px)] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-transform active:scale-[0.96] ${
                       disabled
-                        ? 'opacity-30 border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 cursor-not-allowed'
-                        : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                        ? 'opacity-30 border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-high)] cursor-not-allowed'
+                        : 'border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]'
                     }`}
                   >
                     <SymbolGlyph id={sym} className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -372,7 +372,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
               <button
                 type="button"
                 onClick={clearSlot}
-                className="h-[clamp(36px,5.4dvh,44px)] px-3.5 sm:px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 flex items-center justify-center gap-1.5"
+                className="h-[clamp(36px,5.4dvh,44px)] px-3.5 sm:px-4 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] flex items-center justify-center gap-1.5"
               >
                 <IconBackspace className="w-4 h-4" />
                 Borrar
@@ -381,7 +381,7 @@ export const MastermindGame: React.FC<MastermindGameProps> = ({
                 type="button"
                 disabled={current.some((v) => v === null)}
                 onClick={submitRow}
-                className="flex-1 h-[clamp(36px,5.4dvh,44px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-40 transition-transform active:scale-[0.98]"
+                className="flex-1 h-[clamp(36px,5.4dvh,44px)] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-40 transition-transform active:scale-[0.98]"
               >
                 <IconCheck className="w-4 h-4" />
                 Comprobar combinación

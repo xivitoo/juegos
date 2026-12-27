@@ -31,11 +31,15 @@ export const LANDSCAPE_RECOMMENDED_GAMES: Partial<Record<GameId, string>> = {
 interface LandscapePromptBannerProps {
   activeGame: GameId;
   restartNonce: number;
+  hidden?: boolean;
+  onRequestFullscreenLandscape?: () => void;
 }
 
 export const LandscapePromptBanner: React.FC<LandscapePromptBannerProps> = ({
   activeGame,
   restartNonce,
+  hidden = false,
+  onRequestFullscreenLandscape,
 }) => {
   const [dismissed, setDismissed] = useState(false);
   const [isPortraitMobile, setIsPortraitMobile] = useState<boolean>(() => {
@@ -64,7 +68,7 @@ export const LandscapePromptBanner: React.FC<LandscapePromptBannerProps> = ({
     };
   }, []);
 
-  if (!recommendation || !isPortraitMobile || dismissed) {
+  if (hidden || !recommendation || !isPortraitMobile || dismissed) {
     return null;
   }
 
@@ -75,40 +79,59 @@ export const LandscapePromptBanner: React.FC<LandscapePromptBannerProps> = ({
       aria-label="Recomendación de pantalla horizontal"
       className="fixed inset-x-3 top-20 z-40 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-md pointer-events-auto"
     >
-      <div className="rounded-2xl border border-amber-300/80 dark:border-amber-700/70 bg-white/96 dark:bg-[#171717]/96 backdrop-blur-md shadow-xl p-3.5 flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="w-5 h-5"
-            aria-hidden="true"
-          >
-            <rect x="6" y="3" width="12" height="18" rx="2" transform="rotate(90 12 12)" />
-            <path d="M16 4l2.5 2.5L16 9" />
-          </svg>
-        </div>
-
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="text-xs font-extrabold text-neutral-950 dark:text-white">
-            Mejor experiencia en horizontal
+      <div className="rounded-[24px] border border-[var(--md-warning)]/35 bg-[var(--md-surface-container-low)]/95 backdrop-blur-md shadow-lg p-3.5 flex flex-col gap-2.5">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-[var(--md-warning-container)] text-[var(--md-on-warning-container)] flex items-center justify-center shrink-0">
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-5 h-5"
+              aria-hidden="true"
+            >
+              <rect x="6" y="3" width="12" height="18" rx="2" transform="rotate(90 12 12)" />
+              <path d="M16 4l2.5 2.5L16 9" />
+            </svg>
           </div>
-          <p className="text-[11px] leading-snug text-neutral-600 dark:text-neutral-300">
-            {recommendation}
-          </p>
+
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="text-xs font-bold text-[var(--md-on-surface)]">
+              Mejor experiencia en horizontal
+            </div>
+            <p className="text-[11px] leading-snug text-[var(--md-on-surface-variant)]">
+              {recommendation}
+            </p>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setDismissed(true)}
-          className="min-h-[36px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-bold shrink-0 hover:opacity-90 active:scale-[0.97]"
-        >
-          Entendido
-        </button>
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setDismissed(true)}
+            className="min-h-[36px] px-3.5 rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] text-[11px] font-semibold md-transition hover:opacity-90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+          >
+            Entendido
+          </button>
+          {onRequestFullscreenLandscape && (
+            <button
+              type="button"
+              onClick={() => {
+                onRequestFullscreenLandscape();
+                setDismissed(true);
+              }}
+              className="min-h-[36px] px-3.5 rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] text-[11px] font-semibold md-transition hover:opacity-90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
+            >
+              Girar y ampliar
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 };
+

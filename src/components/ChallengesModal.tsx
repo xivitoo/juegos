@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { GAME_CATALOG, GameId } from '../types/games';
 import { EvaluatedChallenge } from '../services/challengesService';
 import { soundService } from '../services/soundService';
@@ -37,6 +37,15 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
 }) => {
   const [filter, setFilter] = useState<ChallengeFilter>('all');
   const [gameScope, setGameScope] = useState<string>('all');
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   const readyChallenges = useMemo(
     () => challenges.filter((c) => c.isReadyToClaim),
@@ -80,23 +89,28 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--md-scrim)] backdrop-blur-xs p-0 sm:p-4"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Retos y logros ascendentes"
-        className="w-full max-w-3xl max-h-[88dvh] bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-3xl max-h-[88dvh] bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/45 rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile grab handle */}
+        <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
+          <div className="w-10 h-1 rounded-full bg-[var(--md-outline-variant)]/75" />
+        </div>
+
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-3.5 border-b border-[var(--md-outline-variant)]/35 flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-neutral-950 dark:text-white truncate">
+            <h2 className="text-base font-bold text-[var(--md-on-surface)] truncate">
               Retos ascendentes de la Suite
             </h2>
-            <p className="font-mono-tabular text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+            <p className="font-mono-tabular tabular-nums text-xs text-[var(--md-on-surface-variant)] mt-0.5">
               {completedTiersCount} / {totalTiersCount} niveles completados ·{' '}
               {challenges.length} retos en {GAME_CATALOG.length} juegos
             </p>
@@ -110,7 +124,7 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
                   soundService.win();
                   onClaimAll();
                 }}
-                className="min-h-[40px] px-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold whitespace-nowrap active:scale-[0.98]"
+                className="md-transition min-h-[40px] px-4 rounded-full bg-[var(--md-success)] text-white hover:opacity-92 text-xs font-bold whitespace-nowrap active:scale-[0.98]"
               >
                 Reclamar todo (+{totalReadyXoin.toLocaleString('es-ES')} Xoin)
               </button>
@@ -119,7 +133,7 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Cerrar retos"
-              className="h-10 w-10 rounded-xl flex items-center justify-center text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="md-transition h-10 w-10 rounded-full flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
             >
               <IconClose className="w-5 h-5" />
             </button>
@@ -127,8 +141,8 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
         </div>
 
         {/* Filters */}
-        <div className="px-4 sm:px-5 py-2.5 border-b border-neutral-100 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-neutral-50/70 dark:bg-neutral-900/40">
-          <div className="flex flex-wrap items-center gap-1">
+        <div className="px-5 py-3 border-b border-[var(--md-outline-variant)]/30 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-[var(--md-surface-container)]/60">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 { id: 'all', label: `Todos (${challenges.length})` },
@@ -146,10 +160,10 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
                     soundService.tap();
                     setFilter(tabItem.id);
                   }}
-                  className={`min-h-[36px] px-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                  className={`md-transition min-h-[36px] px-3.5 rounded-full text-xs font-semibold ${
                     active
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                      : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200/70 dark:hover:bg-neutral-800'
+                      ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
+                      : 'text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
                   }`}
                 >
                   {tabItem.label}
@@ -165,7 +179,7 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
               soundService.tap();
               setGameScope(e.target.value);
             }}
-            className="min-h-[36px] px-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-white"
+            className="min-h-[36px] px-3.5 rounded-full border border-[var(--md-outline-variant)]/60 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
           >
             <option value="all">Todos los juegos + Suite</option>
             <option value="suite">Retos globales de la Suite</option>
@@ -178,9 +192,9 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
         </div>
 
         {/* List */}
-        <div className="flex-1 min-h-0 overflow-y-auto native-scroll p-3 sm:p-4 space-y-2.5">
+        <div className="flex-1 min-h-0 overflow-y-auto native-scroll lg:md-scrollbar p-4 sm:p-5 space-y-2.5">
           {visibleChallenges.length === 0 ? (
-            <div className="py-12 text-center text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="py-12 text-center text-xs text-[var(--md-on-surface-variant)]">
               No hay retos que coincidan con el filtro seleccionado.
             </div>
           ) : (
@@ -195,17 +209,17 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
               return (
                 <div
                   key={def.id}
-                  className={`rounded-2xl border p-3.5 transition-colors ${
+                  className={`md-transition rounded-[24px] border p-4 ${
                     item.isReadyToClaim
-                      ? 'border-emerald-500/70 bg-emerald-50/50 dark:bg-emerald-950/20'
+                      ? 'border-[var(--md-success)]/45 bg-[var(--md-success-container)]/45'
                       : item.isAllCompleted
-                      ? 'border-neutral-200/80 dark:border-neutral-800/80 bg-neutral-50/70 dark:bg-neutral-900/40'
-                      : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717]'
+                      ? 'border-[var(--md-outline-variant)]/35 bg-[var(--md-surface-container)]/70'
+                      : 'border-[var(--md-outline-variant)]/40 bg-[var(--md-surface-container)]'
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className="w-9 h-9 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#1c1c1c] flex items-center justify-center shrink-0 text-neutral-700 dark:text-neutral-300 mt-0.5">
+                      <div className="w-10 h-10 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] flex items-center justify-center shrink-0 text-[var(--md-on-surface-variant)] mt-0.5">
                         {def.gameId === 'suite' ? (
                           <IconTrophy className="w-4 h-4" />
                         ) : (
@@ -214,48 +228,48 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-                          <span className="font-semibold text-neutral-800 dark:text-neutral-200">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--md-on-surface-variant)]">
+                          <span className="font-semibold text-[var(--md-on-surface)]">
                             {def.gameName}
                           </span>
                           <span>·</span>
-                          <span className="font-mono-tabular">
+                          <span className="font-mono-tabular tabular-nums">
                             Nivel {Math.min(item.claimedCount + 1, item.totalTiers)}/{item.totalTiers}
                           </span>
                           {!item.isAllCompleted && (
                             <>
                               <span>·</span>
-                              <span className="font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-400">
+                              <span className="font-mono-tabular tabular-nums font-semibold text-[var(--md-success)]">
                                 +{item.currentReward.toLocaleString('es-ES')} Xoin
                               </span>
                             </>
                           )}
                         </div>
 
-                        <div className="text-sm font-bold text-neutral-950 dark:text-white leading-snug">
+                        <div className="text-sm font-bold text-[var(--md-on-surface)] leading-snug">
                           {def.title}
                         </div>
-                        <p className="text-xs text-neutral-600 dark:text-neutral-300">
+                        <p className="text-xs text-[var(--md-on-surface-variant)]">
                           {def.describe(item.currentTarget)}
                         </p>
 
                         {/* Progress bar */}
-                        <div className="pt-1 space-y-1">
-                          <div className="h-1.5 w-full rounded-sm bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
+                        <div className="pt-1.5 space-y-1">
+                          <div className="h-1.5 w-full rounded-full bg-[var(--md-surface-container-highest)] overflow-hidden">
                             <div
-                              className={`h-full transition-all duration-300 ${
+                              className={`h-full rounded-full transition-all duration-300 ${
                                 item.isReadyToClaim || item.isAllCompleted
-                                  ? 'bg-emerald-600 dark:bg-emerald-500'
-                                  : 'bg-neutral-900 dark:bg-white'
+                                  ? 'bg-[var(--md-success)]'
+                                  : 'bg-[var(--md-primary)]'
                               }`}
                               style={{ width: `${item.progressPct}%` }}
                             />
                           </div>
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular">
-                            <span className="text-neutral-700 dark:text-neutral-300 font-semibold">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular tabular-nums">
+                            <span className="text-[var(--md-on-surface)] font-semibold">
                               {valueStr} / {targetStr}
                             </span>
-                            <span className="text-neutral-500 dark:text-neutral-400">
+                            <span className="text-[var(--md-on-surface-variant)]">
                               Escalado:{' '}
                               {def.tiers.map((t, idx) => (
                                 <React.Fragment key={t}>
@@ -265,7 +279,7 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
                                       idx < item.claimedCount
                                         ? 'line-through opacity-50'
                                         : idx === item.activeTierIndex && !item.isAllCompleted
-                                        ? 'font-bold text-neutral-950 dark:text-white'
+                                        ? 'font-bold text-[var(--md-on-surface)]'
                                         : 'opacity-70'
                                     }
                                   >
@@ -287,12 +301,12 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
                             soundService.win();
                             onClaim(def.id);
                           }}
-                          className="min-h-[44px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap active:scale-[0.98]"
+                          className="md-transition min-h-[44px] px-4 rounded-full bg-[var(--md-success)] hover:opacity-92 text-white text-xs font-bold whitespace-nowrap active:scale-[0.98]"
                         >
                           Reclamar +{item.currentReward.toLocaleString('es-ES')} Xoin
                         </button>
                       ) : item.isAllCompleted ? (
-                        <span className="min-h-[38px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs font-semibold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
+                        <span className="min-h-[38px] px-3.5 rounded-full bg-[var(--md-success-container)] text-[var(--md-on-success-container)] text-xs font-semibold inline-flex items-center gap-1">
                           <IconCheck className="w-3.5 h-3.5" />
                           Completado
                         </span>
@@ -303,7 +317,7 @@ export const ChallengesModal: React.FC<ChallengesModalProps> = ({
                             onSelectGame(def.gameId as GameId);
                             onClose();
                           }}
-                          className="min-h-[44px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 whitespace-nowrap"
+                          className="md-transition min-h-[44px] px-4 rounded-full border border-[var(--md-outline-variant)]/70 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] whitespace-nowrap"
                         >
                           Jugar
                         </button>

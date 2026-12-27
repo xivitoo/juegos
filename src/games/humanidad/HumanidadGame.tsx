@@ -667,9 +667,9 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
         onStartRoom={() => online.startRoom()}
         lobbyExtra={
           online.room && onlineState ? (
-            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-3 space-y-2.5 text-xs">
+            <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] p-3 space-y-2.5 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-neutral-700 dark:text-neutral-300">
+                <span className="font-semibold text-[var(--md-on-surface-variant)]">
                   Puntos para ganar
                 </span>
                 <div className="flex items-center gap-1">
@@ -684,8 +684,8 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                       }}
                       className={`min-h-[34px] px-2.5 rounded-lg font-bold border ${
                         onlineState.targetScore === pts
-                          ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                          : 'border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 disabled:opacity-60'
+                          ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                          : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)] disabled:opacity-60'
                       }`}
                     >
                       {pts} pts
@@ -695,7 +695,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-neutral-700 dark:text-neutral-300">
+                <span className="font-semibold text-[var(--md-on-surface-variant)]">
                   Mazo de cartas +18 / picantes
                 </span>
                 <button
@@ -711,7 +711,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                   className={`min-h-[34px] px-3 rounded-lg font-bold border ${
                     onlineState.includeSpicy
                       ? 'bg-rose-600 text-white border-rose-600'
-                      : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200'
+                      : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]'
                   } disabled:opacity-60`}
                 >
                   {onlineState.includeSpicy ? 'Activadas (+18)' : 'Solo suaves'}
@@ -728,19 +728,19 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
   if (mode === 'local' && local.phase === 'setup') {
     return (
       <div className="h-full w-full flex p-3 sm:p-6 overflow-y-auto native-scroll">
-        <div className="w-full max-w-lg m-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 sm:p-6 shadow-sm space-y-4">
+        <div className="w-full max-w-lg m-auto rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-4 sm:p-6 shadow-sm space-y-4">
           <div>
-            <h2 className="text-lg font-extrabold text-neutral-950 dark:text-white">
+            <h2 className="text-lg font-extrabold text-[var(--md-on-surface)]">
               Cartas contra la Humanidad · Fiesta Local
             </h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+            <p className="text-xs text-[var(--md-on-surface-variant)] mt-0.5">
               Juega pasando un solo móvil o tablet (3 a 8 jugadores) con pantalla privada entre turnos.
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+              <label className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
                 Jugadores ({setupCount})
               </label>
               <div className="flex flex-wrap gap-1">
@@ -754,8 +754,8 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                     }}
                     className={`min-h-[38px] w-9 rounded-lg text-xs font-bold border ${
                       setupCount === n
-                        ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                        : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                        ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                        : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]'
                     }`}
                   >
                     {n}
@@ -765,7 +765,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+              <label className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
                 Meta y tono
               </label>
               <div className="flex gap-1.5">
@@ -779,8 +779,8 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                     }}
                     className={`min-h-[38px] px-2.5 rounded-lg text-xs font-bold border ${
                       setupTargetScore === pts
-                        ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                        : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                        ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                        : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]'
                     }`}
                   >
                     {pts} pts
@@ -795,7 +795,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                   className={`min-h-[38px] px-2.5 rounded-lg text-xs font-bold border ${
                     setupSpicy
                       ? 'bg-rose-600 text-white border-rose-600'
-                      : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                      : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]'
                   }`}
                 >
                   {setupSpicy ? '+18 ON' : 'Suave'}
@@ -821,7 +821,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                 }}
                 placeholder={`Jugador ${idx + 1}`}
                 aria-label={`Nombre del jugador ${idx + 1}`}
-                className="min-h-[42px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#111] text-xs font-semibold text-neutral-950 dark:text-white"
+                className="min-h-[42px] px-3 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface)] text-xs font-semibold text-[var(--md-on-surface)]"
               />
             ))}
           </div>
@@ -829,7 +829,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
           <button
             type="button"
             onClick={startLocalPartyMatch}
-            className="w-full min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold hover:opacity-90 active:scale-[0.98]"
+            className="w-full min-h-[46px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-bold hover:opacity-90 active:scale-[0.98]"
           >
             Empezar partida ({setupCount} jugadores)
           </button>
@@ -844,14 +844,14 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
     const czarName = local.names[local.czarSeat] ?? 'Zar';
     return (
       <div className="h-full w-full flex p-4">
-        <div className="w-full max-w-md m-auto rounded-2xl border border-neutral-800 bg-[#111111] text-white p-6 text-center space-y-5 shadow-xl">
-          <div className="text-[11px] uppercase tracking-[0.2em] text-neutral-400 font-bold">
+        <div className="w-full max-w-md m-auto rounded-2xl border border-[var(--md-tertiary)] bg-[var(--md-surface)] text-white p-6 text-center space-y-5 shadow-xl">
+          <div className="text-[11px] uppercase tracking-[0.2em] text-[var(--md-on-surface-variant)]/80 font-bold">
             Ronda {local.round} · Zar: {czarName}
           </div>
           <div className="space-y-1.5">
             <h2 className="text-xl font-extrabold">Pasa el dispositivo a</h2>
             <div className="text-2xl font-black text-amber-300">{nextName}</div>
-            <p className="text-xs text-neutral-400">
+            <p className="text-xs text-[var(--md-on-surface-variant)]/80">
               Asegúrate de que nadie más mire la pantalla para mantener tus cartas en secreto.
             </p>
           </div>
@@ -862,7 +862,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
               setSelectedCardIds([]);
               setLocal((prev) => ({ ...prev, phase: 'submitting' }));
             }}
-            className="w-full min-h-[48px] rounded-xl bg-white text-neutral-950 text-sm font-extrabold hover:bg-neutral-100 active:scale-[0.98]"
+            className="w-full min-h-[48px] rounded-full bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-extrabold hover:opacity-92 active:scale-[0.98]"
           >
             Ver mis cartas secretas
           </button>
@@ -935,8 +935,8 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                 }}
                 className={`min-h-[32px] px-2 rounded-xl border text-[11px] font-bold ${
                   aiTargetScore === pts
-                    ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                    : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-neutral-700 dark:text-neutral-300'
+                    ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                    : 'border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[var(--md-on-surface-variant)]'
                 }`}
               >
                 Meta {pts}
@@ -951,7 +951,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
               className={`min-h-[32px] px-2 rounded-xl border text-[11px] font-bold ${
                 aiIncludeSpicy
                   ? 'bg-rose-600 text-white border-rose-600'
-                  : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-neutral-700 dark:text-neutral-300'
+                  : 'border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[var(--md-on-surface-variant)]'
               }`}
             >
               {aiIncludeSpicy ? '+18 ON' : 'Suave'}
@@ -969,8 +969,8 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
               key={p.seat}
               className={`rounded-xl border px-2.5 py-1.5 flex items-center justify-between gap-2 ${
                 p.isCzar
-                  ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-neutral-900 dark:text-neutral-100'
+                  ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                  : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] text-[var(--md-on-surface)]'
               }`}
             >
               <div className="min-w-0">
@@ -979,7 +979,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                 </div>
                 <div
                   className={`text-[9px] sm:text-[10px] truncate ${
-                    p.isCzar ? 'opacity-80' : 'text-neutral-500 dark:text-neutral-400'
+                    p.isCzar ? 'opacity-80' : 'text-[var(--md-on-surface-variant)]'
                   }`}
                 >
                   {p.isCzar
@@ -998,47 +998,47 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
       </div>
 
       {/* Main Split Workspace: Left Black Card + Status, Right White Hand OR Judging Submissions */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 gap-2 overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 land:grid-cols-12 md:grid-cols-12 gap-2 land:gap-1.5 overflow-hidden">
         {/* Iconic Black Prompt Card */}
-        <div className="md:col-span-4 lg:col-span-5 flex flex-col gap-2 min-h-0 shrink-0">
-          <div className="flex-1 min-h-0 rounded-2xl bg-[#111111] text-white border border-neutral-800 p-3.5 sm:p-5 flex flex-col justify-between shadow-md">
-            <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-neutral-400">
+        <div className="land:col-span-4 md:col-span-4 lg:col-span-5 flex flex-col gap-2 min-h-0 shrink-0">
+          <div className="flex-1 min-h-0 rounded-2xl bg-[#121615] text-[#f4fbf9] border border-[var(--md-outline-variant)]/40 p-3 land:p-2.5 sm:p-5 flex flex-col justify-between shadow-md">
+            <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#bec9c7]">
               <span>Carta Negra · R{round}</span>
               <span>Elige {currentBlack.pick}</span>
             </div>
 
-            <p className="text-sm sm:text-lg lg:text-xl font-extrabold leading-snug my-2 overflow-y-auto native-scroll">
+            <p className="text-sm land:text-[13px] sm:text-lg lg:text-xl font-extrabold leading-snug my-1.5 sm:my-2 overflow-y-auto native-scroll">
               {phase === 'submitting' && !amICzar && previewAnswers.length > 0
                 ? formatCahFilledText(currentBlack.text, previewAnswers)
                 : currentBlack.text}
             </p>
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-800 text-[10px] sm:text-[11px] text-neutral-400">
-              <span>{lastEventText}</span>
+            <div className="flex items-center justify-between gap-2 pt-1.5 sm:pt-2 border-t border-white/15 text-[10px] sm:text-[11px] text-[#bec9c7]">
+              <span className="truncate">{lastEventText}</span>
               <span className="shrink-0">{currentBlack.spice === 'picante' ? '+18' : 'ES'}</span>
             </div>
           </div>
         </div>
 
         {/* Right Panel: Hand Picker OR Submissions / Result */}
-        <div className="md:col-span-8 lg:col-span-7 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3.5 flex flex-col gap-2 overflow-hidden">
+        <div className="land:col-span-8 md:col-span-8 lg:col-span-7 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-2 sm:p-3.5 flex flex-col gap-1.5 sm:gap-2 overflow-hidden">
           {phase === 'submitting' && !amICzar && !myAlreadySubmitted ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <span className="text-xs font-bold text-neutral-900 dark:text-white">
+                <span className="text-xs font-bold text-[var(--md-on-surface)]">
                   Tu mano ({currentHand.length} cartas · Elige {needPick})
                 </span>
                 <button
                   type="button"
                   disabled={selectedCardIds.length !== needPick}
                   onClick={() => submitSelectedCards()}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-extrabold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
+                  className="min-h-[34px] sm:min-h-[38px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-extrabold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
                 >
                   Enviar jugada ({selectedCardIds.length}/{needPick})
                 </button>
               </div>
 
-              <div className="flex-1 min-h-0 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2 overflow-y-auto native-scroll content-start pr-0.5">
+              <div className="flex-1 min-h-0 grid grid-cols-2 land:grid-cols-3 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2 overflow-y-auto native-scroll content-start pr-0.5">
                 {currentHand.map((card) => {
                   const selIdx = selectedCardIds.indexOf(card.id);
                   const selected = selIdx !== -1;
@@ -1049,8 +1049,8 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                       onClick={() => toggleSelectWhiteCard(card.id)}
                       className={`text-left rounded-xl border p-2 sm:p-2.5 min-h-[68px] sm:min-h-[76px] flex flex-col justify-between transition-all shadow-sm ${
                         selected
-                          ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white ring-2 ring-amber-400'
-                          : 'bg-white dark:bg-[#212121] text-neutral-950 dark:text-neutral-100 border-neutral-300 dark:border-neutral-700 hover:border-neutral-900 dark:hover:border-neutral-400 active:scale-[0.98]'
+                          ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)] ring-2 ring-amber-400'
+                          : 'bg-[var(--md-surface-container)] text-[var(--md-on-surface)] border-[var(--md-outline-variant)]/65 hover:border-[var(--md-tertiary)] hover:border-[var(--md-outline)] active:scale-[0.98]'
                       }`}
                     >
                       <span className="text-[11px] sm:text-xs font-bold leading-snug">{card.text}</span>
@@ -1068,7 +1068,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
-                <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                <p className="text-xs font-semibold text-[var(--md-on-surface)]">
                   {phase === 'submitting'
                     ? amICzar
                       ? 'Eres el Zar de esta ronda'
@@ -1083,7 +1083,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                   <button
                     type="button"
                     onClick={advanceNextRound}
-                    className="min-h-[38px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+                    className="min-h-[38px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90 active:scale-[0.98]"
                   >
                     Siguiente ronda →
                   </button>
@@ -1102,7 +1102,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                         setLocal(createAiMatchState(aiTargetScore, aiIncludeSpicy));
                       }
                     }}
-                    className="min-h-[38px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+                    className="min-h-[38px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90 active:scale-[0.98]"
                   >
                     {isOnline
                       ? onlineState?.myRematchVoted
@@ -1115,10 +1115,10 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
 
               {phase === 'submitting' ? (
                 <div className="m-auto text-center space-y-1.5 py-6">
-                  <div className="text-sm font-bold text-neutral-950 dark:text-white">
+                  <div className="text-sm font-bold text-[var(--md-on-surface)]">
                     {amICzar ? 'Esperando respuestas...' : 'Cartas enviadas en secreto'}
                   </div>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  <p className="text-xs text-[var(--md-on-surface-variant)]">
                     {amICzar
                       ? 'En cuanto todos envíen sus cartas blancas podrás coronar la ganadora.'
                       : 'Se revelarán todas de golpe cuando falten cero jugadores.'}
@@ -1147,11 +1147,11 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                           sub.isWinner
                             ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/30 ring-2 ring-amber-400'
                             : canJudgePick
-                            ? 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-950 dark:hover:border-white cursor-pointer active:scale-[0.98]'
-                            : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 cursor-default'
+                            ? 'border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] hover:border-[var(--md-tertiary)] cursor-pointer active:scale-[0.98]'
+                            : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 cursor-default'
                         }`}
                       >
-                        <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white leading-snug">
+                        <div className="text-xs sm:text-sm font-bold text-[var(--md-on-surface)] leading-snug">
                           {filled}
                         </div>
                         <div className="flex items-center justify-between text-[11px] font-semibold">
@@ -1159,7 +1159,7 @@ export const HumanidadGame: React.FC<HumanidadGameProps> = ({
                             className={
                               sub.isWinner
                                 ? 'text-amber-700 dark:text-amber-300 font-extrabold'
-                                : 'text-neutral-500 dark:text-neutral-400'
+                                : 'text-[var(--md-on-surface-variant)]'
                             }
                           >
                             {sub.isWinner

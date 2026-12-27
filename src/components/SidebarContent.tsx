@@ -192,16 +192,16 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
   if (tab === 'games') {
     return (
       <div>
-        <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800">
-          <h2 className="text-sm font-semibold tracking-tight text-neutral-950 dark:text-white">
+        <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-[var(--md-outline-variant)]/45">
+          <h2 className="text-sm font-semibold tracking-tight text-[var(--md-on-surface)]">
             Catálogo de juegos
           </h2>
-          <span className="font-mono-tabular text-xs text-neutral-500 dark:text-neutral-400">
+          <span className="font-mono-tabular text-xs text-[var(--md-on-surface-variant)]">
             {GAME_CATALOG.length} disponibles
           </span>
         </div>
 
-        <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+        <div className="divide-y divide-[var(--md-outline-variant)]/35">
           {GAME_CATALOG.map((game) => {
             const isSelected = activeGame === game.id;
             return (
@@ -211,15 +211,15 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                 onClick={() => onSelectGame(game.id)}
                 className={`w-full min-h-[68px] px-5 py-3 flex items-center gap-3.5 text-left transition-colors duration-150 ${
                   isSelected
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                    : 'hover:bg-neutral-50 dark:hover:bg-neutral-900/60 text-neutral-950 dark:text-neutral-100'
+                    ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)]'
+                    : 'hover:bg-[var(--md-surface-container)] text-[var(--md-on-surface)]'
                 }`}
               >
                 <div
-                  className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                  className={`h-10 w-10 rounded-2xl flex items-center justify-center shrink-0 border ${
                     isSelected
-                      ? 'border-white/25 bg-white/10 text-white dark:border-black/15 dark:bg-black/10 dark:text-neutral-950'
-                      : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#1c1c1c] text-neutral-700 dark:text-neutral-300'
+                      ? 'border-[var(--md-on-primary)]/25 bg-[var(--md-on-primary)]/15 text-[var(--md-on-primary)]'
+                      : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] text-[var(--md-on-surface-variant)]'
                   }`}
                 >
                   <GameIcon id={game.id} className="w-5 h-5" />
@@ -231,8 +231,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                     <span
                       className={`text-[11px] shrink-0 ${
                         isSelected
-                          ? 'text-neutral-300 dark:text-neutral-600'
-                          : 'text-neutral-500 dark:text-neutral-400'
+                          ? 'text-[var(--md-on-primary)]/80'
+                          : 'text-[var(--md-on-surface-variant)]'
                       }`}
                     >
                       {game.category}
@@ -241,8 +241,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                   <p
                     className={`text-xs truncate mt-0.5 ${
                       isSelected
-                        ? 'text-neutral-300 dark:text-neutral-600'
-                        : 'text-neutral-500 dark:text-neutral-400'
+                        ? 'text-[var(--md-on-primary)]/80'
+                        : 'text-[var(--md-on-surface-variant)]'
                     }`}
                   >
                     {game.shortDesc}
@@ -250,8 +250,8 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                   <p
                     className={`font-mono-tabular text-[11px] truncate mt-1 ${
                       isSelected
-                        ? 'text-neutral-200 dark:text-neutral-700'
-                        : 'text-neutral-500 dark:text-neutral-400'
+                        ? 'text-[var(--md-on-primary)]/85'
+                        : 'text-[var(--md-on-surface-variant)]'
                     }`}
                   >
                     {getGameMeta(game.id)}
@@ -260,7 +260,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
                 <IconChevronRight
                   className={`w-4 h-4 shrink-0 ${
-                    isSelected ? 'text-white dark:text-neutral-950' : 'text-neutral-400'
+                    isSelected ? 'text-[var(--md-on-primary)]' : 'text-[var(--md-on-surface-variant)]/80'
                   }`}
                 />
               </button>
@@ -268,20 +268,20 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
           })}
         </div>
 
-        <div className="px-5 py-4 border-t border-neutral-100 dark:border-neutral-800 space-y-3">
+        <div className="px-5 py-4 border-t border-[var(--md-outline-variant)]/45 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+              <div className="text-xs font-semibold text-[var(--md-on-surface)]">
                 Tratamiento de la letra Ñ
               </div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              <div className="text-[11px] text-[var(--md-on-surface-variant)]">
                 Diccionario activo: <span className="font-mono-tabular">{wordCount.toLocaleString('es-ES')}</span> palabras
               </div>
             </div>
             <button
               type="button"
               onClick={onToggleEnie}
-              className="min-h-[44px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#1c1c1c] text-xs font-semibold text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-3 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] text-xs font-semibold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] transition-colors whitespace-nowrap shrink-0"
             >
               {preserveEnie ? 'Conservar Ñ' : 'Convertir Ñ → N'}
             </button>
@@ -306,13 +306,13 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
     const activeGameTitle = GAME_CATALOG.find((g) => g.id === activeGame)?.name || 'Juego actual';
 
     return (
-      <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+      <div className="divide-y divide-[var(--md-outline-variant)]/35">
         <div className="px-5 pt-4 pb-3 flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
+            <h2 className="text-sm font-semibold text-[var(--md-on-surface)]">
               Colección y Sobres
             </h2>
-            <p className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+            <p className="font-mono-tabular text-[11px] text-[var(--md-on-surface-variant)] mt-0.5">
               {unlockedCount}/40 cartas · {chips.toLocaleString('es-ES')} Xoin
             </p>
           </div>
@@ -322,7 +322,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
               soundService.tap();
               onOpenGachaHub('store');
             }}
-            className="min-h-[38px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold whitespace-nowrap"
+            className="min-h-[38px] px-3 rounded-2xl bg-[var(--md-primary)] text-[var(--md-on-primary)] text-xs font-bold whitespace-nowrap"
           >
             Abrir tienda
           </button>
@@ -330,12 +330,12 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         {/* Active Game Bonus + Active Temp Booster */}
         <div className="px-5 py-3.5 space-y-2.5">
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/75 dark:bg-neutral-900/50 p-3 flex items-center justify-between gap-2">
+          <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/75 p-3 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+              <div className="text-[11px] text-[var(--md-on-surface-variant)]">
                 Bonus en {activeGameTitle}
               </div>
-              <div className="text-xs font-bold text-neutral-950 dark:text-white truncate">
+              <div className="text-xs font-bold text-[var(--md-on-surface)] truncate">
                 {activeTier === 'none'
                   ? 'Carta sin desbloquear'
                   : `Carta ${RARITY_CONFIG[activeTier].label}`}
@@ -353,7 +353,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                 soundService.tap();
                 onOpenGachaHub('backpack');
               }}
-              className="w-full rounded-xl border border-amber-400/80 bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5 flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200"
+              className="w-full rounded-2xl border border-amber-400/80 bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5 flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200"
             >
               <span className="flex items-center gap-1.5">
                 <IconBolt className="w-4 h-4" />
@@ -362,7 +362,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
               <span className="font-mono-tabular">{formatDurationMMSS(remainingBoosterSec)}</span>
             </button>
           ) : (
-            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 px-3 py-2 text-[11px] text-[var(--md-on-surface-variant)]">
               Potenciador activo: Ninguno · Actívalos en Mochila antes de jugar.
             </div>
           )}
@@ -376,20 +376,20 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
               soundService.tap();
               onOpenGachaHub('store');
             }}
-            className="w-full min-h-[54px] px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] hover:bg-neutral-50 dark:hover:bg-neutral-900 flex items-center justify-between gap-3 text-left"
+            className="w-full min-h-[54px] px-3.5 py-2.5 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] hover:bg-[var(--md-surface-container)] flex items-center justify-between gap-3 text-left"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <IconCards className="w-5 h-5 shrink-0 text-neutral-800 dark:text-neutral-200" />
+              <IconCards className="w-5 h-5 shrink-0 text-[var(--md-on-surface)]" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-neutral-950 dark:text-white">
+                <div className="text-xs font-bold text-[var(--md-on-surface)]">
                   Tienda de Sobres
                 </div>
-                <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                <div className="text-[11px] text-[var(--md-on-surface-variant)] truncate">
                   Básico ({PACK_CATALOG.basic.price}) · Épico ({PACK_CATALOG.epic.price}) · Legendario ({PACK_CATALOG.legendary.price})
                 </div>
               </div>
             </div>
-            <IconChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+            <IconChevronRight className="w-4 h-4 text-[var(--md-on-surface-variant)]/80 shrink-0" />
           </button>
 
           <button
@@ -398,20 +398,20 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
               soundService.tap();
               onOpenGachaHub('album');
             }}
-            className="w-full min-h-[54px] px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] hover:bg-neutral-50 dark:hover:bg-neutral-900 flex items-center justify-between gap-3 text-left"
+            className="w-full min-h-[54px] px-3.5 py-2.5 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] hover:bg-[var(--md-surface-container)] flex items-center justify-between gap-3 text-left"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <IconCheck className="w-5 h-5 shrink-0 text-neutral-800 dark:text-neutral-200" />
+              <IconCheck className="w-5 h-5 shrink-0 text-[var(--md-on-surface)]" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-neutral-950 dark:text-white">
+                <div className="text-xs font-bold text-[var(--md-on-surface)]">
                   Álbum de los 40 Juegos
                 </div>
-                <div className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                <div className="font-mono-tabular text-[11px] text-[var(--md-on-surface-variant)] truncate">
                   {unlockedCount}/40 desbloqueadas{readyFusions > 0 ? ` · ${readyFusions} listas para fusionar` : ''}
                 </div>
               </div>
             </div>
-            <IconChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+            <IconChevronRight className="w-4 h-4 text-[var(--md-on-surface-variant)]/80 shrink-0" />
           </button>
 
           <button
@@ -420,24 +420,24 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
               soundService.tap();
               onOpenGachaHub('backpack');
             }}
-            className="w-full min-h-[54px] px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] hover:bg-neutral-50 dark:hover:bg-neutral-900 flex items-center justify-between gap-3 text-left"
+            className="w-full min-h-[54px] px-3.5 py-2.5 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] hover:bg-[var(--md-surface-container)] flex items-center justify-between gap-3 text-left"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <IconBackpack className="w-5 h-5 shrink-0 text-neutral-800 dark:text-neutral-200" />
+              <IconBackpack className="w-5 h-5 shrink-0 text-[var(--md-on-surface)]" />
               <div className="min-w-0">
-                <div className="text-xs font-bold text-neutral-950 dark:text-white">
+                <div className="text-xs font-bold text-[var(--md-on-surface)]">
                   Mochila / Inventario
                 </div>
-                <div className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                <div className="font-mono-tabular text-[11px] text-[var(--md-on-surface-variant)] truncate">
                   {totalBoosters} {totalBoosters === 1 ? 'potenciador disponible' : 'potenciadores disponibles'}
                 </div>
               </div>
             </div>
-            <IconChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+            <IconChevronRight className="w-4 h-4 text-[var(--md-on-surface-variant)]/80 shrink-0" />
           </button>
         </div>
 
-        <div className="px-5 py-3 text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
+        <div className="px-5 py-3 text-[11px] text-[var(--md-on-surface-variant)] leading-relaxed">
           Fusión: 10 Normales → 1 Plata (+5%), 25 Plata → 1 Oro (+12%), 50 Oro → 1 Holográfica (+25%). Tu bonus máximo alcanzado nunca baja al fusionar.
         </div>
 
@@ -460,13 +460,13 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
     return (
       <div>
         {/* Ascending Challenges Summary */}
-        <div className="px-5 pt-4 pb-3 border-b border-neutral-100 dark:border-neutral-800 space-y-2.5">
+        <div className="px-5 pt-4 pb-3 border-b border-[var(--md-outline-variant)]/45 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
+              <h2 className="text-sm font-semibold text-[var(--md-on-surface)]">
                 Retos ascendentes
               </h2>
-              <p className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+              <p className="font-mono-tabular text-[11px] text-[var(--md-on-surface-variant)] mt-0.5">
                 {completedTiers} / {totalTiers} niveles · {challenges.length} retos
               </p>
             </div>
@@ -476,14 +476,14 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                 soundService.tap();
                 onOpenChallengesModal();
               }}
-              className="min-h-[38px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-xs font-semibold text-neutral-900 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 whitespace-nowrap"
+              className="min-h-[38px] px-3 rounded-2xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container)] text-xs font-semibold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] whitespace-nowrap"
             >
               Ver todos
             </button>
           </div>
 
           {readyList.length > 0 && (
-            <div className="rounded-xl border border-emerald-500/60 bg-emerald-50/70 dark:bg-emerald-950/25 p-2.5 space-y-2">
+            <div className="rounded-2xl border border-emerald-500/60 bg-emerald-50/70 dark:bg-emerald-950/25 p-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
                   {readyList.length} {readyList.length === 1 ? 'reto listo' : 'retos listos'}
@@ -503,13 +503,13 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                 {readyList.slice(0, 3).map((item) => (
                   <div
                     key={item.def.id}
-                    className="flex items-center justify-between gap-2 text-xs bg-white/80 dark:bg-[#171717]/80 rounded-lg px-2.5 py-1.5"
+                    className="flex items-center justify-between gap-2 text-xs bg-[var(--md-surface-container-low)]/80 rounded-lg px-2.5 py-1.5"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-neutral-900 dark:text-white truncate">
+                      <div className="font-semibold text-[var(--md-on-surface)] truncate">
                         {item.def.title}
                       </div>
-                      <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                      <div className="text-[11px] text-[var(--md-on-surface-variant)] truncate">
                         {item.def.gameName} · Nivel {item.claimedCount + 1}/{item.totalTiers}
                       </div>
                     </div>
@@ -532,32 +532,32 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
           {/* Active Game Challenges Quick Progress */}
           {activeGameChallenges.length > 0 && (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                 En {activeGameTitle}
               </div>
               <div className="space-y-1.5">
                 {activeGameChallenges.slice(0, 4).map((item) => (
                   <div
                     key={item.def.id}
-                    className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/50 px-2.5 py-2 space-y-1"
+                    className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 px-2.5 py-2 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-neutral-900 dark:text-white truncate">
+                      <span className="font-semibold text-[var(--md-on-surface)] truncate">
                         {item.def.title}
                       </span>
-                      <span className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400 shrink-0">
+                      <span className="font-mono-tabular text-[11px] text-[var(--md-on-surface-variant)] shrink-0">
                         N{Math.min(item.claimedCount + 1, item.totalTiers)}/{item.totalTiers}
                       </span>
                     </div>
-                    <div className="text-[11px] text-neutral-600 dark:text-neutral-300 leading-snug">
+                    <div className="text-[11px] text-[var(--md-on-surface-variant)] leading-snug">
                       {item.def.describe(item.currentTarget)}
                     </div>
-                    <div className="h-1 w-full rounded-sm bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
+                    <div className="h-1 w-full rounded-sm bg-[var(--md-surface-container-highest)] overflow-hidden">
                       <div
                         className={`h-full ${
                           item.isReadyToClaim || item.isAllCompleted
                             ? 'bg-emerald-600 dark:bg-emerald-500'
-                            : 'bg-neutral-900 dark:bg-white'
+                            : 'bg-[var(--md-primary)]'
                         }`}
                         style={{ width: `${item.progressPct}%` }}
                       />
@@ -569,24 +569,24 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
           )}
         </div>
 
-        <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800">
+        <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-[var(--md-outline-variant)]/45">
           <div>
-            <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
+            <h2 className="text-sm font-semibold text-[var(--md-on-surface)]">
               Retos diarios · Wordle
             </h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+            <p className="text-xs text-[var(--md-on-surface-variant)] mt-0.5">
               Palabra determinista del {today}
             </p>
           </div>
           <div className="text-right">
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Siguiente reto</div>
-            <div className="font-mono-tabular text-xs font-semibold text-neutral-950 dark:text-white">
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]">Siguiente reto</div>
+            <div className="font-mono-tabular text-xs font-semibold text-[var(--md-on-surface)]">
               {countdown}
             </div>
           </div>
         </div>
 
-        <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+        <div className="divide-y divide-[var(--md-outline-variant)]/35">
           {lengths.map((len) => {
             const st = stats.wordle[len] || {
               played: 0,
@@ -600,30 +600,30 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                 key={len}
                 type="button"
                 onClick={() => onOpenDailyWordle(len)}
-                className="w-full min-h-[64px] px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-neutral-50 dark:hover:bg-neutral-900/60 transition-colors"
+                className="w-full min-h-[64px] px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--md-surface-container)] transition-colors"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-neutral-950 dark:text-white">
+                    <span className="text-sm font-semibold text-[var(--md-on-surface)]">
                       Wordle · {len} letras
                     </span>
                     {doneToday && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--md-on-surface-variant)]">
                         <IconCheck className="w-3.5 h-3.5" />
                         {st.lastDailyWon ? 'Resuelto' : 'Finalizado'}
                       </span>
                     )}
                   </div>
-                  <p className="font-mono-tabular text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                  <p className="font-mono-tabular text-xs text-[var(--md-on-surface-variant)] mt-0.5">
                     Racha actual {st.currentStreak} · Máxima {st.maxStreak} · {st.won}/{st.played} ganadas
                   </p>
                 </div>
 
                 <span
-                  className={`min-h-[36px] px-3 rounded-xl flex items-center text-xs font-semibold whitespace-nowrap shrink-0 ${
+                  className={`min-h-[36px] px-3 rounded-2xl flex items-center text-xs font-semibold whitespace-nowrap shrink-0 ${
                     doneToday
-                      ? 'border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400'
-                      : 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                      ? 'border border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface-variant)]'
+                      : 'bg-[var(--md-primary)] text-[var(--md-on-primary)]'
                   }`}
                 >
                   {doneToday ? 'Ver tablero' : 'Jugar'}
@@ -633,24 +633,24 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
           })}
         </div>
 
-        <div className="px-5 py-4 border-t border-neutral-100 dark:border-neutral-800 space-y-3">
+        <div className="px-5 py-4 border-t border-[var(--md-outline-variant)]/45 space-y-3">
           <a
             href={buildWhatsAppHref(
               `Juegos by XivIoT · Reto diario de Wordle (${today})\n¿Adivinas la palabra española de hoy?\nJuega aquí: ${getPublicAppUrl('#wordle')}`
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center justify-center gap-2 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors active:scale-[0.98]"
+            className="w-full min-h-[44px] px-4 rounded-2xl bg-[var(--md-primary)] text-[var(--md-on-primary)] text-xs font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-colors active:scale-[0.98]"
           >
             <IconWhatsApp className="w-4 h-4" />
             Compartir Wordle del día por WhatsApp
           </a>
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 p-3 space-y-2">
+          <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/60 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-semibold text-neutral-950 dark:text-white">
+              <div className="text-xs font-semibold text-[var(--md-on-surface)]">
                 Cartera única · {chips.toLocaleString('es-ES')} Xoin
               </div>
-              <span className="font-mono-tabular text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+              <span className="font-mono-tabular text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
                 Racha {loyalty.streak} {loyalty.streak === 1 ? 'día' : 'días'}
               </span>
             </div>
@@ -663,14 +663,14 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                     key={i}
                     className={`h-1.5 rounded-full ${
                       filled
-                        ? 'bg-neutral-900 dark:bg-white'
-                        : 'bg-neutral-200 dark:bg-neutral-800'
+                        ? 'bg-[var(--md-primary)]'
+                        : 'bg-[var(--md-surface-container-highest)]'
                     }`}
                   />
                 );
               })}
             </div>
-            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <p className="text-[11px] text-[var(--md-on-surface-variant)]">
               +50 Xoin diarios por entrar · +1.000 Xoin al completar 10 días seguidos. Pistas: 10 Xoin.
             </p>
           </div>
@@ -681,34 +681,34 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
   return (
     <div>
-      <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-neutral-100 dark:border-neutral-800">
+      <div className="px-5 pt-4 pb-3 flex items-center justify-between border-b border-[var(--md-outline-variant)]/45">
         <div>
-          <h2 className="text-sm font-semibold text-neutral-950 dark:text-white">
+          <h2 className="text-sm font-semibold text-[var(--md-on-surface)]">
             Récords y cartera Xoin
           </h2>
-          <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+          <p className="text-[11px] text-[var(--md-on-surface-variant)] mt-0.5">
             Saldo único en todos los juegos · Racha diaria: {loyalty.streak} {loyalty.streak === 1 ? 'día' : 'días'}
           </p>
         </div>
-        <span className="font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white shrink-0">
+        <span className="font-mono-tabular text-xs font-bold text-[var(--md-on-surface)] shrink-0">
           {chips.toLocaleString('es-ES')} Xoin
         </span>
       </div>
 
-      <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+      <div className="divide-y divide-[var(--md-outline-variant)]/35">
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Wordle (4–8)</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Wordle (4–8)</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               Total partidas y mejor racha
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>
               {Object.values(stats.wordle).reduce((a, b) => a + b.won, 0)} /{' '}
               {Object.values(stats.wordle).reduce((a, b) => a + b.played, 0)}
             </div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               Máx {Math.max(...Object.values(stats.wordle).map((s) => s.maxStreak), 0)}
             </div>
           </div>
@@ -716,16 +716,16 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">
               Palabras Encadenadas
             </div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               {stats.wordChain.totalWordsChained} palabras conectadas
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>IA: {stats.wordChain.bestStreakAI}</div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               Superv.: {stats.wordChain.bestStreakSurvival}
             </div>
           </div>
@@ -733,16 +733,16 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Mastermind</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Mastermind</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               Mejor resolución en intentos
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>
               {stats.mastermind.won} / {stats.mastermind.played}
             </div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               Mín: {stats.mastermind.bestAttempts ?? '—'}
             </div>
           </div>
@@ -750,16 +750,16 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Blackjack</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Blackjack</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               {stats.blackjack.blackjacks} Blackjacks naturales
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>
               {stats.blackjack.handsWon} / {stats.blackjack.handsPlayed}
             </div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               Banco máx: {stats.blackjack.bestBank}
             </div>
           </div>
@@ -767,14 +767,14 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Tragaperras</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Tragaperras</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               {stats.slots.wins} tiradas premiadas
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>{stats.slots.spins} giros</div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               Premio máx: {stats.slots.biggestWin}
             </div>
           </div>
@@ -782,14 +782,14 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Ruleta</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Ruleta</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               {stats.roulette.wins} tiradas premiadas
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>{stats.roulette.spins} giros</div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               Premio máx: {stats.roulette.biggestWin}
             </div>
           </div>
@@ -797,16 +797,16 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Solitario</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Solitario</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               Mejor marca: {stats.solitaire.bestMoves ?? '—'} movs
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>
               {stats.solitaire.won} / {stats.solitaire.played}
             </div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               Tiempo: {formatSeconds(stats.solitaire.bestTime)}
             </div>
           </div>
@@ -814,16 +814,16 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Brisca</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Brisca</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               Baraja española 40 cartas
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>
               {stats.brisca.won} / {stats.brisca.played}
             </div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               Máx: {stats.brisca.bestScore} pts
             </div>
           </div>
@@ -831,15 +831,15 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Sudoku</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Sudoku</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               F {stats.sudoku.completedEasy} · M {stats.sudoku.completedMedium} · D{' '}
               {stats.sudoku.completedHard}
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>F: {formatSeconds(stats.sudoku.bestTimeEasy)}</div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               D: {formatSeconds(stats.sudoku.bestTimeHard)}
             </div>
           </div>
@@ -847,14 +847,14 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Buscaminas</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Buscaminas</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               Victorias: {stats.minesweeper.wonBeginner + stats.minesweeper.wonIntermediate + stats.minesweeper.wonExpert}
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>9×9: {formatSeconds(stats.minesweeper.bestTimeBeginner)}</div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               16×16: {formatSeconds(stats.minesweeper.bestTimeIntermediate)}
             </div>
           </div>
@@ -862,14 +862,14 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Ping Pong 2D</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Ping Pong 2D</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">
               {stats.pong.matchesLocal} duelos locales
             </div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>IA ganados: {stats.pong.winsAI}</div>
-            <div className="text-neutral-500 dark:text-neutral-400">
+            <div className="text-[var(--md-on-surface-variant)]">
               Derrotas: {stats.pong.lossesAI}
             </div>
           </div>
@@ -877,10 +877,10 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Parchís</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">2–4 jugadores</div>
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Parchís</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">2–4 jugadores</div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>
               {stats.parchis.won} / {stats.parchis.played}
             </div>
@@ -889,10 +889,10 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Hunde la Flota</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">Flota 10×10</div>
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Hunde la Flota</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">Flota 10×10</div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>
               {stats.battleship.won} / {stats.battleship.played}
             </div>
@@ -901,45 +901,45 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">4 en Raya</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">Vs IA y Online</div>
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">4 en Raya</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">Vs IA y Online</div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>{stats.connect4.won}V · {stats.connect4.drawn}E</div>
-            <div className="text-neutral-500 dark:text-neutral-400">{stats.connect4.lost} derrotas</div>
+            <div className="text-[var(--md-on-surface-variant)]">{stats.connect4.lost} derrotas</div>
           </div>
         </div>
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">3 en Raya</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">Vs IA y Online</div>
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">3 en Raya</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">Vs IA y Online</div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>{stats.tictactoe.won}V · {stats.tictactoe.drawn}E</div>
-            <div className="text-neutral-500 dark:text-neutral-400">{stats.tictactoe.lost} derrotas</div>
+            <div className="text-[var(--md-on-surface-variant)]">{stats.tictactoe.lost} derrotas</div>
           </div>
         </div>
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Scrabble</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">Español 15×15</div>
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Scrabble</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">Español 15×15</div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>
               {stats.scrabble.won} / {stats.scrabble.played}
             </div>
-            <div className="text-neutral-500 dark:text-neutral-400">Máx: {stats.scrabble.bestScore} pts</div>
+            <div className="text-[var(--md-on-surface-variant)]">Máx: {stats.scrabble.bestScore} pts</div>
           </div>
         </div>
 
         <div className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-semibold text-neutral-950 dark:text-white">Virus!</div>
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">4 órganos sanos</div>
+            <div className="text-sm font-semibold text-[var(--md-on-surface)]">Virus!</div>
+            <div className="text-xs text-[var(--md-on-surface-variant)]">4 órganos sanos</div>
           </div>
-          <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+          <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
             <div>
               {stats.virus.won} / {stats.virus.played}
             </div>
@@ -975,23 +975,23 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
         ).map((row) => (
           <div key={row.name} className="px-5 py-3.5 min-h-[62px] flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-semibold text-neutral-950 dark:text-white">{row.name}</div>
-              <div className="text-xs text-neutral-500 dark:text-neutral-400">{row.sub}</div>
+              <div className="text-sm font-semibold text-[var(--md-on-surface)]">{row.name}</div>
+              <div className="text-xs text-[var(--md-on-surface-variant)]">{row.sub}</div>
             </div>
-            <div className="font-mono-tabular text-xs text-right text-neutral-900 dark:text-neutral-100">
+            <div className="font-mono-tabular text-xs text-right text-[var(--md-on-surface)]">
               <div>{row.val}</div>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="px-5 py-4 border-t border-neutral-100 dark:border-neutral-800 space-y-3">
+      <div className="px-5 py-4 border-t border-[var(--md-outline-variant)]/45 space-y-3">
         <BackupControlsCard compact />
         <a
           href={buildWhatsAppHref(buildRecordsShareText(stats, chips))}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center justify-center gap-2 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors active:scale-[0.98]"
+          className="w-full min-h-[44px] px-4 rounded-2xl bg-[var(--md-primary)] text-[var(--md-on-primary)] text-xs font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-colors active:scale-[0.98]"
         >
           <IconWhatsApp className="w-4 h-4" />
           Compartir récords por WhatsApp
@@ -1000,7 +1000,7 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
           <button
             type="button"
             onClick={() => setConfirmReset(true)}
-            className="w-full min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            className="w-full min-h-[44px] rounded-2xl border border-[var(--md-outline-variant)]/45 text-xs font-semibold text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)] transition-colors"
           >
             Reiniciar estadísticas locales
           </button>
@@ -1012,14 +1012,14 @@ export const SidebarContent: React.FC<SidebarContentProps> = ({
                 onResetStats();
                 setConfirmReset(false);
               }}
-              className="flex-1 min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+              className="flex-1 min-h-[44px] rounded-2xl bg-[var(--md-primary)] text-[var(--md-on-primary)] text-xs font-semibold"
             >
               Confirmar borrado
             </button>
             <button
               type="button"
               onClick={() => setConfirmReset(false)}
-              className="flex-1 min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300"
+              className="flex-1 min-h-[44px] rounded-2xl border border-[var(--md-outline-variant)]/45 text-xs font-semibold text-[var(--md-on-surface-variant)]"
             >
               Cancelar
             </button>

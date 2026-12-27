@@ -222,7 +222,7 @@ export interface ChallengeTelemetry {
 }
 
 const KEYS = {
-  THEME: 'xiviot_theme',
+  THEME: 'xiviot-theme',
   SOUND_MUTED: 'xiviot_muted',
   PRESERVE_ENIE: 'xiviot_preserve_enie',
   ACTIVE_GAME: 'xiviot_active_game',
@@ -368,7 +368,8 @@ export function getDefaultStats(): SuiteStats {
 class StorageService {
   public getTheme(): ThemeMode {
     try {
-      const saved = localStorage.getItem(KEYS.THEME);
+      const saved =
+        localStorage.getItem(KEYS.THEME) || localStorage.getItem('xiviot_theme');
       if (saved === 'dark' || saved === 'light') return saved;
       if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
         return 'dark';

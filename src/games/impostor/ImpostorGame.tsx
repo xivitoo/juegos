@@ -166,13 +166,13 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
         />
 
         {/* Secret Role Card */}
-        <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3.5 flex items-center justify-between gap-3">
+        <div className="shrink-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-2.5 sm:p-3.5 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
               Tu tarjeta secreta · Categoría: {onlineState.category}
             </div>
             {hideMyCard ? (
-              <div className="text-sm font-bold text-neutral-400 mt-0.5">Tarjeta oculta</div>
+              <div className="text-sm font-bold text-[var(--md-on-surface-variant)]/80 mt-0.5">Tarjeta oculta</div>
             ) : (
               <div className="mt-0.5">
                 {isImp ? (
@@ -193,14 +193,14 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
               soundService.tap();
               setHideMyCard((v) => !v);
             }}
-            className="min-h-[38px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs font-semibold text-neutral-700 dark:text-neutral-200 shrink-0"
+            className="min-h-[38px] px-3 rounded-xl border border-[var(--md-outline-variant)]/45 text-xs font-semibold text-[var(--md-on-surface-variant)] shrink-0"
           >
             {hideMyCard ? 'Mostrar' : 'Ocultar'}
           </button>
         </div>
 
         {/* Status Banner */}
-        <div className="shrink-0 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+        <div className="shrink-0 rounded-xl bg-[var(--md-surface-container-high)] border border-[var(--md-outline-variant)]/45 px-3 py-1.5 text-xs font-semibold text-[var(--md-on-surface)]">
           {onlineState.lastEventText}
         </div>
 
@@ -214,19 +214,19 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                 key={p.seat}
                 className={`rounded-2xl border p-3 flex flex-col justify-between gap-2 ${
                   !p.alive
-                    ? 'opacity-50 border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900'
+                    ? 'opacity-50 border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-high)]'
                     : isMe
-                    ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#1a1a1a]'
-                    : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717]'
+                    ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+                    : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-neutral-950 dark:text-white">
+                  <span className="text-xs font-bold text-[var(--md-on-surface)]">
                     Jugador {p.seat + 1} {isMe ? '(Tú)' : ''}
                     {!p.alive && ' · Expulsado'}
                     {revealedImp && ' · IMPOSTOR'}
                   </span>
-                  <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                  <span className="text-[11px] font-medium text-[var(--md-on-surface-variant)]">
                     {onlineState.phase === 'voting'
                       ? p.hasVoted
                         ? 'Votó'
@@ -240,7 +240,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                 </div>
 
                 {p.clue && (
-                  <div className="rounded-xl bg-neutral-50 dark:bg-neutral-900 px-2.5 py-1.5 text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                  <div className="rounded-xl bg-[var(--md-surface-container)] px-2.5 py-1.5 text-xs font-semibold text-[var(--md-on-surface)]">
                     Pista: “{p.clue}”
                   </div>
                 )}
@@ -252,7 +252,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                       soundService.tap();
                       online.sendAction({ type: 'impostor:vote', targetSeat: p.seat });
                     }}
-                    className="min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90"
+                    className="min-h-[40px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90"
                   >
                     Votar expulsión
                   </button>
@@ -263,7 +263,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
         </div>
 
         {/* Bottom Interactive Controls */}
-        <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3">
+        <div className="shrink-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-3">
           {onlineState.phase === 'clues' && me?.alive && (
             <div className="flex flex-wrap gap-2">
               <input
@@ -271,7 +271,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                 value={clueInput}
                 onChange={(e) => setClueInput(e.target.value.slice(0, 28))}
                 placeholder="Tu pista breve..."
-                className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-neutral-50 dark:bg-[#111] border border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-950 dark:text-white"
+                className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)]/65 text-xs font-semibold text-[var(--md-on-surface)]"
               />
               <button
                 type="button"
@@ -281,7 +281,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                   online.sendAction({ type: 'impostor:clue', clue: clueInput });
                   setClueInput('');
                 }}
-                className="min-h-[44px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40"
+                className="min-h-[44px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-40"
               >
                 Enviar
               </button>
@@ -291,7 +291,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                   soundService.tap();
                   online.sendAction({ type: 'impostor:call_vote' });
                 }}
-                className="min-h-[44px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-800 dark:text-neutral-200 shrink-0"
+                className="min-h-[44px] px-3 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-semibold text-[var(--md-on-surface)] shrink-0"
               >
                 Votar ya
               </button>
@@ -305,14 +305,14 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                 soundService.tap();
                 online.sendAction({ type: 'impostor:vote', targetSeat: 'skip' });
               }}
-              className="w-full min-h-[44px] rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-800 dark:text-neutral-200"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-semibold text-[var(--md-on-surface)]"
             >
               Omitir voto (Saltar ronda)
             </button>
           )}
 
           {onlineState.phase === 'voting' && me?.hasVoted && (
-            <div className="text-center text-xs font-semibold text-neutral-500 dark:text-neutral-400 py-1.5">
+            <div className="text-center text-xs font-semibold text-[var(--md-on-surface-variant)] py-1.5">
               Voto registrado · Esperando al resto de jugadores...
             </div>
           )}
@@ -334,7 +334,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                   value={guessInput}
                   onChange={(e) => setGuessInput(e.target.value)}
                   placeholder="Última oportunidad: ¿cuál es la palabra?"
-                  className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-neutral-50 dark:bg-[#111] border border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-950 dark:text-white"
+                  className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)]/65 text-xs font-semibold text-[var(--md-on-surface)]"
                 />
                 <button
                   type="submit"
@@ -352,7 +352,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
 
           {onlineState.phase === 'finished' && (
             <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-bold text-neutral-950 dark:text-white">
+              <div className="text-xs font-bold text-[var(--md-on-surface)]">
                 {onlineState.winnerSide === 'citizens'
                   ? '¡Victoria de los Ciudadanos!'
                   : '¡Victoria del Impostor!'}{' '}
@@ -370,7 +370,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                   soundService.tap();
                   online.sendAction({ type: 'room:rematch' });
                 }}
-                className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold shrink-0"
+                className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold shrink-0"
               >
                 {onlineState.myRematchVoted ? `Esperando (${onlineState.rematchVotes})` : 'Revancha'}
               </button>
@@ -387,8 +387,8 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
   return (
     <div className="w-full h-full flex flex-col max-w-2xl mx-auto px-3 sm:px-6 py-2 gap-2 overflow-hidden">
       {/* Player Count Bar */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3">
-        <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-2.5 sm:p-3">
+        <span className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
           Jugadores presenciales:
         </span>
         <div className="flex items-center gap-1">
@@ -403,8 +403,8 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
               }}
               className={`h-8 w-8 sm:h-9 sm:w-9 rounded-xl text-xs font-bold transition-colors ${
                 localCount === n
-                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                  : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300'
+                  ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                  : 'bg-[var(--md-surface-container-high)] text-[var(--md-on-surface-variant)]'
               }`}
             >
               {n}
@@ -415,28 +415,28 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
 
       <div className="flex-1 min-h-0 flex flex-col justify-center overflow-y-auto native-scroll">
       {local.phase === 'reveal' && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 sm:p-6 text-center space-y-3 sm:space-y-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+        <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-4 sm:p-6 text-center space-y-3 sm:space-y-4">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
             Categoría: {local.category} · Turno secreto
           </div>
-          <h2 className="text-2xl font-extrabold text-neutral-950 dark:text-white">
+          <h2 className="text-2xl font-extrabold text-[var(--md-on-surface)]">
             Jugador {local.peekIdx + 1}
           </h2>
 
           {local.peekVisible ? (
-            <div className="rounded-2xl bg-neutral-100 dark:bg-neutral-900 p-5 space-y-2">
+            <div className="rounded-2xl bg-[var(--md-surface-container-high)] p-5 space-y-2">
               {localCurrentIsImp ? (
                 <>
                   <div className="text-lg font-extrabold text-rose-600 dark:text-rose-400">
                     ¡ERES EL IMPOSTOR!
                   </div>
-                  <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                  <p className="text-xs text-[var(--md-on-surface-variant)]">
                     Disimula que conoces la palabra de la categoría “{local.category}”.
                   </p>
                 </>
               ) : (
                 <>
-                  <div className="text-xs text-neutral-500 dark:text-neutral-400">Palabra secreta:</div>
+                  <div className="text-xs text-[var(--md-on-surface-variant)]">Palabra secreta:</div>
                   <div className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">
                     {local.secretWord}
                   </div>
@@ -444,7 +444,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
               )}
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-neutral-300 dark:border-neutral-700 p-6 text-xs text-neutral-500 dark:text-neutral-400">
+            <div className="rounded-2xl border border-dashed border-[var(--md-outline-variant)]/65 p-6 text-xs text-[var(--md-on-surface-variant)]">
               Asegúrate de que nadie mire la pantalla antes de revelar tu rol.
             </div>
           )}
@@ -456,7 +456,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                 soundService.tap();
                 setLocal((prev) => ({ ...prev, peekVisible: true }));
               }}
-              className="w-full min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold"
+              className="w-full min-h-[46px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-bold"
             >
               Ver mi palabra secreta
             </button>
@@ -478,7 +478,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                   return { ...prev, peekIdx: nextIdx, peekVisible: false };
                 });
               }}
-              className="w-full min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold"
+              className="w-full min-h-[46px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-bold"
             >
               {local.peekIdx + 1 >= local.playerCount ? 'Ocultar y empezar debate' : 'Ocultar y pasar móvil'}
             </button>
@@ -487,15 +487,15 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
       )}
 
       {local.phase === 'debate' && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 space-y-4">
+        <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-5 space-y-4">
           <div className="text-center space-y-1">
-            <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+            <div className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
               Categoría: {local.category}
             </div>
-            <h3 className="text-lg font-bold text-neutral-950 dark:text-white">
+            <h3 className="text-lg font-bold text-[var(--md-on-surface)]">
               Ronda de pistas y votación
             </h3>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="text-xs text-[var(--md-on-surface-variant)]">
               Cada jugador dice una palabra relacionada en voz alta. Cuando estéis listos, expulsad al sospechoso:
             </p>
           </div>
@@ -540,32 +540,32 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
                       }
                     }
                   }}
-                  className="min-h-[44px] rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold text-neutral-900 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  className="min-h-[44px] rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]"
                 >
                   Expulsar J{idx + 1}
                 </button>
               ) : (
                 <div
                   key={idx}
-                  className="min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 flex items-center justify-center text-xs text-neutral-400"
+                  className="min-h-[44px] rounded-xl border border-[var(--md-outline-variant)]/45 flex items-center justify-center text-xs text-[var(--md-on-surface-variant)]/80"
                 >
                   J{idx + 1} expulsado
                 </div>
               )
             )}
           </div>
-          <p className="text-xs text-center font-medium text-neutral-600 dark:text-neutral-300">
+          <p className="text-xs text-center font-medium text-[var(--md-on-surface-variant)]">
             {local.statusText}
           </p>
         </div>
       )}
 
       {local.phase === 'impostor_guess' && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 space-y-3 text-center">
-          <h3 className="text-base font-bold text-neutral-950 dark:text-white">
+        <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-5 space-y-3 text-center">
+          <h3 className="text-base font-bold text-[var(--md-on-surface)]">
             ¡J{(local.caughtSeat ?? 0) + 1} era el Impostor!
           </h3>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs text-[var(--md-on-surface-variant)]">
             Si adivina la palabra secreta de “{local.category}” gana la partida:
           </p>
           <form
@@ -594,11 +594,11 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
               value={guessInput}
               onChange={(e) => setGuessInput(e.target.value)}
               placeholder="Escribe la palabra..."
-              className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-neutral-50 dark:bg-[#111] border border-neutral-300 dark:border-neutral-700 text-xs font-semibold"
+              className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)]/65 text-xs font-semibold"
             />
             <button
               type="submit"
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
             >
               Comprobar
             </button>
@@ -607,12 +607,12 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
       )}
 
       {local.phase === 'finished' && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-6 text-center space-y-3">
-          <h3 className="text-lg font-extrabold text-neutral-950 dark:text-white">
+        <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-6 text-center space-y-3">
+          <h3 className="text-lg font-extrabold text-[var(--md-on-surface)]">
             {local.winnerSide === 'citizens' ? '¡Ganan los Ciudadanos!' : '¡Gana el Impostor!'}
           </h3>
-          <p className="text-xs text-neutral-600 dark:text-neutral-300">{local.statusText}</p>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-xs text-[var(--md-on-surface-variant)]">{local.statusText}</p>
+          <p className="text-xs text-[var(--md-on-surface-variant)]">
             Impostor(es): {local.impostorSeats.map((s) => `J${s + 1}`).join(', ')} · Palabra: {local.secretWord}
           </p>
           <button
@@ -621,7 +621,7 @@ export const ImpostorGame: React.FC<ImpostorGameProps> = ({
               soundService.tap();
               setLocal(createLocalMatch(localCount));
             }}
-            className="min-h-[44px] px-5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+            className="min-h-[44px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
           >
             Nueva partida
           </button>

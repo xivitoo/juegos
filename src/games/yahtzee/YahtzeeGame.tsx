@@ -61,8 +61,8 @@ const DieFace: React.FC<{
       aria-label={`Dado ${value}${held ? ' bloqueado' : ''}`}
       className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl border-2 p-1.5 grid grid-cols-3 grid-rows-3 place-items-center transition-all select-none ${
         held
-          ? 'border-neutral-950 dark:border-white bg-neutral-900 dark:bg-white ring-2 ring-neutral-900/30 dark:ring-white/30 -translate-y-1'
-          : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900'
+          ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] ring-2 ring-[var(--md-tertiary)]/30 -translate-y-1'
+          : 'border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)]'
       } ${!disabled ? 'cursor-pointer active:scale-95' : 'opacity-70 cursor-default'}`}
     >
       {Array.from({ length: 9 }, (_, i) => (
@@ -71,8 +71,8 @@ const DieFace: React.FC<{
           className={`w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${
             dots.includes(i)
               ? held
-                ? 'bg-white dark:bg-neutral-950'
-                : 'bg-neutral-900 dark:bg-white'
+                ? 'bg-[var(--md-surface-container-low)]'
+                : 'bg-[var(--md-tertiary)]'
               : 'bg-transparent'
           }`}
         />
@@ -450,8 +450,8 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
           ? computeYahtzeeCategoryScore(dice, cat.id, activeDiceCount, myScores)
           : null;
       return (
-        <tr key={cat.id} className="border-b border-neutral-100 dark:border-neutral-800/70">
-          <td className="py-1 px-2 font-medium text-neutral-800 dark:text-neutral-200 truncate">
+        <tr key={cat.id} className="border-b border-[var(--md-outline-variant)]/45">
+          <td className="py-1 px-2 font-medium text-[var(--md-on-surface)] truncate">
             {cat.label}
           </td>
           {columns.map((col, idx) => {
@@ -477,7 +477,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
                     {showReYahtzeePreview ? '!' : ''}
                   </button>
                 ) : (
-                  <span className="font-semibold text-neutral-900 dark:text-white font-mono-tabular">
+                  <span className="font-semibold text-[var(--md-on-surface)] font-mono-tabular">
                     {val !== undefined ? val : '—'}
                   </span>
                 )}
@@ -490,7 +490,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
 
     const renderHead = (sectionTitle: string) => (
       <thead>
-        <tr className="border-b border-neutral-200 dark:border-neutral-800 text-neutral-500 text-[10px] uppercase tracking-wider">
+        <tr className="border-b border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface-variant)] text-[10px] uppercase tracking-wider">
           <th className="text-left py-1.5 px-2">{sectionTitle}</th>
           {headers.map((h, i) => (
             <th key={i} className="py-1.5 px-1 text-center">
@@ -502,12 +502,12 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
     );
 
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-neutral-800 text-[11px] sm:text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[var(--md-outline-variant)]/35 text-[11px] sm:text-xs">
         <table className="w-full">
           {renderHead('Superior')}
           <tbody>
             {YAHTZEE_UPPER_CATEGORIES.map(renderCategoryRow)}
-            <tr className="border-b border-neutral-200 dark:border-neutral-700 bg-neutral-100/80 dark:bg-neutral-800/60 font-bold text-neutral-900 dark:text-neutral-100">
+            <tr className="border-b border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-high)]/80 font-bold text-[var(--md-on-surface)]">
               <td className="py-1 px-2">Bonus (+{upperBonusAmt} ≥{upperTarget})</td>
               {columns.map((col) => (
                 <td key={col.key} className="py-1 px-1 text-center font-mono-tabular">
@@ -515,7 +515,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
                 </td>
               ))}
             </tr>
-            <tr className="bg-neutral-50 dark:bg-neutral-800/40 font-semibold text-neutral-800 dark:text-neutral-200">
+            <tr className="bg-[var(--md-surface-container-high)]/40 font-semibold text-[var(--md-on-surface)]">
               <td className="py-1 px-2">Reyahtzee (+100)</td>
               {columns.map((col) => (
                 <td key={col.key} className="py-1 px-1 text-center font-mono-tabular">
@@ -530,7 +530,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
           {renderHead('Inferior')}
           <tbody>
             {lowerCats.map(renderCategoryRow)}
-            <tr className="bg-neutral-100 dark:bg-neutral-800 font-black text-neutral-950 dark:text-white">
+            <tr className="bg-[var(--md-surface-container-high)] font-black text-[var(--md-on-surface)]">
               <td className="py-1.5 px-2">TOTAL</td>
               {columns.map((col) => (
                 <td key={col.key} className="py-1.5 px-1 text-center font-mono-tabular text-xs sm:text-sm">
@@ -595,10 +595,10 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
           onLeaveRoom={online.leaveRoom}
         />
 
-        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-[290px_minmax(0,1fr)] gap-2 overflow-hidden">
+        <div className="flex-1 min-h-0 grid grid-cols-1 land:grid-cols-[210px_minmax(0,1fr)] md:grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-[290px_minmax(0,1fr)] gap-2 land:gap-1.5 overflow-hidden">
           {/* Dice Panel */}
-          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 flex flex-col items-center justify-between gap-2 shrink-0">
-            <div className="text-[11px] sm:text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+          <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 p-2.5 flex flex-col items-center justify-between gap-2 shrink-0">
+            <div className="text-[11px] sm:text-xs font-medium text-[var(--md-on-surface-variant)] text-center">
               {onlineState.lastEventText}
             </div>
 
@@ -632,7 +632,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
                 type="button"
                 disabled={onlineState.myRematchVoted}
                 onClick={() => online.sendAction({ type: 'room:rematch' })}
-                className="w-full min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                className="w-full min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer"
               >
                 {onlineState.myRematchVoted
                   ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
@@ -646,7 +646,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
                   soundService.tap();
                   online.sendAction({ type: 'yahtzee:roll' });
                 }}
-                className="w-full min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
+                className="w-full min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
               >
                 Tirar dados ({onlineState.rollsLeft})
               </button>
@@ -654,7 +654,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
           </div>
 
           {/* Scorecard Panel */}
-          <div className="flex-1 min-h-0 overflow-y-auto native-scroll rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
+          <div className="flex-1 min-h-0 overflow-y-auto native-scroll rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]">
             {renderSplitScorecard({
               diceCount: onlineState.diceCount,
               dice: onlineState.dice,
@@ -697,10 +697,10 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
         </div>
       )}
 
-      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-[290px_minmax(0,1fr)] gap-2 overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 land:grid-cols-[210px_minmax(0,1fr)] md:grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-[290px_minmax(0,1fr)] gap-2 land:gap-1.5 overflow-hidden">
         {/* Dice Panel */}
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 flex flex-col items-center justify-between gap-2 shrink-0">
-          <div className="text-[11px] sm:text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+        <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 p-2.5 flex flex-col items-center justify-between gap-2 shrink-0">
+          <div className="text-[11px] sm:text-xs font-medium text-[var(--md-on-surface-variant)] text-center">
             {local.lastEventText}
           </div>
 
@@ -741,7 +741,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
                 soundService.tap();
                 rollLocal(0);
               }}
-              className="w-full min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
+              className="w-full min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
             >
               Tirar dados ({local.rollsLeft})
             </button>
@@ -753,7 +753,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
                 setRoundNonce((n) => n + 1);
                 setLocal(createLocalYahtzee(mode === 'ai', diceCount));
               }}
-              className="w-full min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+              className="w-full min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold cursor-pointer"
             >
               Nueva partida
             </button>
@@ -761,7 +761,7 @@ export const YahtzeeGame: React.FC<YahtzeeGameProps> = ({
         </div>
 
         {/* Scorecard Panel */}
-        <div className="flex-1 min-h-0 overflow-y-auto native-scroll rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
+        <div className="flex-1 min-h-0 overflow-y-auto native-scroll rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]">
           {renderSplitScorecard({
             diceCount: local.diceCount,
             dice: local.dice,

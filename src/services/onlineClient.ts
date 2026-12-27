@@ -8,6 +8,7 @@ import type {
 import { storageService } from './storageService';
 
 const CLIENT_ID_KEY = 'xiviot_online_client_id';
+const MAX_RECONNECT_ATTEMPTS = 10;
 
 export function getSessionClientId(): string {
   if (typeof window === 'undefined') return 'ssr-client';
@@ -57,6 +58,12 @@ export function useOnlineRoom({
 
   const wsRef = useRef<WebSocket | null>(null);
   const pendingQueueRef = useRef<ClientToServerMessage[]>([]);
+  const deferredActionsRef = useRef<ClientToServerMessage[]>([]);
+  const manualCloseRef = useRef<boolean>(false);
+  const activeRoomRef = useRef<{ roomCode: string; gameId: OnlineGameId } | null>(null);
+  const reconnectAttemptRef = useRef<number>(0);
+  const reconnectTimerRef = useRef<number | null>(null);
+
   const wordChainErrRef = useRef(onWordChainError);
   const gameErrRef = useRef(onGameError);
   const onConsumedRef = useRef(onInitialRoomConsumed);
@@ -77,27 +84,74 @@ export function useOnlineRoom({
     onConsumedRef.current = onInitialRoomConsumed;
   }, [onInitialRoomConsumed]);
 
-  const closeSocket = useCallback((sendLeave: boolean) => {
-    const ws = wsRef.current;
-    if (!ws) return;
-    wsRef.current = null;
-    pendingQueueRef.current = [];
-    if (sendLeave && ws.readyState === WebSocket.OPEN) {
-      try {
-        ws.send(JSON.stringify({ type: 'room:leave' } satisfies ClientToServerMessage));
-      } catch {
-        // ignore
-      }
-    }
-    try {
-      ws.close();
-    } catch {
-      // ignore
+  const clearReconnectTimer = useCallback(() => {
+    if (reconnectTimerRef.current !== null) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
     }
   }, []);
 
+  const closeSocket = useCallback(
+    (sendLeave: boolean) => {
+      manualCloseRef.current = true;
+      clearReconnectTimer();
+      reconnectAttemptRef.current = 0;
+      if (sendLeave) {
+        activeRoomRef.current = null;
+        deferredActionsRef.current = [];
+      }
+      const ws = wsRef.current;
+      if (!ws) return;
+      wsRef.current = null;
+      pendingQueueRef.current = [];
+      if (sendLeave && ws.readyState === WebSocket.OPEN) {
+        try {
+          ws.send(JSON.stringify({ type: 'room:leave' } satisfies ClientToServerMessage));
+        } catch {
+          // ignore
+        }
+      }
+      try {
+        ws.close();
+      } catch {
+        // ignore
+      }
+    },
+    [clearReconnectTimer]
+  );
+
+  const ensureSocketAndSendRef = useRef<(msg: ClientToServerMessage) => void>(() => {});
+
+  const scheduleReconnect = useCallback(() => {
+    if (manualCloseRef.current || !activeRoomRef.current) return;
+    if (reconnectAttemptRef.current >= MAX_RECONNECT_ATTEMPTS) {
+      setConnState('error');
+      setErrorMsg('Se perdió la conexión con la sala. Vuelve a entrar con el código.');
+      return;
+    }
+    clearReconnectTimer();
+    const attempt = reconnectAttemptRef.current;
+    reconnectAttemptRef.current += 1;
+    const delay = Math.min(5000, 600 * Math.pow(1.6, attempt));
+    setConnState('connecting');
+    reconnectTimerRef.current = window.setTimeout(() => {
+      reconnectTimerRef.current = null;
+      const target = activeRoomRef.current;
+      if (manualCloseRef.current || !target) return;
+      ensureSocketAndSendRef.current({
+        type: 'room:join',
+        gameId: target.gameId,
+        roomCode: target.roomCode,
+        clientId: clientIdRef.current,
+        playerName: playerNameRef.current || storageService.getPlayerName(),
+      });
+    }, delay);
+  }, [clearReconnectTimer]);
+
   const ensureSocketAndSend = useCallback(
     (msg: ClientToServerMessage) => {
+      manualCloseRef.current = false;
+      clearReconnectTimer();
       setErrorMsg(null);
       setActionError(null);
       const current = wsRef.current;
@@ -118,6 +172,7 @@ export function useOnlineRoom({
 
       ws.onopen = () => {
         if (wsRef.current !== ws) return;
+        reconnectAttemptRef.current = 0;
         setConnState('connected');
         const queued = pendingQueueRef.current;
         pendingQueueRef.current = [];
@@ -131,12 +186,39 @@ export function useOnlineRoom({
         try {
           const parsed = JSON.parse(String(evt.data)) as ServerToClientMessage;
           if (parsed.type === 'room:state') {
+            activeRoomRef.current = {
+              roomCode: parsed.payload.roomCode,
+              gameId: parsed.payload.gameId,
+            };
+            reconnectAttemptRef.current = 0;
             setRoom(parsed.payload);
+            setConnState('connected');
             setErrorMsg(null);
             setActionError(null);
+
+            // Flush any queued non-realtime action after state sync on reconnect
+            if (deferredActionsRef.current.length > 0 && ws.readyState === WebSocket.OPEN) {
+              const deferred = deferredActionsRef.current;
+              deferredActionsRef.current = [];
+              for (const action of deferred) {
+                ws.send(JSON.stringify(action));
+              }
+            }
           } else if (parsed.type === 'room:error') {
+            if (
+              parsed.code === 'NOT_FOUND' ||
+              parsed.code === 'WRONG_GAME' ||
+              (parsed.code === 'FULL' && !activeRoomRef.current)
+            ) {
+              activeRoomRef.current = null;
+              deferredActionsRef.current = [];
+              clearReconnectTimer();
+            }
             setErrorMsg(parsed.message);
           } else if (parsed.type === 'room:left') {
+            activeRoomRef.current = null;
+            deferredActionsRef.current = [];
+            clearReconnectTimer();
             setRoom(null);
             setActionError(null);
           } else if (parsed.type === 'wordchain:error') {
@@ -152,19 +234,62 @@ export function useOnlineRoom({
 
       ws.onerror = () => {
         if (wsRef.current !== ws) return;
-        setConnState('error');
-        setErrorMsg('No se pudo conectar con el servidor de salas online.');
+        if (activeRoomRef.current && !manualCloseRef.current) {
+          setConnState('connecting');
+        } else {
+          setConnState('error');
+          setErrorMsg('No se pudo conectar con el servidor de salas online.');
+        }
       };
 
       ws.onclose = () => {
         if (wsRef.current !== ws) return;
         wsRef.current = null;
         pendingQueueRef.current = [];
-        setConnState((prev) => (prev === 'error' ? 'error' : 'idle'));
+        if (!manualCloseRef.current && activeRoomRef.current) {
+          scheduleReconnect();
+        } else {
+          setConnState((prev) => (prev === 'error' ? 'error' : 'idle'));
+        }
       };
     },
-    []
+    [clearReconnectTimer, scheduleReconnect]
   );
+
+  ensureSocketAndSendRef.current = ensureSocketAndSend;
+
+  // Immediate reconnect on mobile foreground / network return
+  useEffect(() => {
+    const tryImmediateReconnect = () => {
+      if (manualCloseRef.current || !activeRoomRef.current) return;
+      const ws = wsRef.current;
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      reconnectAttemptRef.current = 0;
+      clearReconnectTimer();
+      const target = activeRoomRef.current;
+      ensureSocketAndSendRef.current({
+        type: 'room:join',
+        gameId: target.gameId,
+        roomCode: target.roomCode,
+        clientId: clientIdRef.current,
+        playerName: playerNameRef.current || storageService.getPlayerName(),
+      });
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        tryImmediateReconnect();
+      }
+    };
+    window.addEventListener('online', tryImmediateReconnect);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('online', tryImmediateReconnect);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [clearReconnectTimer]);
 
   const createRoom = useCallback(() => {
     ensureSocketAndSend({
@@ -216,9 +341,19 @@ export function useOnlineRoom({
       const ws = wsRef.current;
       if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify(msg));
+        return;
+      }
+      // Queue non-high-frequency turn actions during transient reconnect
+      if (activeRoomRef.current && !manualCloseRef.current && msg.type !== 'pong:paddle') {
+        if (deferredActionsRef.current.length < 4) {
+          deferredActionsRef.current.push(msg);
+        }
+        if (!ws || ws.readyState === WebSocket.CLOSED) {
+          scheduleReconnect();
+        }
       }
     },
-    []
+    [scheduleReconnect]
   );
 
   const startRoom = useCallback(() => {

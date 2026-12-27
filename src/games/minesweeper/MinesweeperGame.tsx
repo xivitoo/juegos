@@ -284,31 +284,31 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
   return (
     <div className="w-full h-full max-w-5xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 overflow-hidden">
       {/* HUD */}
-      <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-[var(--md-outline-variant)]/45">
         <div className="flex items-center gap-3 sm:gap-4">
           <div>
-            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">Minas</div>
-            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)]">Minas</div>
+            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-[var(--md-on-surface)] leading-tight">
               {String(minesLeft).padStart(2, '0')}
             </div>
           </div>
           <div>
-            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">Tiempo</div>
-            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)]">Tiempo</div>
+            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-[var(--md-on-surface)] leading-tight">
               {formatSeconds(seconds)}
             </div>
           </div>
         </div>
 
         {/* Prominent Touch Mode Switch */}
-        <div className="flex items-center gap-1 p-1 rounded-2xl bg-neutral-200/80 dark:bg-neutral-800">
+        <div className="flex items-center gap-1 p-1 rounded-2xl bg-[var(--md-surface-container-highest)]/80 bg-[var(--md-surface-container-high)]">
           <button
             type="button"
             onClick={() => setFlagMode(false)}
             className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold transition-colors ${
               !flagMode
-                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                : 'text-neutral-600 dark:text-neutral-300'
+                ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                : 'text-[var(--md-on-surface-variant)]'
             }`}
           >
             Descubrir
@@ -318,8 +318,8 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
             onClick={() => setFlagMode(true)}
             className={`min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               flagMode
-                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                : 'text-neutral-600 dark:text-neutral-300'
+                ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                : 'text-[var(--md-on-surface-variant)]'
             }`}
           >
             <IconFlag className="w-3.5 h-3.5" />
@@ -334,7 +334,7 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
         className="flex-1 min-h-0 flex items-center justify-center overflow-auto native-scroll my-1"
       >
         <div
-          className="inline-grid gap-[3px] p-1.5 sm:p-2 rounded-2xl bg-neutral-200 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700"
+          className="inline-grid gap-[3px] p-1.5 sm:p-2 rounded-2xl bg-[var(--md-surface-container-highest)] border border-[var(--md-outline-variant)]/65"
           style={{ gridTemplateColumns: `repeat(${cfg.cols}, ${cellPx}px)` }}
         >
           {grid.map((cell, idx) => {
@@ -348,11 +348,11 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
                 className={`${cellFontClass} rounded-md font-mono-tabular font-bold flex items-center justify-center select-none transition-colors border ${
                   cell.revealed
                     ? cell.mine
-                      ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
-                      : 'bg-neutral-100 text-neutral-900 border-neutral-300 dark:bg-[#171717] dark:text-neutral-100 dark:border-neutral-800'
+                      ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                      : 'bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[var(--md-on-surface)] border-[var(--md-outline-variant)]/45'
                     : cell.flagged
-                    ? 'bg-neutral-800 text-white border-neutral-900 dark:bg-neutral-200 dark:text-neutral-950 dark:border-neutral-300'
-                    : 'bg-white text-transparent border-neutral-400 hover:bg-neutral-50 dark:bg-[#262626] dark:border-neutral-600 dark:hover:bg-neutral-700 shadow-xs'
+                    ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                    : 'bg-[var(--md-surface-container)] text-transparent border-[var(--md-outline-variant)]/65 hover:bg-[var(--md-surface-container-high)] shadow-xs'
                 }`}
               >
                 {cell.revealed ? (
@@ -377,19 +377,19 @@ export const MinesweeperGame: React.FC<MinesweeperGameProps> = ({
       {/* End banner */}
       {(status === 'won' || status === 'lost') && (
         <div className="shrink-0 py-1">
-          <div className="px-3 py-2 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
+          <div className="px-3 py-2 rounded-2xl bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/45 flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
+              <div className="text-xs sm:text-sm font-bold text-[var(--md-on-surface)]">
                 {status === 'won' ? '¡Campo despejado!' : 'Mina detonada'}
               </div>
-              <div className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400">
+              <div className="font-mono-tabular text-[11px] text-[var(--md-on-surface-variant)]">
                 Tiempo: {formatSeconds(seconds)}
               </div>
             </div>
             <button
               type="button"
               onClick={resetBoard}
-              className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-1.5"
+              className="min-h-[38px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold flex items-center gap-1.5"
             >
               <IconRefresh className="w-3.5 h-3.5" />
               Reintentar

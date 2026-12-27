@@ -739,13 +739,13 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
     const red = isRedSuit(card.suit);
     return (
       <div
-        className={`w-full h-full rounded-lg sm:rounded-xl bg-white dark:bg-[#1c1c1c] border select-none flex flex-col justify-between transition-shadow ${
+        className={`w-full h-full rounded-lg sm:rounded-xl bg-[var(--md-surface-container)] border select-none flex flex-col justify-between transition-shadow ${
           selected
             ? 'border-amber-500 ring-2 ring-amber-400 shadow-md'
             : hinted
             ? 'border-sky-500 ring-2 ring-sky-400 shadow-md'
-            : 'border-neutral-300 dark:border-neutral-700 shadow-sm'
-        } ${red ? 'text-red-600 dark:text-red-400' : 'text-neutral-950 dark:text-white'} ${extraClass}`}
+            : 'border-[var(--md-outline-variant)]/65 shadow-sm'
+        } ${red ? 'text-red-600 dark:text-red-400' : 'text-[var(--md-on-surface)]'} ${extraClass}`}
       >
         <div className="px-1 pt-0.5 sm:px-1.5 sm:pt-1 flex items-center justify-between leading-none">
           <span className="font-mono-tabular text-[11px] sm:text-xs font-extrabold tracking-tight">
@@ -777,9 +777,9 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
 
   const renderCardBack = (extraClass = '') => (
     <div
-      className={`w-full h-full rounded-lg sm:rounded-xl bg-neutral-900 dark:bg-neutral-200 border border-neutral-950 dark:border-white flex items-center justify-center shadow-sm ${extraClass}`}
+      className={`w-full h-full rounded-lg sm:rounded-xl bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border border-[var(--md-tertiary)] flex items-center justify-center shadow-sm ${extraClass}`}
     >
-      <div className="w-[74%] h-[78%] rounded-md border border-dashed border-neutral-500/70 dark:border-neutral-500/60" />
+      <div className="w-[74%] h-[78%] rounded-md border border-dashed border-[var(--md-outline)]/65 border-[var(--md-outline)]/65" />
     </div>
   );
 
@@ -790,29 +790,29 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
   return (
     <div className="w-full h-full max-w-4xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-6 gap-1.5 sm:gap-2 overflow-hidden">
       {/* Top HUD & Action Strip */}
-      <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-[var(--md-outline-variant)]/45">
         <div className="flex items-center gap-3 sm:gap-5">
           <div>
-            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+            <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] leading-tight">
               Movimientos
             </div>
-            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-[var(--md-on-surface)] leading-tight">
               {game.moves}
             </div>
           </div>
           <div>
-            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+            <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] leading-tight">
               Tiempo
             </div>
-            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-[var(--md-on-surface)] leading-tight">
               {formatTime(elapsedSec)}
             </div>
           </div>
           <div>
-            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+            <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] leading-tight">
               Cartas
             </div>
-            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-[var(--md-on-surface)] leading-tight">
               {foundationCount}/52
             </div>
           </div>
@@ -826,7 +826,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
                 soundService.step();
                 setAutoCompleting(true);
               }}
-              className="min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] sm:text-xs font-bold animate-tile-pop"
+              className="min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[11px] sm:text-xs font-bold animate-tile-pop"
             >
               Completar
             </button>
@@ -836,7 +836,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
             disabled={undoStack.length === 0 || autoCompleting || isShuffling}
             onClick={handleUndo}
             aria-label="Deshacer movimiento"
-            className="min-h-[34px] sm:min-h-[38px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1 disabled:opacity-35"
+            className="min-h-[34px] sm:min-h-[38px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] flex items-center gap-1 disabled:opacity-35"
           >
             <IconUndo className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Deshacer</span>
@@ -846,7 +846,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
             disabled={isShuffling || isDealing || autoCompleting || isWon}
             onClick={handleHint}
             title={`Pista (${HINT_COST_XOIN} Xoin)`}
-            className="min-h-[34px] sm:min-h-[38px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] sm:text-xs font-semibold text-neutral-800 dark:text-neutral-200 font-mono-tabular disabled:opacity-35"
+            className="min-h-[34px] sm:min-h-[38px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[11px] sm:text-xs font-semibold text-[var(--md-on-surface)] font-mono-tabular disabled:opacity-35"
           >
             Pista ({HINT_COST_XOIN})
           </button>
@@ -854,7 +854,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
             type="button"
             onClick={() => startNewDeal(true)}
             aria-label="Nueva partida"
-            className="min-h-[34px] sm:min-h-[38px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1"
+            className="min-h-[34px] sm:min-h-[38px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] flex items-center gap-1"
           >
             <IconRefresh className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Nueva</span>
@@ -874,10 +874,10 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
         {isShuffling ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3">
             <div className="relative w-24 h-24 flex items-center justify-center">
-              <div className="absolute w-14 h-20 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-left" />
-              <div className="absolute w-14 h-20 rounded-xl bg-neutral-800 dark:bg-neutral-300 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-right" />
+              <div className="absolute w-14 h-20 rounded-xl bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border-2 border-[var(--md-tertiary)] shadow-md animate-shuffle-left" />
+              <div className="absolute w-14 h-20 rounded-xl bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border-2 border-[var(--md-tertiary)] shadow-md animate-shuffle-right" />
             </div>
-            <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+            <p className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
               Barajando mazo de Solitario...
             </p>
           </div>
@@ -898,12 +898,12 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
                 {game.stock.length > 0 ? (
                   <div className="relative w-full h-full">
                     {renderCardBack()}
-                    <span className="absolute bottom-1 right-1 px-1 rounded bg-white/90 dark:bg-neutral-900/90 font-mono-tabular text-[9px] font-bold text-neutral-900 dark:text-white">
+                    <span className="absolute bottom-1 right-1 px-1 rounded bg-[var(--md-surface-container)]/90 font-mono-tabular text-[9px] font-bold text-[var(--md-on-surface)]">
                       {game.stock.length}
                     </span>
                   </div>
                 ) : (
-                  <div className="w-full h-full rounded-lg sm:rounded-xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-neutral-400 dark:text-neutral-500">
+                  <div className="w-full h-full rounded-lg sm:rounded-xl border-2 border-dashed border-[var(--md-outline-variant)]/65 flex items-center justify-center text-[var(--md-on-surface-variant)]/75">
                     <IconRefresh className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
                 )}
@@ -914,7 +914,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
                 {visibleWaste.length === 0 ? (
                   <div
                     style={{ width: cardW, height: cardH }}
-                    className="rounded-lg sm:rounded-xl border border-dashed border-neutral-300/70 dark:border-neutral-800"
+                    className="rounded-lg sm:rounded-xl border border-dashed border-[var(--md-outline-variant)]/65"
                   />
                 ) : (
                   visibleWaste.map((card, i) => {
@@ -977,10 +977,10 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
                       )
                     ) : (
                       <div
-                        className={`w-full h-full rounded-lg sm:rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 bg-white/40 dark:bg-[#171717]/40 flex items-center justify-center ${
+                        className={`w-full h-full rounded-lg sm:rounded-xl border border-dashed border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)]/40 flex items-center justify-center ${
                           red
                             ? 'text-red-500/45 dark:text-red-400/40'
-                            : 'text-neutral-500/45 dark:text-neutral-400/40'
+                            : 'text-[var(--md-on-surface-variant)]/45 text-[var(--md-on-surface-variant)]/40'
                         }`}
                       >
                         <SuitIcon suit={suit} className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -1036,7 +1036,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
                         className={`rounded-lg sm:rounded-xl border border-dashed flex items-center justify-center font-mono-tabular text-xs font-bold transition-colors ${
                           isHintDest
                             ? 'border-sky-500 ring-2 ring-sky-400 text-sky-500'
-                            : 'border-neutral-300 dark:border-neutral-700 text-neutral-300 dark:text-neutral-700'
+                            : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]/80 dark:text-[var(--md-on-surface-variant)]'
                         }`}
                       >
                         K
@@ -1098,21 +1098,21 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
 
         {/* Win Overlay */}
         {isWon && (
-          <div className="absolute inset-0 z-30 flex items-center justify-center bg-neutral-100/85 dark:bg-[#0f0f0f]/85 backdrop-blur-sm p-4">
-            <div className="w-full max-w-xs rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 text-center shadow-xl space-y-3 animate-tile-pop">
-              <div className="text-lg font-bold text-neutral-950 dark:text-white">
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[var(--md-surface-container-high)]/85 bg-[var(--md-surface)]/85 backdrop-blur-sm p-4">
+            <div className="w-full max-w-xs rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-5 text-center shadow-xl space-y-3 animate-tile-pop">
+              <div className="text-lg font-bold text-[var(--md-on-surface)]">
                 ¡Solitario completado!
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-2.5">
-                  <div className="text-neutral-500 dark:text-neutral-400">Movimientos</div>
-                  <div className="font-mono-tabular text-base font-bold text-neutral-950 dark:text-white">
+                <div className="rounded-xl bg-[var(--md-surface-container-high)]/80 p-2.5">
+                  <div className="text-[var(--md-on-surface-variant)]">Movimientos</div>
+                  <div className="font-mono-tabular text-base font-bold text-[var(--md-on-surface)]">
                     {game.moves}
                   </div>
                 </div>
-                <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-2.5">
-                  <div className="text-neutral-500 dark:text-neutral-400">Tiempo</div>
-                  <div className="font-mono-tabular text-base font-bold text-neutral-950 dark:text-white">
+                <div className="rounded-xl bg-[var(--md-surface-container-high)]/80 p-2.5">
+                  <div className="text-[var(--md-on-surface-variant)]">Tiempo</div>
+                  <div className="font-mono-tabular text-base font-bold text-[var(--md-on-surface)]">
                     {formatTime(elapsedSec)}
                   </div>
                 </div>
@@ -1120,7 +1120,7 @@ export const SolitaireGame: React.FC<SolitaireGameProps> = ({
               <button
                 type="button"
                 onClick={() => startNewDeal(true)}
-                className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold"
+                className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-bold"
               >
                 Nueva partida
               </button>

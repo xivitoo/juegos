@@ -27,11 +27,11 @@ const UNO_COLOR_STYLES: Record<
   red: { bg: 'bg-rose-600 text-white border-rose-700', label: 'Rojo', dot: 'bg-rose-500' },
   blue: { bg: 'bg-sky-600 text-white border-sky-700', label: 'Azul', dot: 'bg-sky-500' },
   green: { bg: 'bg-emerald-600 text-white border-emerald-700', label: 'Verde', dot: 'bg-emerald-500' },
-  yellow: { bg: 'bg-amber-400 text-neutral-950 border-amber-500', label: 'Amarillo', dot: 'bg-amber-400' },
+  yellow: { bg: 'bg-amber-400 text-[#161d1c] border-amber-500', label: 'Amarillo', dot: 'bg-amber-400' },
   wild: {
-    bg: 'bg-neutral-900 text-white border-neutral-700 dark:bg-neutral-800',
+    bg: 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]',
     label: 'Comodín',
-    dot: 'bg-neutral-900 dark:bg-white',
+    dot: 'bg-[var(--md-tertiary)]',
   },
 };
 
@@ -102,7 +102,7 @@ const UnoCardButton: React.FC<{
       disabled={onClick ? disabled : undefined}
       onClick={onClick}
       className={`w-11 h-16 sm:w-13 sm:h-[76px] rounded-xl border-2 p-1 sm:p-1.5 flex flex-col justify-between font-black select-none shadow-sm transition-all ${st.bg} ${
-        playable ? 'ring-2 ring-neutral-950 dark:ring-white -translate-y-1' : ''
+        playable ? 'ring-2 ring-[var(--md-tertiary)] -translate-y-1' : ''
       } ${onClick && !disabled ? 'cursor-pointer active:scale-95' : 'opacity-65'}`}
     >
       <span className="text-[10px] leading-none text-left">{sym}</span>
@@ -424,22 +424,22 @@ export const UnoGame: React.FC<UnoGameProps> = ({
               key={p.seat}
               className={`rounded-xl border p-1.5 text-center text-[11px] ${
                 onlineState.turnSeat === p.seat && onlineState.phase === 'playing'
-                  ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                  ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                  : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
               }`}
             >
-              <div className="font-bold text-neutral-900 dark:text-white leading-tight">
+              <div className="font-bold text-[var(--md-on-surface)] leading-tight">
                 J{p.seat + 1} {p.seat === mySeat ? '(Tú)' : ''}
               </div>
-              <div className="text-[10px] text-neutral-500 dark:text-neutral-400">
+              <div className="text-[10px] text-[var(--md-on-surface-variant)]">
                 {p.cardCount} {p.saidUno && p.cardCount === 1 ? '· UNO!' : 'cartas'}
               </div>
             </div>
           ))}
         </div>
 
-        <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
-          <div className="text-[11px] sm:text-xs font-medium text-neutral-700 dark:text-neutral-300 text-center">
+        <div className="flex-1 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
+          <div className="text-[11px] sm:text-xs font-medium text-[var(--md-on-surface-variant)] text-center">
             {onlineState.lastEventText}
           </div>
           <div className="flex items-center gap-4">
@@ -450,15 +450,15 @@ export const UnoGame: React.FC<UnoGameProps> = ({
                 soundService.tap();
                 online.sendAction({ type: 'uno:draw' });
               }}
-              className="w-11 h-16 sm:w-13 sm:h-[76px] rounded-xl border-2 border-neutral-500 bg-neutral-900 text-white font-bold text-[10px] sm:text-xs flex flex-col items-center justify-center cursor-pointer disabled:opacity-50"
+              className="w-11 h-16 sm:w-13 sm:h-[76px] rounded-xl border-2 border-[var(--md-outline)]/65 bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] font-bold text-[10px] sm:text-xs flex flex-col items-center justify-center cursor-pointer disabled:opacity-50"
             >
               <span>ROBAR</span>
-              <span className="text-[9px] text-neutral-400">({onlineState.deckCount})</span>
+              <span className="text-[9px] text-[var(--md-on-surface-variant)]/80">({onlineState.deckCount})</span>
             </button>
             {onlineState.topCard && <UnoCardButton card={onlineState.topCard} playable />}
             <div className="flex flex-col items-center gap-1 text-xs">
               <span className={`w-5 h-5 rounded-full ${UNO_COLOR_STYLES[onlineState.activeColor].dot}`} />
-              <span className="font-semibold text-neutral-700 dark:text-neutral-200">
+              <span className="font-semibold text-[var(--md-on-surface-variant)]">
                 {onlineState.direction === 1 ? '↻' : '↺'}
               </span>
             </div>
@@ -484,7 +484,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({
               type="button"
               disabled={onlineState.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
@@ -496,7 +496,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({
         {onlineState.phase === 'playing' && (
           <div className="shrink-0 flex flex-col gap-1.5">
             {pendingWildCardId && (
-              <div className="flex items-center justify-center gap-1.5 p-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900">
+              <div className="flex items-center justify-center gap-1.5 p-1.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)]">
                 <span className="text-xs font-semibold">Color:</span>
                 {(['red', 'blue', 'green', 'yellow'] as const).map((col) => (
                   <button
@@ -518,7 +518,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({
               </div>
             )}
 
-            <div className="flex flex-wrap justify-center gap-1 sm:gap-1.5 max-h-[156px] overflow-y-auto native-scroll py-0.5">
+            <div className="flex flex-wrap land:flex-nowrap land:overflow-x-auto justify-center land:justify-start gap-1 sm:gap-1.5 max-h-[156px] land:max-h-none overflow-y-auto land:overflow-y-hidden native-scroll py-0.5">
               {onlineState.myHand.map((card) => {
                 const playable =
                   isMyTurn &&
@@ -550,7 +550,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({
                   <button
                     type="button"
                     onClick={() => online.sendAction({ type: 'uno:call_uno' })}
-                    className="min-h-[38px] px-5 rounded-xl bg-amber-500 text-neutral-950 font-black text-xs sm:text-sm cursor-pointer"
+                    className="min-h-[38px] px-5 rounded-xl bg-amber-500 text-[var(--md-on-surface)] font-black text-xs sm:text-sm cursor-pointer"
                   >
                     ¡UNO!
                   </button>
@@ -559,7 +559,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({
                   <button
                     type="button"
                     onClick={() => online.sendAction({ type: 'uno:pass_drawn' })}
-                    className="min-h-[38px] px-5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs sm:text-sm font-semibold cursor-pointer"
+                    className="min-h-[38px] px-5 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs sm:text-sm font-semibold cursor-pointer"
                   >
                     Pasar turno
                   </button>
@@ -584,14 +584,14 @@ export const UnoGame: React.FC<UnoGameProps> = ({
             key={s}
             className={`rounded-xl border p-1.5 text-center text-[11px] ${
               local.turnSeat === s && local.phase === 'playing'
-                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
             }`}
           >
-            <div className="font-bold text-neutral-900 dark:text-white leading-tight">
+            <div className="font-bold text-[var(--md-on-surface)] leading-tight">
               {s === 0 ? 'Tú' : `Bot ${s}`}
             </div>
-            <div className="text-[10px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[10px] text-[var(--md-on-surface-variant)]">
               {h.length} cartas
             </div>
           </div>
@@ -602,8 +602,8 @@ export const UnoGame: React.FC<UnoGameProps> = ({
         <TurnTimerBar timer={unoTimer} label="Tu turno" compact />
       </div>
 
-      <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
-        <div className="text-[11px] sm:text-xs font-medium text-neutral-700 dark:text-neutral-300 text-center">
+      <div className="flex-1 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
+        <div className="text-[11px] sm:text-xs font-medium text-[var(--md-on-surface-variant)] text-center">
           {local.lastEventText}
         </div>
         <div className="flex items-center gap-4">
@@ -614,15 +614,15 @@ export const UnoGame: React.FC<UnoGameProps> = ({
               soundService.tap();
               applyLocalDraw(0);
             }}
-            className="w-11 h-16 sm:w-13 sm:h-[76px] rounded-xl border-2 border-neutral-500 bg-neutral-900 text-white font-bold text-[10px] sm:text-xs flex flex-col items-center justify-center cursor-pointer disabled:opacity-50"
+            className="w-11 h-16 sm:w-13 sm:h-[76px] rounded-xl border-2 border-[var(--md-outline)]/65 bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] font-bold text-[10px] sm:text-xs flex flex-col items-center justify-center cursor-pointer disabled:opacity-50"
           >
             <span>ROBAR</span>
-            <span className="text-[9px] text-neutral-400">({local.deck.length})</span>
+            <span className="text-[9px] text-[var(--md-on-surface-variant)]/80">({local.deck.length})</span>
           </button>
           {topCard && <UnoCardButton card={topCard} playable />}
           <div className="flex flex-col items-center gap-1 text-xs">
             <span className={`w-5 h-5 rounded-full ${UNO_COLOR_STYLES[local.activeColor].dot}`} />
-            <span className="font-semibold text-neutral-700 dark:text-neutral-200">
+            <span className="font-semibold text-[var(--md-on-surface-variant)]">
               {local.direction === 1 ? '↻' : '↺'}
             </span>
           </div>
@@ -632,7 +632,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({
       {local.phase === 'playing' ? (
         <div className="shrink-0 flex flex-col gap-1.5">
           {pendingWildCardId && (
-            <div className="flex items-center justify-center gap-1.5 p-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900">
+            <div className="flex items-center justify-center gap-1.5 p-1.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)]">
               <span className="text-xs font-semibold">Color:</span>
               {(['red', 'blue', 'green', 'yellow'] as const).map((col) => (
                 <button
@@ -650,7 +650,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({
             </div>
           )}
 
-          <div className="flex flex-wrap justify-center gap-1 sm:gap-1.5 max-h-[156px] overflow-y-auto native-scroll py-0.5">
+          <div className="flex flex-wrap land:flex-nowrap land:overflow-x-auto justify-center land:justify-start gap-1 sm:gap-1.5 max-h-[156px] land:max-h-none overflow-y-auto land:overflow-y-hidden native-scroll py-0.5">
             {local.hands[0].map((card) => {
               const playable =
                 isMyTurn &&
@@ -687,7 +687,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({
                     lastEventText: 'Guardaste la carta robada.',
                   }))
                 }
-                className="min-h-[38px] px-5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs sm:text-sm font-semibold cursor-pointer"
+                className="min-h-[38px] px-5 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs sm:text-sm font-semibold cursor-pointer"
               >
                 Pasar turno
               </button>
@@ -703,7 +703,7 @@ export const UnoGame: React.FC<UnoGameProps> = ({
               setRoundNonce((n) => n + 1);
               setLocal(createLocalUno(localCount));
             }}
-            className="min-h-[42px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+            className="min-h-[42px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold cursor-pointer"
           >
             Nueva partida
           </button>

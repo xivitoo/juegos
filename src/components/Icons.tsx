@@ -14,15 +14,17 @@ const baseSvg = {
   strokeLinejoin: 'round' as const,
 };
 
-export const BrandLogo: React.FC<{ className?: string }> = ({ className = 'h-11 w-11 rounded-xl' }) => (
+export const BrandLogo: React.FC<{ className?: string }> = ({ className = 'h-11 w-11 rounded-2xl' }) => (
   <div
-    className={`overflow-hidden shrink-0 bg-neutral-950 ring-1 ring-black/10 dark:ring-white/15 ${className}`}
+    className={`overflow-hidden shrink-0 bg-[var(--md-surface-container-highest)] border border-[var(--md-outline-variant)]/45 ${className}`}
   >
     <img
       src="./assets/aistudio/Gemini_Generated_Image_8g05qu8g05qu8g05_08895fc2.jpg"
       alt="Juegos by XivIoT"
+      width={44}
+      height={44}
       referrerPolicy="no-referrer"
-      className="h-full w-full object-cover grayscale"
+      className="h-full w-full object-cover"
     />
   </div>
 );
@@ -517,6 +519,22 @@ export const IconMaximize: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => 
   </svg>
 );
 
+export const IconMinimize: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg {...baseSvg} className={className}>
+    <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+    <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+    <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+    <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+  </svg>
+);
+
+export const IconRotateDevice: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg {...baseSvg} className={className}>
+    <rect x="6" y="3" width="12" height="18" rx="2" transform="rotate(90 12 12)" />
+    <path d="M16 3.5l2.5 2.5L16 8.5" />
+  </svg>
+);
+
 export const IconClose: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
   <svg {...baseSvg} className={className}>
     <line x1="18" y1="6" x2="6" y2="18" />
@@ -671,12 +689,12 @@ export const BackToSuiteLink: React.FC<BackToSuiteLinkProps> = ({
     href={SUITE_HOME_URL}
     aria-label="Volver a la Suite"
     onClick={onClick}
-    className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-800 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700 font-semibold whitespace-nowrap shrink-0 transition-colors active:scale-[0.98] ${
-      compact ? 'min-h-[36px] sm:min-h-[40px] px-2.5 text-[11px] sm:text-xs' : 'min-h-[44px] px-2.5 sm:px-3 text-xs'
+    className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--md-outline-variant)]/55 bg-[var(--md-surface-container)] text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] font-semibold whitespace-nowrap shrink-0 md-transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)] active:scale-[0.98] ${
+      compact ? 'min-h-[36px] sm:min-h-[40px] px-3 text-[11px] sm:text-xs' : 'min-h-[44px] px-3.5 text-xs'
     } ${className}`}
   >
     <IconArrowLeft className={compact ? 'w-3.5 h-3.5 shrink-0' : 'w-4 h-4 shrink-0'} />
-    <span>Volver a la Suite</span>
+    <span>Suite</span>
   </a>
 );
 

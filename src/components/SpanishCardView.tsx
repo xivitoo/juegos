@@ -119,9 +119,9 @@ export const SpanishCardView: React.FC<SpanishCardViewProps> = ({
       <div
         className={`${
           compact ? 'w-11 h-16' : 'w-14 h-20 sm:w-16 sm:h-24'
-        } rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm select-none`}
+        } rounded-xl bg-[var(--md-tertiary-container)] border-2 border-[var(--md-tertiary)]/55 flex items-center justify-center shadow-sm select-none`}
       >
-        <div className="w-[74%] h-[78%] rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
+        <div className="w-[74%] h-[78%] rounded-lg border border-dashed border-[var(--md-tertiary)]/55" />
       </div>
     );
   }
@@ -136,20 +136,20 @@ export const SpanishCardView: React.FC<SpanishCardViewProps> = ({
       disabled={onClick ? disabled : undefined}
       onClick={onClick}
       aria-label={`${fullRankName(card.rank)} de ${meta.name}`}
-      className={`relative flex flex-col justify-between rounded-xl border transition-all select-none shadow-sm ${
+      className={`md-transition relative flex flex-col justify-between rounded-xl border select-none shadow-sm ${
         compact ? 'w-11 h-16 p-1' : 'w-14 h-20 sm:w-16 sm:h-24 p-1.5'
       } ${
         selected
-          ? '-translate-y-2 border-neutral-950 dark:border-white ring-2 ring-neutral-900 dark:ring-white shadow-md bg-white dark:bg-[#1c1c1c]'
+          ? '-translate-y-2 border-[var(--md-tertiary)] ring-2 ring-[var(--md-tertiary)] shadow-md bg-[var(--md-surface-container-lowest)]'
           : highlighted
-            ? 'border-emerald-500 ring-2 ring-emerald-500/40 bg-emerald-50/60 dark:bg-emerald-950/30'
-            : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1c1c1c] hover:border-neutral-500 dark:hover:border-neutral-500'
+            ? 'border-[var(--md-success)] ring-2 ring-[var(--md-success)]/40 bg-[var(--md-success-container)]/60'
+            : 'border-[var(--md-outline-variant)]/70 bg-[var(--md-surface-container-lowest)] hover:border-[var(--md-outline)]'
       } ${onClick && !disabled ? 'cursor-pointer active:scale-[0.96]' : ''} ${
         disabled && onClick ? 'opacity-60 cursor-not-allowed' : ''
       }`}
     >
       <div className="flex items-start justify-between w-full leading-none">
-        <span className="font-mono-tabular text-[11px] sm:text-xs font-extrabold text-neutral-950 dark:text-white leading-none">
+        <span className="font-mono-tabular tabular-nums text-[11px] sm:text-xs font-extrabold text-[var(--md-on-surface)] leading-none">
           {rLabel}
         </span>
         <SpanishSuitSvg
@@ -166,10 +166,10 @@ export const SpanishCardView: React.FC<SpanishCardViewProps> = ({
       </div>
 
       <div className="flex items-end justify-between w-full leading-none">
-        <span className="text-[8px] sm:text-[9px] font-semibold text-neutral-500 dark:text-neutral-400 truncate">
+        <span className="text-[8px] sm:text-[9px] font-semibold text-[var(--md-on-surface-variant)] truncate">
           {meta.name.slice(0, 3)}
         </span>
-        <span className="font-mono-tabular text-[10px] font-extrabold text-neutral-950 dark:text-white rotate-180 leading-none">
+        <span className="font-mono-tabular tabular-nums text-[10px] font-extrabold text-[var(--md-on-surface)] rotate-180 leading-none">
           {rLabel}
         </span>
       </div>

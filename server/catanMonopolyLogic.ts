@@ -522,7 +522,18 @@ export function buildMonopolySnapshot(
     lastDice: game.lastDice,
     doublesCount: game.doublesCount,
     players: game.activeSeats.map((s) => {
-      const p = game.players.get(s)!;
+      const p = game.players.get(s);
+      if (!p) {
+        return {
+          seat: s,
+          connected: Boolean(ctx.seats[s]?.connected),
+          money: 1500,
+          pos: 0,
+          inJail: false,
+          jailTurns: 0,
+          bankrupt: false,
+        };
+      }
       return {
         seat: s,
         connected: Boolean(ctx.seats[s]?.connected),

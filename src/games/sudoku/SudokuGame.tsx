@@ -298,7 +298,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
     <div className="w-full h-full max-w-lg mx-auto flex flex-col justify-between py-1 sm:py-2 px-2 sm:px-4 overflow-hidden">
       {/* Timer & conflict toggle */}
       <div className="shrink-0 flex items-center justify-between py-1 px-1">
-        <div className="font-mono-tabular text-sm font-bold text-neutral-950 dark:text-white">
+        <div className="font-mono-tabular text-sm font-bold text-[var(--md-on-surface)]">
           {formatSeconds(seconds)}
         </div>
         <div className="flex items-center gap-3">
@@ -307,8 +307,8 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
             onClick={() => setShowConflicts((v) => !v)}
             className={`min-h-[32px] px-2.5 rounded-lg text-xs font-medium border transition-colors ${
               showConflicts
-                ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-950'
-                : 'border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400'
+                ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]'
             }`}
           >
             {showConflicts ? 'Errores visibles' : 'Sin aviso'}
@@ -323,7 +323,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
       >
         <div
           style={{ width: `${boardPx}px`, height: `${boardPx}px` }}
-          className="shrink-0 bg-neutral-950 dark:bg-neutral-300 p-[2px] rounded-xl grid grid-cols-9 grid-rows-9 shadow-sm"
+          className="shrink-0 bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] p-[2px] rounded-xl grid grid-cols-9 grid-rows-9 shadow-sm"
         >
           {board.map((val, idx) => {
             const r = Math.floor(idx / 9);
@@ -337,21 +337,21 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
 
             const borderRight =
               c === 2 || c === 5
-                ? 'border-r-2 border-r-neutral-950 dark:border-r-neutral-300'
+                ? 'border-r-2 border-r-[var(--md-on-surface)]/80'
                 : c < 8
-                ? 'border-r border-r-neutral-200 dark:border-r-neutral-800'
+                ? 'border-r border-r-[var(--md-outline-variant)]/45'
                 : '';
             const borderBottom =
               r === 2 || r === 5
-                ? 'border-b-2 border-b-neutral-950 dark:border-b-neutral-300'
+                ? 'border-b-2 border-b-[var(--md-on-surface)]/80'
                 : r < 8
-                ? 'border-b border-b-neutral-200 dark:border-b-neutral-800'
+                ? 'border-b border-b-[var(--md-outline-variant)]/45'
                 : '';
 
-            let bg = 'bg-white dark:bg-[#171717]';
-            if (isSel) bg = 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950';
-            else if (isSameNum) bg = 'bg-neutral-300 dark:bg-neutral-700';
-            else if (isRelated) bg = 'bg-neutral-100 dark:bg-[#212121]';
+            let bg = 'bg-[var(--md-surface-container-low)]';
+            if (isSel) bg = 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]';
+            else if (isSameNum) bg = 'bg-[var(--md-surface-container-highest)]';
+            else if (isRelated) bg = 'bg-[var(--md-surface-container-high)]';
 
             return (
               <button
@@ -368,15 +368,15 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
                       isSel
                         ? 'font-bold'
                         : isFixed
-                        ? 'font-bold text-neutral-950 dark:text-white'
-                        : 'font-medium text-neutral-600 dark:text-neutral-300'
+                        ? 'font-bold text-[var(--md-on-surface)]'
+                        : 'font-medium text-[var(--md-on-surface-variant)]'
                     } ${isConflict && !isSel ? 'underline decoration-2 underline-offset-2' : ''}`}
                   >
                     {val}
                   </span>
                 ) : notes[idx]?.length > 0 ? (
                   <div
-                    className={`grid grid-cols-3 grid-rows-3 w-full h-full p-0.5 font-mono-tabular leading-none text-neutral-500 dark:text-neutral-400 ${
+                    className={`grid grid-cols-3 grid-rows-3 w-full h-full p-0.5 font-mono-tabular leading-none text-[var(--md-on-surface-variant)] ${
                       boardPx < 250 ? 'text-[7px]' : 'text-[8px] sm:text-[9px]'
                     }`}
                   >
@@ -390,7 +390,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
                 {isConflict && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-neutral-950 dark:bg-white"
+                    className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-[var(--md-tertiary)]"
                   />
                 )}
               </button>
@@ -402,19 +402,19 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
       {/* Controls */}
       <div className="shrink-0 space-y-1.5 pb-0.5">
         {completed ? (
-          <div className="p-3.5 rounded-2xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
+          <div className="p-3.5 rounded-2xl bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/45 flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-bold text-neutral-950 dark:text-white">
+              <div className="text-sm font-bold text-[var(--md-on-surface)]">
                 ¡Sudoku completado!
               </div>
-              <div className="font-mono-tabular text-xs text-neutral-500 dark:text-neutral-400">
+              <div className="font-mono-tabular text-xs text-[var(--md-on-surface-variant)]">
                 Tiempo: {formatSeconds(seconds)}
               </div>
             </div>
             <button
               type="button"
               onClick={createNewGame}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-2"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold flex items-center gap-2"
             >
               <IconRefresh className="w-4 h-4" />
               Nuevo tablero
@@ -427,7 +427,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
                 type="button"
                 onClick={undo}
                 disabled={history.length === 0}
-                className="h-[clamp(34px,5.2dvh,44px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] sm:text-xs font-semibold text-neutral-900 dark:text-neutral-100 flex items-center justify-center gap-1 disabled:opacity-35"
+                className="h-[clamp(34px,5.2dvh,44px)] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[11px] sm:text-xs font-semibold text-[var(--md-on-surface)] flex items-center justify-center gap-1 disabled:opacity-35"
               >
                 <IconUndo className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 Deshacer
@@ -435,7 +435,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
               <button
                 type="button"
                 onClick={eraseCell}
-                className="h-[clamp(34px,5.2dvh,44px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] sm:text-xs font-semibold text-neutral-900 dark:text-neutral-100 flex items-center justify-center gap-1"
+                className="h-[clamp(34px,5.2dvh,44px)] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[11px] sm:text-xs font-semibold text-[var(--md-on-surface)] flex items-center justify-center gap-1"
               >
                 <IconEraser className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 Borrar
@@ -448,8 +448,8 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
                 }}
                 className={`h-[clamp(34px,5.2dvh,44px)] rounded-xl border text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-colors ${
                   notesMode
-                    ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                    : 'bg-white dark:bg-[#171717] border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100'
+                    ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                    : 'bg-[var(--md-surface-container-low)] border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface)]'
                 }`}
               >
                 <IconPencil className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -459,7 +459,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
                 type="button"
                 onClick={useHint}
                 title={`Pista (${HINT_COST_XOIN} Xoin)`}
-                className="h-[clamp(34px,5.2dvh,44px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] sm:text-xs font-semibold text-neutral-900 dark:text-neutral-100 flex items-center justify-center gap-1"
+                className="h-[clamp(34px,5.2dvh,44px)] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[11px] sm:text-xs font-semibold text-[var(--md-on-surface)] flex items-center justify-center gap-1"
               >
                 <IconLightbulb className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="font-mono-tabular">Pista ({HINT_COST_XOIN})</span>
@@ -472,7 +472,7 @@ export const SudokuGame: React.FC<SudokuGameProps> = ({
                   key={num}
                   type="button"
                   onClick={() => inputDigit(num)}
-                  className="h-[clamp(36px,5.5dvh,46px)] rounded-xl bg-white dark:bg-[#171717] border border-neutral-300 dark:border-neutral-700 font-mono-tabular text-sm sm:text-base font-bold text-neutral-950 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 active:scale-[0.95] transition-transform"
+                  className="h-[clamp(36px,5.5dvh,46px)] rounded-xl bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/65 font-mono-tabular text-sm sm:text-base font-bold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] active:scale-[0.95] transition-transform"
                 >
                   {num}
                 </button>

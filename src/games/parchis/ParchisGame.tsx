@@ -308,7 +308,7 @@ const DiceFace: React.FC<{ value: number | null; rolling?: boolean }> = ({ value
   return (
     <svg
       viewBox="0 0 100 100"
-      className={`w-8 h-8 shrink-0 rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 shadow-xs ${
+      className={`w-8 h-8 shrink-0 rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] shadow-xs ${
         rolling ? 'animate-spin' : ''
       }`}
     >
@@ -317,7 +317,7 @@ const DiceFace: React.FC<{ value: number | null; rolling?: boolean }> = ({ value
           x="50"
           y="58"
           textAnchor="middle"
-          className="fill-neutral-400 text-[34px] font-bold"
+          className="fill-[var(--md-outline)] text-[34px] font-bold"
         >
           ?
         </text>
@@ -328,7 +328,7 @@ const DiceFace: React.FC<{ value: number | null; rolling?: boolean }> = ({ value
             cx={cx}
             cy={cy}
             r={9}
-            className="fill-neutral-900 dark:fill-white"
+            className="fill-[var(--md-on-surface)] dark:fill-white"
           />
         ))
       )}
@@ -896,14 +896,14 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
       )}
 
       {/* Split Workspace: Board + Side Controls */}
-      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_270px] gap-2 overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col land:grid land:grid-cols-[minmax(0,1fr)_225px] md:grid md:grid-cols-[minmax(0,1fr)_270px] gap-2 land:gap-1.5 overflow-hidden">
         {/* 68-Square Spanish Parchís SVG Board */}
         <div
           className="flex-1 min-h-0 w-full flex items-center justify-center"
           style={{ containerType: 'size' }}
         >
           <div
-            className="aspect-square rounded-2xl overflow-hidden border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#161616] shadow-sm"
+            className="aspect-square rounded-2xl overflow-hidden border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] shadow-sm"
             style={{ width: 'min(100cqw, 100cqh)' }}
           >
             <svg viewBox="0 0 600 600" className="w-full h-full select-none block">
@@ -979,7 +979,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                       startColor
                         ? ''
                         : isSafe
-                        ? 'fill-neutral-200 dark:fill-neutral-800'
+                        ? 'fill-[var(--md-surface-container-highest)] dark:fill-[var(--md-on-surface)]'
                         : 'fill-white dark:fill-[#181818]'
                     }
                     stroke="#737373"
@@ -991,7 +991,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                       y={cell.cy + 4}
                       textAnchor="middle"
                       fontSize={12}
-                      className="fill-neutral-500 dark:fill-neutral-400 font-bold pointer-events-none"
+                      className="fill-[var(--md-outline)] dark:fill-[var(--md-outline)] font-bold pointer-events-none"
                     >
                       ★
                     </text>
@@ -1064,7 +1064,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                 y="304"
                 textAnchor="middle"
                 fontSize="10"
-                className="fill-neutral-900 dark:fill-white font-extrabold pointer-events-none"
+                className="fill-[var(--md-on-surface)] dark:fill-white font-extrabold pointer-events-none"
               >
                 META
               </text>
@@ -1088,7 +1088,6 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                       fill="none"
                       stroke="#ffffff"
                       strokeWidth={3}
-                      className="animate-pulse"
                     />
                   )}
                   <circle
@@ -1139,11 +1138,11 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                       key={pl.seat}
                       className={`px-2 py-1 rounded-xl border text-[11px] flex items-center justify-between transition-all ${
                         isTurn
-                          ? `border-neutral-900 dark:border-white bg-white dark:bg-[#1a1a1a] shadow-xs ring-2 ${style.ringClass}`
-                          : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70 opacity-80'
+                          ? `border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)] shadow-xs ring-2 ${style.ringClass}`
+                          : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/70 opacity-80'
                       }`}
                     >
-                      <span className="flex items-center gap-1 min-w-0 font-semibold text-neutral-900 dark:text-white truncate">
+                      <span className="flex items-center gap-1 min-w-0 font-semibold text-[var(--md-on-surface)] truncate">
                         <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${style.dotClass}`} />
                         <span className="truncate">
                           {PARCHIS_COLOR_LABELS[pl.color]}
@@ -1156,7 +1155,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                             : ''}
                         </span>
                       </span>
-                      <span className="font-mono-tabular font-bold text-neutral-600 dark:text-neutral-300 shrink-0 ml-1">
+                      <span className="font-mono-tabular font-bold text-[var(--md-on-surface-variant)] shrink-0 ml-1">
                         {pl.finishedCount}/4
                       </span>
                     </div>
@@ -1169,7 +1168,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
             )}
 
             {/* Event / Turn Status */}
-            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 px-2.5 py-1 text-center text-[11px] font-medium text-neutral-700 dark:text-neutral-300 truncate">
+            <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 px-2.5 py-1 text-center text-[11px] font-medium text-[var(--md-on-surface-variant)] truncate">
               {online.actionError ? (
                 <span className="text-red-600 dark:text-red-400 font-semibold">{online.actionError}</span>
               ) : (
@@ -1180,7 +1179,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
 
           {activePhase === 'finished' ? (
             <div className="flex flex-col gap-1.5">
-              <div className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-center text-xs font-bold text-neutral-950 dark:text-white">
+              <div className="w-full px-3 py-2 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] text-center text-xs font-bold text-[var(--md-on-surface)]">
                 {winnerPlayer
                   ? winnerPlayer.seat === mySeat
                     ? '¡Victoria! Has ganado la partida'
@@ -1195,7 +1194,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                     soundService.tap();
                     online.sendAction({ type: 'room:rematch' });
                   }}
-                  className="w-full min-h-[40px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
+                  className="w-full min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-50"
                 >
                   {onlineState.myRematchVoted
                     ? `Revancha (${onlineState.rematchVotes}/${activePlayers.filter((p) => p.active).length})...`
@@ -1208,18 +1207,18 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                     soundService.tap();
                     resetSolo();
                   }}
-                  className="w-full min-h-[40px] px-5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+                  className="w-full min-h-[40px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold"
                 >
                   Nueva partida
                 </button>
               )}
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-[#171717]/90 shadow-xs">
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/90 shadow-xs">
               <div className="flex items-center gap-2 min-w-0">
                 <DiceFace value={activeDice} rolling={rollingAnim} />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-neutral-950 dark:text-white truncate">
+                  <div className="text-xs font-bold text-[var(--md-on-surface)] truncate">
                     {activePhase === 'rolling'
                       ? isMyTurn
                         ? 'Tu turno · Dado'
@@ -1234,7 +1233,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                         : `Avanza ${activeEffectiveSteps}`
                       : 'Rival eligiendo...'}
                   </div>
-                  <div className="text-[10px] text-neutral-500 dark:text-neutral-400 truncate">
+                  <div className="text-[10px] text-[var(--md-on-surface-variant)] truncate">
                     {isMyTurn && activePhase === 'moving'
                       ? `${activeMovableIds.length} ${
                           activeMovableIds.length === 1 ? 'ficha' : 'fichas'
@@ -1249,7 +1248,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                   type="button"
                   disabled={!isMyTurn}
                   onClick={handleRollClick}
-                  className="min-h-[40px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40 active:scale-[0.97] shrink-0"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-40 active:scale-[0.97] shrink-0"
                 >
                   Tirar dado
                 </button>
@@ -1259,7 +1258,7 @@ export const ParchisGame: React.FC<ParchisGameProps> = ({
                   <button
                     type="button"
                     onClick={() => handlePieceClick(activeMovableIds[0])}
-                    className="min-h-[40px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold active:scale-[0.97] shrink-0"
+                    className="min-h-[40px] px-3 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold active:scale-[0.97] shrink-0"
                   >
                     {activeMovableIds.length === 1 ? 'Mover' : 'Auto'}
                   </button>

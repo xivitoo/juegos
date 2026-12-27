@@ -355,7 +355,7 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
               type="button"
               disabled={onlineState.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
@@ -370,31 +370,31 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
               key={p.seat}
               className={`rounded-xl border px-2 py-1 text-center text-xs ${
                 onlineState.turnSeat === p.seat && onlineState.phase === 'playing'
-                  ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                  ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                  : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
               }`}
             >
-              <div className="font-bold text-neutral-900 dark:text-white truncate">
+              <div className="font-bold text-[var(--md-on-surface)] truncate">
                 J{p.seat + 1} {p.seat === mySeat ? '(Tú)' : ''}
               </div>
-              <div className="text-[11px] font-mono-tabular text-neutral-500 dark:text-neutral-400">
+              <div className="text-[11px] font-mono-tabular text-[var(--md-on-surface-variant)]">
                 {p.cardCount}c
               </div>
             </div>
           ))}
         </div>
 
-        <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-3 flex flex-col items-center justify-center gap-2 text-center overflow-hidden">
-          <div className="text-xs font-medium text-neutral-700 dark:text-neutral-300 line-clamp-2">
+        <div className="flex-1 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 p-2.5 sm:p-3 flex flex-col items-center justify-center gap-2 text-center overflow-hidden">
+          <div className="text-xs font-medium text-[var(--md-on-surface-variant)] line-clamp-2">
             {onlineState.lastEventText}
           </div>
           <div className="flex flex-wrap justify-center gap-2 text-xs">
-            <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1.5 font-mono-tabular">
-              Montón: <strong className="text-neutral-900 dark:text-white">{onlineState.pileCount}</strong>
+            <div className="rounded-lg border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-2.5 py-1.5 font-mono-tabular">
+              Montón: <strong className="text-[var(--md-on-surface)]">{onlineState.pileCount}</strong>
             </div>
-            <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1.5">
+            <div className="rounded-lg border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-2.5 py-1.5">
               Valor declarado:{' '}
-              <strong className="text-neutral-900 dark:text-white">
+              <strong className="text-[var(--md-on-surface)]">
                 {onlineState.currentDeclaredRank
                   ? spanishRankLabel(onlineState.currentDeclaredRank)
                   : 'Libre'}
@@ -404,7 +404,7 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
 
           {onlineState.revealedLastPlay && (
             <div className="flex flex-col items-center gap-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                 Cartas destapadas
               </span>
               <div className="flex gap-1 flex-wrap justify-center">
@@ -433,7 +433,7 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
           <div className="shrink-0 flex flex-col gap-1.5">
             {isMyTurn && onlineState.currentDeclaredRank === null && (
               <div className="flex flex-wrap justify-center gap-1 items-center">
-                <span className="text-[11px] text-neutral-500 mr-1">Declarar:</span>
+                <span className="text-[11px] text-[var(--md-on-surface-variant)] mr-1">Declarar:</span>
                 {SPANISH_RANKS.map((r) => (
                   <button
                     key={r}
@@ -441,8 +441,8 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
                     onClick={() => setClaimedRank(r)}
                     className={`min-h-[34px] px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
                       claimedRank === r
-                        ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
-                        : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                        ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                        : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]'
                     }`}
                   >
                     {spanishRankLabel(r)}
@@ -451,7 +451,7 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
               </div>
             )}
 
-            <div className="flex flex-wrap justify-center gap-1 max-h-[152px] overflow-y-auto native-scroll py-0.5">
+            <div className="flex flex-wrap land:flex-nowrap land:overflow-x-auto justify-center land:justify-start gap-1 max-h-[152px] land:max-h-none overflow-y-auto land:overflow-y-hidden native-scroll py-0.5">
               {onlineState.myHand.map((card) => (
                 <SpanishCardView
                   key={card.id}
@@ -485,7 +485,7 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
                   });
                   setSelectedIds([]);
                 }}
-                className="min-h-[40px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
+                className="min-h-[40px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
               >
                 Jugar boca abajo ({selectedIds.length}/3)
               </button>
@@ -513,14 +513,14 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
             key={s}
             className={`rounded-xl border px-2 py-1 text-center text-xs ${
               local.turnSeat === s && local.phase === 'playing'
-                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
             }`}
           >
-            <div className="font-bold text-neutral-900 dark:text-white">
+            <div className="font-bold text-[var(--md-on-surface)]">
               {s === 0 ? 'Tú' : `Bot ${s}`}
             </div>
-            <div className="text-[11px] font-mono-tabular text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] font-mono-tabular text-[var(--md-on-surface-variant)]">
               {local.hands[s].length} cartas
             </div>
           </div>
@@ -531,17 +531,17 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
         <TurnTimerBar timer={mentirosoTimer} label="Tu turno" compact />
       </div>
 
-      <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-3 flex flex-col items-center justify-center gap-2 text-center overflow-hidden">
-        <div className="text-xs font-medium text-neutral-700 dark:text-neutral-300 line-clamp-2">
+      <div className="flex-1 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 p-2.5 sm:p-3 flex flex-col items-center justify-center gap-2 text-center overflow-hidden">
+        <div className="text-xs font-medium text-[var(--md-on-surface-variant)] line-clamp-2">
           {local.lastEventText}
         </div>
         <div className="flex flex-wrap justify-center gap-2 text-xs">
-          <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1.5 font-mono-tabular">
-            Montón: <strong className="text-neutral-900 dark:text-white">{local.pile.length}</strong>
+          <div className="rounded-lg border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-2.5 py-1.5 font-mono-tabular">
+            Montón: <strong className="text-[var(--md-on-surface)]">{local.pile.length}</strong>
           </div>
-          <div className="rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-2.5 py-1.5">
+          <div className="rounded-lg border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-2.5 py-1.5">
             Se juega a:{' '}
-            <strong className="text-neutral-900 dark:text-white">
+            <strong className="text-[var(--md-on-surface)]">
               {local.declaredRank ? spanishRankLabel(local.declaredRank) : 'Libre'}
             </strong>
           </div>
@@ -573,7 +573,7 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
         <div className="shrink-0 flex flex-col gap-1.5">
           {isMyTurn && local.declaredRank === null && (
             <div className="flex flex-wrap justify-center gap-1 items-center">
-              <span className="text-[11px] text-neutral-500 mr-1">Declarar:</span>
+              <span className="text-[11px] text-[var(--md-on-surface-variant)] mr-1">Declarar:</span>
               {SPANISH_RANKS.map((r) => (
                 <button
                   key={r}
@@ -581,8 +581,8 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
                   onClick={() => setClaimedRank(r)}
                   className={`min-h-[34px] px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
                     claimedRank === r
-                      ? 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white'
-                      : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                      ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                      : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]'
                   }`}
                 >
                   {spanishRankLabel(r)}
@@ -591,7 +591,7 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
             </div>
           )}
 
-          <div className="flex flex-wrap justify-center gap-1 max-h-[152px] overflow-y-auto native-scroll py-0.5">
+          <div className="flex flex-wrap land:flex-nowrap land:overflow-x-auto justify-center land:justify-start gap-1 max-h-[152px] land:max-h-none overflow-y-auto land:overflow-y-hidden native-scroll py-0.5">
             {myHand.map((card) => (
               <SpanishCardView
                 key={card.id}
@@ -622,7 +622,7 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
                 setSelectedIds([]);
                 playLocalCards(0, chosen, local.declaredRank ?? claimedRank);
               }}
-              className="min-h-[40px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
+              className="min-h-[40px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold disabled:opacity-40 cursor-pointer"
             >
               Jugar ({selectedIds.length}/3)
             </button>
@@ -637,7 +637,7 @@ export const MentirosoGame: React.FC<MentirosoGameProps> = ({
               setRoundNonce((n) => n + 1);
               setLocal(createLocalMentiroso());
             }}
-            className="min-h-[42px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+            className="min-h-[42px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-semibold cursor-pointer"
           >
             Nueva partida
           </button>

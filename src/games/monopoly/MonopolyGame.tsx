@@ -386,7 +386,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
               type="button"
               disabled={onlineState.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[38px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0"
+              className="min-h-[38px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
@@ -397,14 +397,14 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
       )}
 
       {/* Split Workspace: 11x11 Board + Side HUD & Inspector */}
-      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_270px] lg:grid-cols-[minmax(0,1fr)_310px] gap-2 overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col land:grid land:grid-cols-[minmax(0,1fr)_240px] md:grid md:grid-cols-[minmax(0,1fr)_270px] lg:grid-cols-[minmax(0,1fr)_310px] gap-2 land:gap-1.5 overflow-hidden">
         {/* 11x11 Perimeter Board container */}
         <div
           className="flex-1 min-h-0 w-full flex items-center justify-center"
           style={{ containerType: 'size' }}
         >
           <div
-            className="aspect-square rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-emerald-50/70 dark:bg-neutral-900 p-1 grid grid-cols-11 grid-rows-11 gap-0.5 relative"
+            className="aspect-square rounded-2xl border border-[var(--md-outline-variant)]/65 bg-emerald-50/70 bg-[var(--md-surface-container)] p-1 grid grid-cols-11 grid-rows-11 gap-0.5 relative"
             style={{ width: 'min(100cqw, 100cqh)' }}
           >
         {MONOPOLY_SQUARES.map((sq) => {
@@ -423,8 +423,8 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
               title={sq.name}
               className={`relative rounded border flex flex-col justify-between items-center p-0.5 text-[8px] sm:text-[9px] leading-tight overflow-hidden cursor-pointer ${
                 isInspected
-                  ? 'border-neutral-950 dark:border-white ring-1 ring-neutral-950 dark:ring-white bg-white dark:bg-neutral-800'
-                  : 'border-neutral-300 dark:border-neutral-700 bg-white/90 dark:bg-neutral-950/90'
+                  ? 'border-[var(--md-tertiary)] ring-1 ring-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                  : 'border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container)]/90'
               } ${own?.mortgaged ? 'opacity-50' : ''}`}
             >
               {colorHex ? (
@@ -432,7 +432,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
               ) : (
                 <div className="w-full h-1" />
               )}
-              <span className="font-bold text-neutral-800 dark:text-neutral-200 truncate w-full text-center">
+              <span className="font-bold text-[var(--md-on-surface)] truncate w-full text-center">
                 {sq.idx === 0
                   ? 'GO'
                   : sq.idx === 10
@@ -481,9 +481,9 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
         {/* Center arena */}
         <div
           style={{ gridRow: '2 / 11', gridColumn: '2 / 11' }}
-          className="rounded-xl bg-white/85 dark:bg-neutral-950/85 border border-neutral-200 dark:border-neutral-800 p-1.5 sm:p-4 flex flex-col items-center justify-center text-center gap-1.5 sm:gap-2 overflow-hidden"
+          className="rounded-xl bg-[var(--md-surface-container)]/85 border border-[var(--md-outline-variant)]/45 p-1.5 sm:p-4 flex flex-col items-center justify-center text-center gap-1.5 sm:gap-2 overflow-hidden"
         >
-          <div className="text-[10px] sm:text-xs font-medium text-neutral-700 dark:text-neutral-300 line-clamp-2 sm:line-clamp-3">
+          <div className="text-[10px] sm:text-xs font-medium text-[var(--md-on-surface-variant)] line-clamp-2 sm:line-clamp-3">
             {viewState.lastEventText}
           </div>
           {viewState.lastDice && (
@@ -491,7 +491,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
               {viewState.lastDice.map((d, i) => (
                 <span
                   key={i}
-                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900 font-black text-xs sm:text-sm flex items-center justify-center"
+                  className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-high)] font-black text-xs sm:text-sm flex items-center justify-center"
                 >
                   {d}
                 </span>
@@ -508,7 +508,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
                   setRoundNonce((n) => n + 1);
                   setLocal(createLocalMonopoly(localCount));
                 }}
-                className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-[11px] sm:text-xs font-bold cursor-pointer"
+                className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[11px] sm:text-xs font-bold cursor-pointer"
               >
                 Nueva partida
               </button>
@@ -520,7 +520,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
                   <button
                     type="button"
                     onClick={doRoll}
-                    className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-[11px] sm:text-xs font-bold cursor-pointer"
+                    className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[11px] sm:text-xs font-bold cursor-pointer"
                   >
                     Tirar dados
                   </button>
@@ -528,7 +528,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
                     <button
                       type="button"
                       onClick={doPayJail}
-                      className="min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-[11px] sm:text-xs font-semibold cursor-pointer"
+                      className="min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl border border-[var(--md-outline-variant)]/65 text-[11px] sm:text-xs font-semibold cursor-pointer"
                     >
                       Fianza 50M
                     </button>
@@ -547,7 +547,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
                   <button
                     type="button"
                     onClick={doDecline}
-                    className="min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-[11px] sm:text-xs font-semibold cursor-pointer"
+                    className="min-h-[36px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl border border-[var(--md-outline-variant)]/65 text-[11px] sm:text-xs font-semibold cursor-pointer"
                   >
                     Pasar
                   </button>
@@ -557,14 +557,14 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
                 <button
                   type="button"
                   onClick={doEndTurn}
-                  className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-[11px] sm:text-xs font-bold cursor-pointer"
+                  className="min-h-[36px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[11px] sm:text-xs font-bold cursor-pointer"
                 >
                   Terminar turno
                 </button>
               )}
             </div>
           ) : (
-            <div className="text-[11px] text-neutral-400">Esperando turno rival...</div>
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]/80">Esperando turno rival...</div>
           )}
           </div>
         </div>
@@ -582,8 +582,8 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
                 key={p.seat}
                 className={`rounded-xl border px-2 py-1.5 text-[11px] flex items-center gap-1.5 ${
                   viewState.turnSeat === p.seat && viewState.phase !== 'finished'
-                    ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                    : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                    ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                    : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
                 } ${p.bankrupt ? 'opacity-45' : ''}`}
               >
                 <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${TOKEN_COLORS[p.seat % 4]}`} />
@@ -595,7 +595,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
                         : `Bot ${p.seat}`
                       : `J${p.seat + 1}`}
                   </span>
-                  <span className="font-mono-tabular text-[11px] text-neutral-600 dark:text-neutral-300 shrink-0">
+                  <span className="font-mono-tabular text-[11px] text-[var(--md-on-surface-variant)] shrink-0">
                     {p.bankrupt ? 'Quiebra' : `${p.money}M`}
                     {p.inJail ? ' 🔒' : ''}
                   </span>
@@ -613,9 +613,9 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
           )}
 
           {/* Selected square details & management */}
-          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2.5 flex flex-wrap md:flex-col items-center md:items-stretch justify-between gap-2 text-xs">
+          <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-2.5 flex flex-wrap md:flex-col items-center md:items-stretch justify-between gap-2 text-xs">
             <div className="min-w-0">
-              <div className="font-bold text-neutral-900 dark:text-white flex items-center gap-1.5 truncate">
+              <div className="font-bold text-[var(--md-on-surface)] flex items-center gap-1.5 truncate">
                 {inspectedSq.group && (
                   <span
                     className="w-3 h-3 rounded-sm shrink-0"
@@ -624,7 +624,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
                 )}
                 <span className="truncate">{inspectedSq.name}</span>
               </div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+              <div className="text-[11px] text-[var(--md-on-surface-variant)] truncate">
                 {inspectedSq.price
                   ? `Precio: ${inspectedSq.price}M · ${
                       inspectedOwn?.ownerSeat !== null && inspectedOwn?.ownerSeat !== undefined
@@ -673,7 +673,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
                               return next;
                             });
                         }}
-                        className="min-h-[36px] px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold cursor-pointer"
+                        className="min-h-[36px] px-2.5 rounded-lg border border-[var(--md-outline-variant)]/65 text-[11px] font-semibold cursor-pointer"
                       >
                         -Casa
                       </button>
@@ -693,7 +693,7 @@ export const MonopolyGame: React.FC<MonopolyGameProps> = ({
                           return next;
                         });
                     }}
-                    className="min-h-[36px] px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold cursor-pointer"
+                    className="min-h-[36px] px-2.5 rounded-lg border border-[var(--md-outline-variant)]/65 text-[11px] font-semibold cursor-pointer"
                   >
                     {inspectedOwn.mortgaged ? 'Deshipotecar' : 'Hipotecar'}
                   </button>

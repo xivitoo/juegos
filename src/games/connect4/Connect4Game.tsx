@@ -500,21 +500,21 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
         <div
           className={`rounded-xl border px-3 py-1.5 flex items-center justify-between ${
             !isFinished && activeTurn === 0
-              ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
-              : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70'
+              ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+              : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/70'
           }`}
         >
-          <span className="flex items-center gap-2 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+          <span className="flex items-center gap-2 text-xs font-semibold text-[var(--md-on-surface)]">
             <span className="w-3.5 h-3.5 rounded-full bg-rose-600 ring-1 ring-black/15 inline-block" />
             {onlineState ? (myOnlineSeat === 0 ? 'Tú' : 'Rival') : isAIMode ? 'Tú' : 'J1'}
           </span>
-          <span className="font-mono-tabular text-base font-bold text-neutral-950 dark:text-white">
+          <span className="font-mono-tabular text-base font-bold text-[var(--md-on-surface)]">
             {onlineState ? onlineState.scores[0] : scores[0]}
           </span>
         </div>
 
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70 px-2 py-1.5 flex items-center justify-center text-center">
-          <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+        <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/70 px-2 py-1.5 flex items-center justify-center text-center">
+          <span className="text-xs font-semibold text-[var(--md-on-surface)] truncate">
             {statusText}
           </span>
         </div>
@@ -522,15 +522,15 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
         <div
           className={`rounded-xl border px-3 py-1.5 flex items-center justify-between ${
             !isFinished && activeTurn === 1
-              ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
-              : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70'
+              ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+              : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/70'
           }`}
         >
-          <span className="flex items-center gap-2 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+          <span className="flex items-center gap-2 text-xs font-semibold text-[var(--md-on-surface)]">
             <span className="w-3.5 h-3.5 rounded-full bg-amber-400 ring-1 ring-black/15 inline-block" />
             {onlineState ? (myOnlineSeat === 1 ? 'Tú' : 'Rival') : isAIMode ? 'IA' : 'J2'}
           </span>
-          <span className="font-mono-tabular text-base font-bold text-neutral-950 dark:text-white">
+          <span className="font-mono-tabular text-base font-bold text-[var(--md-on-surface)]">
             {onlineState ? onlineState.scores[1] : scores[1]}
           </span>
         </div>
@@ -539,7 +539,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
       {/* 6x7 Board */}
       <div className="flex-1 min-h-0 w-full flex items-center justify-center" style={{ containerType: 'size' }}>
         <div
-          className="rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-900 dark:bg-[#1b1b1b] p-2 sm:p-3 shadow-md shrink-0"
+          className="rounded-2xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-tertiary)] bg-[var(--md-surface-container)] p-2 sm:p-3 shadow-md shrink-0"
           style={{ width: 'min(100cqw, calc(100cqh * 7 / 6.3), 460px)' }}
         >
           <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
@@ -565,7 +565,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
                       key={`${row}-${col}`}
                       className={`w-full aspect-square rounded-full transition-transform duration-150 flex items-center justify-center ${
                         val === null
-                          ? 'bg-neutral-200 dark:bg-[#0f0f0f] border border-black/10 dark:border-white/10'
+                          ? 'bg-[var(--md-surface)] border border-[var(--md-outline-variant)]/45'
                           : val === 0
                           ? 'bg-rose-600 shadow-inner'
                           : 'bg-amber-400 shadow-inner'
@@ -598,7 +598,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
                 soundService.tap();
                 online.sendAction({ type: 'room:rematch' });
               }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98]"
+              className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98]"
             >
               {onlineState?.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/2)...`
@@ -613,7 +613,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
                 setStarter(nextS);
                 resetLocal(nextS);
               }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold hover:opacity-90 active:scale-[0.98]"
+              className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold hover:opacity-90 active:scale-[0.98]"
             >
               Siguiente ronda
             </button>

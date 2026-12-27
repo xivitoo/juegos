@@ -15,7 +15,7 @@ export function registerServiceWorker(): void {
         .catch(() => {});
       return;
     }
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+    navigator.serviceWorker.register('./juegos-sw.js', { scope: './' }).catch(() => {
       // Ignore registration error in restricted preview environments
     });
   });

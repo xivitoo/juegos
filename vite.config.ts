@@ -13,7 +13,7 @@ function walkFiles(dir: string, baseDir: string): string[] {
       results.push(...walkFiles(fullPath, baseDir));
     } else if (entry.isFile()) {
       const rel = path.relative(baseDir, fullPath).split(path.sep).join('/');
-      if (rel !== 'sw.js') {
+      if (rel !== 'juegos-sw.js' && rel !== 'sw.js') {
         results.push(`./${rel}`);
       }
     }
@@ -24,6 +24,19 @@ function walkFiles(dir: string, baseDir: string): string[] {
 export default defineConfig(() => {
   return {
     base: process.env.VITE_BASE_PATH || './',
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes('node_modules/three')) return 'vendor-three';
+            if (id.includes('node_modules/react')) return 'vendor-react';
+            if (id.includes('node_modules/motion') || id.includes('node_modules/lucide-react')) {
+              return 'vendor-ui';
+            }
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -50,16 +63,16 @@ export default defineConfig(() => {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
-          const swPath = path.join(distDir, 'sw.js');
+          const swPath = path.join(distDir, 'juegos-sw.js');
           if (!fs.existsSync(distDir) || !fs.existsSync(swPath)) {
             return;
           }
           const builtFiles = walkFiles(distDir, distDir);
           const precacheList = Array.from(new Set(['./', ...builtFiles]));
           const swSource = fs.readFileSync(swPath, 'utf8');
-          const buildVersion = `xiviot-offline-${Date.now()}`;
+          const buildVersion = `xiviot-juegos-v1-${Date.now()}`;
           const injected = swSource
-            .replace("'xiviot-offline-v2'", `'${buildVersion}'`)
+            .replace("'xiviot-juegos-v1'", `'${buildVersion}'`)
             .replace('/* __PRECACHE_MANIFEST__ */ []', JSON.stringify(precacheList));
           fs.writeFileSync(swPath, injected, 'utf8');
         },

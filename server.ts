@@ -325,10 +325,54 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  const aliveSockets = new WeakMap<object, boolean>();
+  const heartbeatInterval = setInterval(() => {
+    for (const client of wss.clients) {
+      if (aliveSockets.get(client) === false) {
+        roomManager.handleDisconnect(client);
+        client.terminate();
+        continue;
+      }
+      aliveSockets.set(client, false);
+      try {
+        client.ping();
+      } catch {
+        roomManager.handleDisconnect(client);
+        client.terminate();
+      }
+    }
+  }, 25_000);
+  heartbeatInterval.unref?.();
+
+  wss.on('close', () => {
+    clearInterval(heartbeatInterval);
+  });
+
   wss.on('connection', (ws) => {
+    aliveSockets.set(ws, true);
+    ws.on('pong', () => {
+      aliveSockets.set(ws, true);
+    });
+
     ws.on('message', (data) => {
-      const raw = typeof data === 'string' ? data : data.toString('utf8');
-      roomManager.handleMessage(ws, raw);
+      aliveSockets.set(ws, true);
+      try {
+        const raw = typeof data === 'string' ? data : data.toString('utf8');
+        roomManager.handleMessage(ws, raw);
+      } catch (err) {
+        console.error('[ws] message handler error:', err);
+        try {
+          ws.send(
+            JSON.stringify({
+              type: 'room:error',
+              message: 'Ocurrió un error al procesar la jugada. Inténtalo de nuevo.',
+              code: 'INVALID',
+            })
+          );
+        } catch {
+          // ignore
+        }
+      }
     });
 
     ws.on('close', () => {

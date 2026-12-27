@@ -1165,13 +1165,13 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
       )}
 
       {/* Match Header: Players + Ball Groups + Status */}
-      <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 px-2.5 py-1.5 space-y-1">
+      <div className="shrink-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/95 px-2.5 py-1.5 space-y-1">
         <div className="grid grid-cols-2 gap-1.5">
           <div
             className={`rounded-xl px-2.5 py-1 border flex items-center justify-between gap-2 transition-colors ${
               activePhase === 'playing' && activeTurnSeat === mySeat
-                ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60'
+                ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/60'
             }`}
           >
             <span className="text-[11px] font-bold truncate">
@@ -1183,8 +1183,8 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
           <div
             className={`rounded-xl px-2.5 py-1 border flex items-center justify-between gap-2 transition-colors ${
               activePhase === 'playing' && activeTurnSeat === oppSeat
-                ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60'
+                ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/60'
             }`}
           >
             <span className="text-[11px] font-semibold opacity-80 truncate">{groupLabel(oppGroup)}</span>
@@ -1199,8 +1199,8 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
         </div>
 
         <div className="flex items-center justify-between gap-2 text-[11px]">
-          <span className="font-medium text-neutral-700 dark:text-neutral-300 truncate">{statusText}</span>
-          <div className="flex items-center gap-1.5 font-mono-tabular text-[10px] text-neutral-500 dark:text-neutral-400 shrink-0">
+          <span className="font-medium text-[var(--md-on-surface-variant)] truncate">{statusText}</span>
+          <div className="flex items-center gap-1.5 font-mono-tabular text-[10px] text-[var(--md-on-surface-variant)] shrink-0">
             <span>Lisas: {remainingSolids.length}</span>
             <span>·</span>
             <span>Rayadas: {remainingStripes.length}</span>
@@ -1214,7 +1214,7 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
         style={{ containerType: 'size' }}
       >
         <div
-          className="aspect-[2/1] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 p-1 sm:p-1.5 shadow-md"
+          className="aspect-[2/1] rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/95 p-1 sm:p-1.5 shadow-md"
           style={{ width: 'min(100cqw, calc(100cqh * 2))' }}
         >
           <div className="relative w-full h-full rounded-xl overflow-hidden touch-none select-none">
@@ -1243,12 +1243,12 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
       {/* Controls Bar: Power + Ball-in-Hand + Shoot / Rematch */}
       <div className="shrink-0">
         {activePhase === 'finished' ? (
-          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-2.5 land:p-1.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 land:gap-1.5">
             <div className="min-w-0">
-              <div className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white truncate">
+              <div className="text-xs sm:text-sm font-bold text-[var(--md-on-surface)] truncate">
                 {activeWinner === mySeat ? '¡Victoria en Billar 2D!' : 'Derrota en Billar 2D'}
               </div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+              <div className="text-[11px] text-[var(--md-on-surface-variant)] truncate">
                 {mode === 'online' ? onlineState?.winReason : local.winReason}
                 {activeWinner === mySeat ? ' · +20 Xoin' : ''}
               </div>
@@ -1262,7 +1262,7 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                   soundService.tap();
                   online.sendAction({ type: 'room:rematch' });
                 }}
-                className="min-h-[40px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50"
+                className="min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50"
               >
                 {onlineState.myRematchVoted
                   ? `Esperando rival (${onlineState.rematchVotes}/2)`
@@ -1279,17 +1279,17 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                   setRoundNonce((n) => n + 1);
                   setLocal(createInitialLocalBilliards());
                 }}
-                className="min-h-[40px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+                className="min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
               >
                 Jugar de nuevo
               </button>
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 px-3 py-2 space-y-1">
+          <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/95 px-3 py-2 space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex-1 min-w-[140px] flex items-center gap-2">
-                <span className="text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 shrink-0">
+                <span className="text-[11px] font-semibold text-[var(--md-on-surface-variant)] shrink-0">
                   Potencia
                 </span>
                 <input
@@ -1300,9 +1300,9 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                   onChange={(e) => setPower(Number(e.target.value) / 100)}
                   disabled={!isMyTurn}
                   aria-label="Potencia de tiro"
-                  className="flex-1 accent-neutral-900 dark:accent-white cursor-pointer"
+                  className="flex-1 accent-[var(--md-tertiary)] cursor-pointer"
                 />
-                <span className="font-mono-tabular text-[11px] font-bold text-neutral-950 dark:text-white w-9 text-right shrink-0">
+                <span className="font-mono-tabular text-[11px] font-bold text-[var(--md-on-surface)] w-9 text-right shrink-0">
                   {Math.round(power * 100)}%
                 </span>
               </div>
@@ -1318,7 +1318,7 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                   className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold transition-colors ${
                     placingCue
                       ? 'border-emerald-600 bg-emerald-600 text-white'
-                      : 'border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                      : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]'
                   }`}
                 >
                   {placingCue ? 'Toca mesa' : 'Bola en mano'}
@@ -1329,7 +1329,7 @@ export const BilliardsGame: React.FC<BilliardsGameProps> = ({
                 type="button"
                 disabled={!isMyTurn || placingCue}
                 onClick={shootNow}
-                className="min-h-[40px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
+                className="min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
               >
                 {isAnimating ? 'En juego...' : isMyTurn ? 'Golpear' : 'Esperando...'}
               </button>

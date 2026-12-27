@@ -57,13 +57,13 @@ const COLOR_STYLES: Record<
     symbol: '✚',
   },
   yellow: {
-    badge: 'bg-amber-400 text-neutral-950',
+    badge: 'bg-amber-400 text-[#161d1c]',
     border: 'border-amber-400 dark:border-amber-600',
     symbol: '❖',
   },
   multi: {
-    badge: 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950',
-    border: 'border-neutral-500 dark:border-neutral-400',
+    badge: 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]',
+    border: 'border-[var(--md-outline)]/65 border-[var(--md-outline)]/65',
     symbol: '✦',
   },
 };
@@ -669,11 +669,11 @@ export const VirusGame: React.FC<VirusGameProps> = ({
         onClick={() => handleOrganClick(ownerSeat, slot)}
         className={`relative rounded-xl border-2 text-left transition-all ${
           compact ? 'px-2 py-1.5 min-w-[70px]' : 'p-2 min-w-[78px] sm:min-w-[92px]'
-        } ${st.border} bg-white dark:bg-[#171717] ${
+        } ${st.border} bg-[var(--md-surface-container-low)] ${
           isChosen
-            ? 'ring-2 ring-neutral-950 dark:ring-white -translate-y-0.5'
+            ? 'ring-2 ring-[var(--md-tertiary)] -translate-y-0.5'
             : highlighted
-            ? 'ring-2 ring-neutral-950 dark:ring-white hover:-translate-y-0.5 cursor-pointer'
+            ? 'ring-2 ring-[var(--md-tertiary)] hover:-translate-y-0.5 cursor-pointer'
             : 'cursor-default'
         }`}
       >
@@ -681,11 +681,11 @@ export const VirusGame: React.FC<VirusGameProps> = ({
           <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${st.badge}`}>
             {st.symbol}
           </span>
-          <span className="text-[9px] sm:text-[10px] font-mono-tabular font-semibold text-neutral-600 dark:text-neutral-300">
+          <span className="text-[9px] sm:text-[10px] font-mono-tabular font-semibold text-[var(--md-on-surface-variant)]">
             {meds >= 2 ? 'INM' : meds === 1 ? 'VAC' : viruses >= 1 ? 'INF' : 'OK'}
           </span>
         </div>
-        <div className="text-[11px] sm:text-xs font-bold text-neutral-950 dark:text-white mt-0.5 truncate">
+        <div className="text-[11px] sm:text-xs font-bold text-[var(--md-on-surface)] mt-0.5 truncate">
           {VIRUS_COLOR_LABELS[slot.organ.color]}
         </div>
       </button>
@@ -709,9 +709,9 @@ export const VirusGame: React.FC<VirusGameProps> = ({
       )}
 
       {/* Top HUD */}
-      <div className="shrink-0 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-neutral-950 dark:text-white truncate">{statusText}</span>
-        <div className="font-mono-tabular flex items-center gap-3 text-neutral-600 dark:text-neutral-300 shrink-0">
+      <div className="shrink-0 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-3 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-[var(--md-on-surface)] truncate">{statusText}</span>
+        <div className="font-mono-tabular flex items-center gap-3 text-[var(--md-on-surface-variant)] shrink-0">
           <span>Mazo: {deckCount}</span>
           <span>
             {isFinished
@@ -735,7 +735,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
               ? 'grid-cols-1'
               : rivalPlayers.length === 2
               ? 'grid-cols-2'
-              : 'grid-cols-2 lg:grid-cols-3'
+              : 'grid-cols-2 land:grid-cols-3 lg:grid-cols-3'
           }`}
         >
           {rivalPlayers.map((rp) => {
@@ -756,30 +756,30 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                 }}
                 className={`rounded-2xl border p-2.5 space-y-1.5 transition-all ${
                   clickableForMedError
-                    ? 'border-neutral-950 dark:border-white bg-neutral-100 dark:bg-neutral-900 cursor-pointer ring-2 ring-neutral-950 dark:ring-white'
+                    ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)] cursor-pointer ring-2 ring-[var(--md-tertiary)]'
                     : isTheirTurn
-                    ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
-                    : 'border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80'
+                    ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+                    : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/80'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs gap-2">
-                  <span className="font-semibold text-neutral-900 dark:text-neutral-100 truncate flex items-center gap-1.5">
+                  <span className="font-semibold text-[var(--md-on-surface)] truncate flex items-center gap-1.5">
                     {isTheirTurn && <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />}
                     <span>{getPlayerLabel(rp.seat)}</span>
-                    <span className="text-[11px] font-normal text-neutral-500">
+                    <span className="text-[11px] font-normal text-[var(--md-on-surface-variant)]">
                       ({rp.handCount}c)
                     </span>
                     {!rp.connected && (
                       <span className="text-[10px] text-amber-600 dark:text-amber-400">· off</span>
                     )}
                   </span>
-                  <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white shrink-0">
+                  <span className="font-mono-tabular font-bold text-[var(--md-on-surface)] shrink-0">
                     {healthy}/4
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1.5 min-h-[48px] items-center">
                   {rp.body.length === 0 ? (
-                    <span className="text-[11px] text-neutral-400">Sin órganos aún</span>
+                    <span className="text-[11px] text-[var(--md-on-surface-variant)]/80">Sin órganos aún</span>
                   ) : (
                     rp.body.map((slot) => renderOrganCard(slot, rp.seat, rivalPlayers.length > 1))
                   )}
@@ -793,22 +793,22 @@ export const VirusGame: React.FC<VirusGameProps> = ({
         <div
           className={`rounded-2xl border p-2.5 sm:p-3 space-y-1.5 ${
             isMyTurn
-              ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
-              : 'border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-[#171717]/90'
+              ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+              : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/90'
           }`}
         >
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-neutral-950 dark:text-white flex items-center gap-1.5">
+            <span className="font-semibold text-[var(--md-on-surface)] flex items-center gap-1.5">
               {isMyTurn && <span className="w-2 h-2 rounded-full bg-emerald-500" />}
               <span>Tu cuerpo ({mode === 'online' ? `J${mySeat + 1}` : 'Tú'})</span>
             </span>
-            <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
+            <span className="font-mono-tabular font-bold text-[var(--md-on-surface)]">
               Sanos: {myHealthy}/4
             </span>
           </div>
           <div className="flex flex-wrap gap-2 min-h-[54px] items-center">
             {myBody.length === 0 ? (
-              <span className="text-xs text-neutral-400">Juega un órgano para empezar</span>
+              <span className="text-xs text-[var(--md-on-surface-variant)]/80">Juega un órgano para empezar</span>
             ) : (
               myBody.map((slot) => renderOrganCard(slot, mySeat, false))
             )}
@@ -833,7 +833,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                 soundService.tap();
                 online.sendAction({ type: 'room:rematch' });
               }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
+              className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-50"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/${activePlayers.length})...`
@@ -846,7 +846,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                 soundService.tap();
                 resetSolo();
               }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+              className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold"
             >
               Nueva partida de Virus!
             </button>
@@ -856,7 +856,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
         <div className="space-y-1.5 shrink-0">
           {/* Context prompt bar */}
           {isMyTurn && selectedCard && !discardMode && (
-            <div className="rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+            <div className="rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
               <span className="truncate font-medium">
                 {selectedCard.kind === 'organ'
                   ? hasColorInBody(myBody, selectedCard.color)
@@ -885,7 +885,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                 <button
                   type="button"
                   onClick={() => dispatchAction({ mode: 'play_organ', cardId: selectedCard.id })}
-                  className="px-3 py-1.5 rounded-lg bg-white text-neutral-950 dark:bg-neutral-900 dark:text-white font-bold shrink-0"
+                  className="px-3 py-1.5 rounded-lg bg-[var(--md-surface-container-lowest)] text-[var(--md-on-surface)] font-bold shrink-0"
                 >
                   Colocar
                 </button>
@@ -897,7 +897,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                   onClick={() =>
                     dispatchAction({ mode: 'play_treatment', cardId: selectedCard.id })
                   }
-                  className="px-3 py-1.5 rounded-lg bg-white text-neutral-950 dark:bg-neutral-900 dark:text-white font-bold shrink-0"
+                  className="px-3 py-1.5 rounded-lg bg-[var(--md-surface-container-lowest)] text-[var(--md-on-surface)] font-bold shrink-0"
                 >
                   Aplicar
                 </button>
@@ -916,7 +916,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                           targetSeat: rp.seat,
                         })
                       }
-                      className="px-2.5 py-1 rounded-lg bg-white text-neutral-950 dark:bg-neutral-900 dark:text-white font-bold text-[11px]"
+                      className="px-2.5 py-1 rounded-lg bg-[var(--md-surface-container-lowest)] text-[var(--md-on-surface)] font-bold text-[11px]"
                     >
                       Con {getPlayerLabel(rp.seat)}
                     </button>
@@ -936,7 +936,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                         moves: contagionMoves,
                       })
                     }
-                    className="px-3 py-1.5 rounded-lg bg-white text-neutral-950 dark:bg-neutral-900 dark:text-white font-bold shrink-0"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--md-surface-container-lowest)] text-[var(--md-on-surface)] font-bold shrink-0"
                   >
                     Enviar ({contagionMoves.length})
                   </button>
@@ -949,7 +949,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
             <button
               type="button"
               onClick={() => dispatchAction({ mode: 'discard', cardIds: [] })}
-              className="w-full min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+              className="w-full min-h-[46px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold"
             >
               Robar 3 cartas (Guante de látex)
             </button>
@@ -993,9 +993,9 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                       }}
                       className={`min-h-[54px] rounded-xl border-2 p-1.5 sm:p-2 text-left flex flex-col justify-between transition-all ${
                         st.border
-                      } bg-white dark:bg-[#171717] ${
+                      } bg-[var(--md-surface-container-low)] ${
                         selected
-                          ? 'ring-2 ring-neutral-950 dark:ring-white -translate-y-0.5'
+                          ? 'ring-2 ring-[var(--md-tertiary)] -translate-y-0.5'
                           : 'opacity-95 hover:opacity-100'
                       } disabled:opacity-50`}
                     >
@@ -1003,11 +1003,11 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                         <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${st.badge}`}>
                           {st.symbol}
                         </span>
-                        <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400">
+                        <span className="text-[10px] font-semibold text-[var(--md-on-surface-variant)]">
                           {kindLabel}
                         </span>
                       </div>
-                      <div className="text-[11px] sm:text-xs font-bold text-neutral-950 dark:text-white leading-tight line-clamp-2">
+                      <div className="text-[11px] sm:text-xs font-bold text-[var(--md-on-surface)] leading-tight line-clamp-2">
                         {card.title}
                       </div>
                     </button>
@@ -1025,7 +1025,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                       setSelectedCardId(null);
                       setDiscardMode(true);
                     }}
-                    className="h-full px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40"
+                    className="h-full px-3 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] disabled:opacity-40"
                   >
                     Descartar
                   </button>
@@ -1037,7 +1037,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                       onClick={() =>
                         dispatchAction({ mode: 'discard', cardIds: Array.from(discardIds) })
                       }
-                      className="flex-1 px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40"
+                      className="flex-1 px-3 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-40"
                     >
                       Confirmar ({discardIds.size})
                     </button>
@@ -1047,7 +1047,7 @@ export const VirusGame: React.FC<VirusGameProps> = ({
                         setDiscardMode(false);
                         setDiscardIds(new Set());
                       }}
-                      className="px-3 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300"
+                      className="px-3 py-1.5 rounded-xl border border-[var(--md-outline-variant)]/65 text-[11px] font-semibold text-[var(--md-on-surface-variant)]"
                     >
                       Cancelar
                     </button>

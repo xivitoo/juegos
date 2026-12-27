@@ -419,22 +419,22 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
               key={p.seat}
               className={`rounded-xl border p-1.5 text-center text-[11px] ${
                 onlineState.turnSeat === p.seat && onlineState.phase === 'playing'
-                  ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                  ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                  : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
               } ${p.eliminated ? 'opacity-50' : ''}`}
             >
-              <div className="font-bold text-neutral-900 dark:text-white leading-tight">
+              <div className="font-bold text-[var(--md-on-surface)] leading-tight">
                 J{p.seat + 1} {p.seat === mySeat ? '(Tú)' : ''}
               </div>
-              <div className="text-[10px] text-neutral-500 dark:text-neutral-400 font-mono-tabular">
+              <div className="text-[10px] text-[var(--md-on-surface-variant)] font-mono-tabular">
                 {p.totalPoints}/100 {p.roundDelta !== null ? `(${p.roundDelta >= 0 ? '+' : ''}${p.roundDelta})` : ''}
               </div>
             </div>
           ))}
         </div>
 
-        <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
-          <div className="text-[11px] sm:text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+        <div className="flex-1 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
+          <div className="text-[11px] sm:text-xs font-medium text-[var(--md-on-surface-variant)] text-center">
             {onlineState.lastEventText}
           </div>
           <div className="flex items-center gap-5">
@@ -463,7 +463,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
               {onlineState.discardTop ? (
                 <SpanishCardView card={onlineState.discardTop} compact />
               ) : (
-                <div className="w-11 h-16 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700" />
+                <div className="w-11 h-16 rounded-xl border border-dashed border-[var(--md-outline-variant)]/65" />
               )}
               <span className="text-[10px] sm:text-[11px] font-semibold">Descarte</span>
             </button>
@@ -473,7 +473,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
             <button
               type="button"
               onClick={() => online.sendAction({ type: 'chinchon:next_round' })}
-              className="min-h-[40px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+              className="min-h-[40px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold cursor-pointer"
             >
               Siguiente ronda
             </button>
@@ -483,7 +483,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
               type="button"
               disabled={onlineState.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
@@ -494,11 +494,11 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
 
         {onlineState.phase === 'playing' && (
           <div className="shrink-0 flex flex-col gap-1.5 items-center">
-            <div className="text-[11px] text-neutral-500">
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]">
               Ligadas en verde · Sueltos:{' '}
-              <strong className="text-neutral-900 dark:text-white font-mono-tabular">{myEval.deadwoodPoints}</strong>
+              <strong className="text-[var(--md-on-surface)] font-mono-tabular">{myEval.deadwoodPoints}</strong>
             </div>
-            <div className="flex flex-wrap justify-center gap-1 sm:gap-1.5">
+            <div className="flex flex-wrap land:flex-nowrap land:overflow-x-auto justify-center land:justify-start gap-1 sm:gap-1.5 native-scroll">
               {onlineState.myHand.map((card, i) => (
                 <SpanishCardView
                   key={card.id}
@@ -523,7 +523,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
                   });
                   setSelectedIdx(selectedIdx - 1);
                 }}
-                className="min-h-[38px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                className="min-h-[38px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold disabled:opacity-40 cursor-pointer"
               >
                 ◀ Mover
               </button>
@@ -539,7 +539,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
                   });
                   setSelectedIdx(selectedIdx + 1);
                 }}
-                className="min-h-[38px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                className="min-h-[38px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold disabled:opacity-40 cursor-pointer"
               >
                 Mover ▶
               </button>
@@ -554,7 +554,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
                   online.sendAction({ type: 'chinchon:discard', cardId: c.id, close: false });
                   setSelectedIdx(null);
                 }}
-                className="min-h-[38px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                className="min-h-[38px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-40 cursor-pointer"
               >
                 Descartar
               </button>
@@ -594,14 +594,14 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
             key={s}
             className={`rounded-xl border p-1.5 text-center text-[11px] ${
               local.turnSeat === s && local.phase === 'playing'
-                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
             } ${local.eliminated[s] ? 'opacity-50' : ''}`}
           >
-            <div className="font-bold text-neutral-900 dark:text-white leading-tight">
+            <div className="font-bold text-[var(--md-on-surface)] leading-tight">
               {s === 0 ? 'Tú' : `Bot ${s}`}
             </div>
-            <div className="text-[10px] text-neutral-500 dark:text-neutral-400 font-mono-tabular">
+            <div className="text-[10px] text-[var(--md-on-surface-variant)] font-mono-tabular">
               {local.totalPoints[s]}/100{' '}
               {local.roundDelta[s] !== null ? `(${local.roundDelta[s]! >= 0 ? '+' : ''}${local.roundDelta[s]})` : ''}
             </div>
@@ -613,8 +613,8 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
         <TurnTimerBar timer={chinchonTimer} label="Tu turno" compact />
       </div>
 
-      <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
-        <div className="text-[11px] sm:text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center">
+      <div className="flex-1 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
+        <div className="text-[11px] sm:text-xs font-medium text-[var(--md-on-surface-variant)] text-center">
           {local.lastEventText}
         </div>
         <div className="flex items-center gap-5">
@@ -643,7 +643,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
             {topDiscard ? (
               <SpanishCardView card={topDiscard} compact />
             ) : (
-              <div className="w-11 h-16 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700" />
+              <div className="w-11 h-16 rounded-xl border border-dashed border-[var(--md-outline-variant)]/65" />
             )}
             <span className="text-[10px] sm:text-[11px] font-semibold">Descarte</span>
           </button>
@@ -653,7 +653,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
           <button
             type="button"
             onClick={() => setLocal((prev) => dealChinchonRoundState(prev, prev.playerCount))}
-            className="min-h-[40px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+            className="min-h-[40px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold cursor-pointer"
           >
             Siguiente ronda
           </button>
@@ -666,7 +666,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
               setRoundNonce((n) => n + 1);
               setLocal(dealChinchonRoundState(null, localCount));
             }}
-            className="min-h-[40px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+            className="min-h-[40px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold cursor-pointer"
           >
             Nueva partida
           </button>
@@ -675,11 +675,11 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
 
       {local.phase === 'playing' && (
         <div className="shrink-0 flex flex-col gap-1.5 items-center">
-          <div className="text-[11px] text-neutral-500">
+          <div className="text-[11px] text-[var(--md-on-surface-variant)]">
             Ligadas en verde · Sueltos:{' '}
-            <strong className="text-neutral-900 dark:text-white font-mono-tabular">{myEval.deadwoodPoints}</strong>
+            <strong className="text-[var(--md-on-surface)] font-mono-tabular">{myEval.deadwoodPoints}</strong>
           </div>
-          <div className="flex flex-wrap justify-center gap-1 sm:gap-1.5">
+          <div className="flex flex-wrap land:flex-nowrap land:overflow-x-auto justify-center land:justify-start gap-1 sm:gap-1.5 native-scroll">
             {local.hands[0].map((card, i) => (
               <SpanishCardView
                 key={card.id}
@@ -705,7 +705,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
                 });
                 setSelectedIdx(selectedIdx - 1);
               }}
-              className="min-h-[38px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+              className="min-h-[38px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold disabled:opacity-40 cursor-pointer"
             >
               ◀ Mover
             </button>
@@ -722,7 +722,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
                 });
                 setSelectedIdx(selectedIdx + 1);
               }}
-              className="min-h-[38px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+              className="min-h-[38px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold disabled:opacity-40 cursor-pointer"
             >
               Mover ▶
             </button>
@@ -735,7 +735,7 @@ export const ChinchonGame: React.FC<ChinchonGameProps> = ({
                 localDiscard(0, selectedIdx, false);
                 setSelectedIdx(null);
               }}
-              className="min-h-[38px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40 cursor-pointer"
+              className="min-h-[38px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-40 cursor-pointer"
             >
               Descartar
             </button>

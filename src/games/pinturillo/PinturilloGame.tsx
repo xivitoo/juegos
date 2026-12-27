@@ -243,23 +243,23 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
         />
 
         {/* Word / Timer Header */}
-        <div className="shrink-0 flex items-center justify-between gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-1.5 text-xs">
-          <span className="font-bold text-neutral-950 dark:text-white shrink-0">
+        <div className="shrink-0 flex items-center justify-between gap-2 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-3 py-1.5 text-xs">
+          <span className="font-bold text-[var(--md-on-surface)] shrink-0">
             Ronda {onlineState.round}/{onlineState.totalRounds}
           </span>
-          <span className="font-mono-tabular text-sm sm:text-base font-extrabold tracking-[0.18em] text-neutral-950 dark:text-white truncate">
+          <span className="font-mono-tabular text-sm sm:text-base font-extrabold tracking-[0.18em] text-[var(--md-on-surface)] truncate">
             {onlineState.secretWord || onlineState.maskedWord || onlineState.statusText}
           </span>
-          <span className="font-mono-tabular font-bold px-2 py-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-950 dark:text-white shrink-0">
+          <span className="font-mono-tabular font-bold px-2 py-0.5 rounded-lg bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] shrink-0">
             {onlineState.timeLeft}s
           </span>
         </div>
 
         {/* Main Workspace: Canvas + Chat/Players */}
-        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-1.5 sm:gap-2 overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col land:flex-row lg:flex-row gap-1.5 sm:gap-2 overflow-hidden">
           {/* Canvas Column */}
           <div className="relative flex-1 min-h-0 flex flex-col gap-1.5">
-            <div className="relative flex-1 min-h-[120px] rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden bg-white dark:bg-[#141414]">
+            <div className="relative flex-1 min-h-[120px] rounded-2xl border border-[var(--md-outline-variant)]/45 overflow-hidden bg-white dark:bg-[#141414]">
               <canvas
                 ref={canvasRef}
                 width={640}
@@ -274,8 +274,8 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
               {/* Drawer word choice overlay */}
               {onlineState.phase === 'choosing' && isDrawer && onlineState.wordChoices && (
                 <div className="absolute inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
-                  <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#171717] p-4 text-center space-y-3 shadow-xl">
-                    <div className="text-sm font-bold text-neutral-950 dark:text-white">
+                  <div className="w-full max-w-sm rounded-2xl bg-[var(--md-surface-container-low)] p-4 text-center space-y-3 shadow-xl">
+                    <div className="text-sm font-bold text-[var(--md-on-surface)]">
                       Elige una palabra para dibujar ({onlineState.timeLeft}s)
                     </div>
                     <div className="grid grid-cols-1 gap-2">
@@ -287,7 +287,7 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
                             soundService.tap();
                             online.sendAction({ type: 'pinturillo:pick_word', word: w });
                           }}
-                          className="min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold tracking-wider hover:opacity-90"
+                          className="min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold tracking-wider hover:opacity-90"
                         >
                           {w}
                         </button>
@@ -298,16 +298,16 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
               )}
 
               {onlineState.phase === 'finished' && (
-                <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-                  <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#171717] p-5 text-center space-y-3 shadow-xl">
-                    <div className="text-base font-extrabold text-neutral-950 dark:text-white">
+                <div className="absolute inset-0 bg-[var(--md-scrim)] backdrop-blur-sm flex items-center justify-center p-4">
+                  <div className="w-full max-w-sm rounded-2xl bg-[var(--md-surface-container-low)] p-5 text-center space-y-3 shadow-xl">
+                    <div className="text-base font-extrabold text-[var(--md-on-surface)]">
                       ¡Fin de Pinturillo!
                     </div>
                     <div className="space-y-1 text-xs">
                       {[...onlineState.players]
                         .sort((a, b) => b.score - a.score)
                         .map((p, idx) => (
-                          <div key={p.seat} className="flex justify-between px-2 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800">
+                          <div key={p.seat} className="flex justify-between px-2 py-1 rounded-lg bg-[var(--md-surface-container-high)]">
                             <span className="font-semibold">
                               #{idx + 1} Jugador {p.seat + 1}
                             </span>
@@ -321,7 +321,7 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
                         soundService.tap();
                         online.sendAction({ type: 'room:rematch' });
                       }}
-                      className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+                      className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
                     >
                       {onlineState.myRematchVoted ? `Esperando (${onlineState.rematchVotes})` : 'Revancha'}
                     </button>
@@ -332,7 +332,7 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
 
             {/* Drawing Toolbar (visible to active drawer) */}
             {canDraw && (
-              <div className="shrink-0 flex items-center justify-between gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-2.5 py-1.5 overflow-x-auto native-scroll">
+              <div className="shrink-0 flex items-center justify-between gap-1.5 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-2.5 py-1.5 overflow-x-auto native-scroll">
                 <div className="flex items-center gap-1.5 shrink-0">
                   {PALETTE.map((col) => (
                     <button
@@ -345,8 +345,8 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
                       aria-label={`Color ${col}`}
                       className={`w-7 h-7 rounded-full border-2 transition-transform ${
                         !eraser && brushColor === col
-                          ? 'scale-110 border-neutral-950 dark:border-white'
-                          : 'border-neutral-300 dark:border-neutral-700'
+                          ? 'scale-110 border-[var(--md-tertiary)]'
+                          : 'border-[var(--md-outline-variant)]/65'
                       }`}
                       style={{ backgroundColor: col === '#171717' && isDark ? '#f5f5f5' : col }}
                     />
@@ -360,8 +360,8 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
                       onClick={() => setBrushSize(sz)}
                       className={`h-8 w-8 rounded-lg text-[11px] font-bold border ${
                         brushSize === sz
-                          ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-transparent'
-                          : 'border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                          ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-transparent'
+                          : 'border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface-variant)]'
                       }`}
                     >
                       {sz === 3 ? 'S' : sz === 6 ? 'M' : 'L'}
@@ -372,8 +372,8 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
                     onClick={() => setEraser((v) => !v)}
                     className={`h-8 px-2.5 rounded-lg text-[11px] font-bold border ${
                       eraser
-                        ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-transparent'
-                        : 'border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                        ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-transparent'
+                        : 'border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface-variant)]'
                     }`}
                   >
                     Goma
@@ -381,14 +381,14 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
                   <button
                     type="button"
                     onClick={() => online.sendAction({ type: 'pinturillo:undo' })}
-                    className="h-8 px-2 rounded-lg border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold"
+                    className="h-8 px-2 rounded-lg border border-[var(--md-outline-variant)]/45 text-[11px] font-semibold"
                   >
                     Deshacer
                   </button>
                   <button
                     type="button"
                     onClick={() => online.sendAction({ type: 'pinturillo:clear' })}
-                    className="h-8 px-2 rounded-lg border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold"
+                    className="h-8 px-2 rounded-lg border border-[var(--md-outline-variant)]/45 text-[11px] font-semibold"
                   >
                     Limpiar
                   </button>
@@ -398,17 +398,17 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
           </div>
 
           {/* Players & Guess Chat Sidebar */}
-          <div className="shrink-0 lg:w-64 h-28 sm:h-36 lg:h-auto flex flex-col rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] overflow-hidden">
-            <div className="shrink-0 px-2.5 py-1.5 border-b border-neutral-100 dark:border-neutral-800 flex items-center gap-1.5 overflow-x-auto native-scroll text-[11px]">
+          <div className="shrink-0 land:w-56 lg:w-64 h-28 sm:h-36 land:h-auto lg:h-auto flex flex-col rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] overflow-hidden">
+            <div className="shrink-0 px-2.5 py-1.5 border-b border-[var(--md-outline-variant)]/45 flex items-center gap-1.5 overflow-x-auto native-scroll text-[11px]">
               {onlineState.players.map((p) => (
                 <span
                   key={p.seat}
                   className={`px-2 py-0.5 rounded-lg font-semibold shrink-0 ${
                     p.seat === onlineState.drawerSeat
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                      ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
                       : p.guessedThisTurn
                       ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300'
+                      : 'bg-[var(--md-surface-container-high)] text-[var(--md-on-surface-variant)]'
                   }`}
                 >
                   J{p.seat + 1}: {p.score}
@@ -424,8 +424,8 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
                     c.correct
                       ? 'font-bold text-emerald-600 dark:text-emerald-400'
                       : c.system
-                      ? 'font-semibold text-neutral-500 dark:text-neutral-400'
-                      : 'text-neutral-800 dark:text-neutral-200'
+                      ? 'font-semibold text-[var(--md-on-surface-variant)]'
+                      : 'text-[var(--md-on-surface)]'
                   }
                 >
                   {c.seat !== null && <span className="font-bold">J{c.seat + 1}: </span>}
@@ -441,7 +441,7 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
                 online.sendAction({ type: 'pinturillo:guess', text: guessInput });
                 setGuessInput('');
               }}
-              className="shrink-0 p-1.5 border-t border-neutral-100 dark:border-neutral-800 flex gap-1.5"
+              className="shrink-0 p-1.5 border-t border-[var(--md-outline-variant)]/45 flex gap-1.5"
             >
               <input
                 type="text"
@@ -449,12 +449,12 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
                 onChange={(e) => setGuessInput(e.target.value)}
                 disabled={isDrawer}
                 placeholder={isDrawer ? 'Estás dibujando...' : 'Adivina la palabra...'}
-                className="flex-1 min-w-0 min-h-[40px] px-2.5 rounded-xl bg-neutral-50 dark:bg-[#111] border border-neutral-200 dark:border-neutral-700 text-xs text-neutral-950 dark:text-white disabled:opacity-50"
+                className="flex-1 min-w-0 min-h-[40px] px-2.5 rounded-xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)]/45 text-xs text-[var(--md-on-surface)] disabled:opacity-50"
               />
               <button
                 type="submit"
                 disabled={isDrawer || !guessInput.trim()}
-                className="min-h-[40px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40"
+                className="min-h-[40px] px-3 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-40"
               >
                 Enviar
               </button>
@@ -491,25 +491,25 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
 
   return (
     <div className="w-full h-full flex flex-col max-w-4xl mx-auto px-2.5 sm:px-6 pb-2 gap-1.5 sm:gap-2 overflow-hidden">
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-1.5 text-xs">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-3 py-1.5 text-xs">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setWordVisible((v) => !v)}
-            className="min-h-[34px] px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 font-semibold"
+            className="min-h-[34px] px-2.5 rounded-lg border border-[var(--md-outline-variant)]/45 font-semibold"
           >
             {wordVisible ? `Palabra: ${localWord}` : 'Palabra oculta (tocar)'}
           </button>
         </div>
         <div className="flex items-center gap-2 font-mono-tabular font-bold">
           <span>{localScore} pts · Récord {stats.pinturillo.bestScore}</span>
-          <span className="px-2 py-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-800">
+          <span className="px-2 py-0.5 rounded-lg bg-[var(--md-surface-container-high)]">
             {localTimeLeft}s
           </span>
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden bg-white dark:bg-[#141414]">
+      <div className="flex-1 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 overflow-hidden bg-white dark:bg-[#141414]">
         <canvas
           ref={canvasRef}
           width={640}
@@ -522,7 +522,7 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
         />
       </div>
 
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-2.5 py-1.5">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-2.5 py-1.5">
         <div className="flex items-center gap-1.5">
           {PALETTE.map((col) => (
             <button
@@ -534,8 +534,8 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
               }}
               className={`w-7 h-7 rounded-full border-2 ${
                 !eraser && brushColor === col
-                  ? 'scale-110 border-neutral-950 dark:border-white'
-                  : 'border-neutral-300 dark:border-neutral-700'
+                  ? 'scale-110 border-[var(--md-tertiary)]'
+                  : 'border-[var(--md-outline-variant)]/65'
               }`}
               style={{ backgroundColor: col === '#171717' && isDark ? '#f5f5f5' : col }}
             />
@@ -544,7 +544,7 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
             type="button"
             onClick={() => setEraser((v) => !v)}
             className={`h-8 px-2.5 rounded-lg text-[11px] font-bold border ${
-              eraser ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950' : 'border-neutral-200 dark:border-neutral-700'
+              eraser ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]' : 'border-[var(--md-outline-variant)]/45'
             }`}
           >
             Goma
@@ -552,14 +552,14 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
           <button
             type="button"
             onClick={() => setLocalStrokes((prev) => prev.slice(0, -1))}
-            className="h-8 px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold"
+            className="h-8 px-2.5 rounded-lg border border-[var(--md-outline-variant)]/45 text-[11px] font-semibold"
           >
             Deshacer
           </button>
           <button
             type="button"
             onClick={() => setLocalStrokes([])}
-            className="h-8 px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold"
+            className="h-8 px-2.5 rounded-lg border border-[var(--md-outline-variant)]/45 text-[11px] font-semibold"
           >
             Limpiar
           </button>
@@ -569,14 +569,14 @@ export const PinturilloGame: React.FC<PinturilloGameProps> = ({
           <button
             type="button"
             onClick={() => nextLocalWord(false)}
-            className="min-h-[38px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-semibold"
+            className="min-h-[38px] px-3 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-semibold"
           >
             Pasar palabra
           </button>
           <button
             type="button"
             onClick={() => nextLocalWord(true)}
-            className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+            className="min-h-[38px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
           >
             ¡Acertada!
           </button>

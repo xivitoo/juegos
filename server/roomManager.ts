@@ -178,7 +178,7 @@ function getRoomLimits(gameId: OnlineGameId): { min: number; max: number } {
 
 const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_IDLE_TTL_MS = 15 * 60 * 1000;
-const DISCONNECT_GRACE_MS = 25 * 1000;
+const DISCONNECT_GRACE_MS = 45 * 1000;
 
 const BJ_SUITS: BJCard['suit'][] = ['spades', 'hearts', 'diamonds', 'clubs'];
 const BJ_RANKS: BJCard['rank'][] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -1029,7 +1029,10 @@ export class RoomManager {
     for (const idx of allowedIndices) {
       const existing = room.seats[idx];
       if (existing && cleanClientId && existing.clientId === cleanClientId) {
-        this.detachSocketSilently(ws);
+        const curLink = this.wsToRoom.get(ws);
+        if (!curLink || curLink.roomCode !== room.code || curLink.seat !== idx) {
+          this.detachSocketSilently(ws);
+        }
         if (existing.disconnectTimer) {
           clearTimeout(existing.disconnectTimer);
           existing.disconnectTimer = null;
@@ -1119,6 +1122,12 @@ export class RoomManager {
         room.game.connected[i] = Boolean(room.seats[i]?.ws);
       }
       room.game.lastActionText = `${activeSeats.length}/4 jugadores en sala`;
+      if (activeSeats.length >= limits.max) {
+        this.startMatchIfWaiting(room);
+      }
+    } else if (isExtraOnlineGameId(room.gameId) && room.game.phase === 'waiting') {
+      const activeSeats = allowedIndices.filter((i) => room.seats[i] !== null);
+      (room.game as ExtraInternalGame).activeSeats = [...activeSeats];
       if (activeSeats.length >= limits.max) {
         this.startMatchIfWaiting(room);
       }

@@ -465,13 +465,18 @@ export function handleExtraGameRematch(
   ctx: ExtraRoomCtx
 ): boolean {
   if (game.phase !== 'finished') return false;
+  const minRequired = getExtraRoomLimits(game.kind).min;
   let allVoted = false;
   if (Array.isArray(game.rematchVotes)) {
     game.rematchVotes[seat] = true;
-    allVoted = activeSeats.length >= 2 && activeSeats.every((s) => Boolean((game.rematchVotes as boolean[])[s]));
+    allVoted =
+      activeSeats.length >= minRequired &&
+      activeSeats.every((s) => Boolean((game.rematchVotes as boolean[])[s]));
   } else {
     game.rematchVotes.add(seat);
-    allVoted = activeSeats.length >= 2 && activeSeats.every((s) => (game.rematchVotes as Set<number>).has(s));
+    allVoted =
+      activeSeats.length >= minRequired &&
+      activeSeats.every((s) => (game.rematchVotes as Set<number>).has(s));
   }
   if (allVoted) {
     startExtraGameMatch(game, activeSeats, ctx);

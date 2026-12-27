@@ -86,7 +86,7 @@ const COLOR_TEXT_CLASS: Record<RummyColor, string> = {
   red: 'text-red-600 dark:text-red-400',
   blue: 'text-blue-600 dark:text-blue-400',
   amber: 'text-amber-600 dark:text-amber-400',
-  black: 'text-neutral-900 dark:text-neutral-100',
+  black: 'text-[var(--md-on-surface)]',
 };
 
 const COLOR_DOT_SYMBOL: Record<RummyColor, string> = {
@@ -115,11 +115,11 @@ const RummyTileView: React.FC<{
       aria-label={tile.isJoker ? 'Comodín' : `Ficha ${tile.num}`}
       className={`${sizeClass} relative shrink-0 rounded-xl border select-none flex flex-col items-center justify-center font-mono-tabular font-extrabold transition-all shadow-sm ${
         tile.isJoker
-          ? 'bg-gradient-to-b from-amber-50 to-rose-50 dark:from-neutral-800 dark:to-neutral-900 border-amber-400 dark:border-amber-500/70 text-rose-600 dark:text-amber-300'
-          : 'bg-[#FAF6ED] dark:bg-[#24221E] border-neutral-300 dark:border-neutral-700'
+          ? 'bg-gradient-to-b from-amber-50 to-rose-50  dark:to-[var(--md-surface)] border-amber-400 dark:border-amber-500/70 text-rose-600 dark:text-amber-300'
+          : 'bg-[#FAF6ED] dark:bg-[#24221E] border-[var(--md-outline-variant)]/65'
       } ${
         selected
-          ? '-translate-y-1.5 ring-2 ring-neutral-950 dark:ring-white shadow-md z-10'
+          ? '-translate-y-1.5 ring-2 ring-[var(--md-tertiary)] shadow-md z-10'
           : onClick && !disabled
           ? 'hover:-translate-y-0.5 active:scale-95 cursor-pointer'
           : 'cursor-default'
@@ -712,8 +712,8 @@ export const RummyGame: React.FC<RummyGameProps> = ({
                 key={p.seat}
                 className={`rounded-xl border px-2 sm:px-2.5 py-1.5 flex items-center justify-between gap-1.5 transition-colors ${
                   isTurn
-                    ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                    : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-neutral-900 dark:text-neutral-100'
+                    ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                    : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] text-[var(--md-on-surface)]'
                 }`}
               >
                 <div className="min-w-0">
@@ -722,7 +722,7 @@ export const RummyGame: React.FC<RummyGameProps> = ({
                   </div>
                   <div
                     className={`text-[9px] sm:text-[10px] truncate ${
-                      isTurn ? 'opacity-80' : 'text-neutral-500 dark:text-neutral-400'
+                      isTurn ? 'opacity-80' : 'text-[var(--md-on-surface-variant)]'
                     }`}
                   >
                     {p.hasOpened ? 'Abierta' : 'Sin abrir'}
@@ -732,7 +732,7 @@ export const RummyGame: React.FC<RummyGameProps> = ({
                   <div className="text-xs sm:text-sm font-extrabold leading-none">{p.tileCount}</div>
                   <div
                     className={`text-[9px] leading-none mt-0.5 ${
-                      isTurn ? 'opacity-75' : 'text-neutral-400'
+                      isTurn ? 'opacity-75' : 'text-[var(--md-on-surface-variant)]/80'
                     }`}
                   >
                     {p.penaltyPoints !== null ? `${p.penaltyPoints}p` : 'fichas'}
@@ -742,16 +742,16 @@ export const RummyGame: React.FC<RummyGameProps> = ({
             );
           })}
 
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-2 sm:px-2.5 py-1.5 flex items-center justify-between">
+          <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-2 sm:px-2.5 py-1.5 flex items-center justify-between">
             <div>
-              <div className="text-[9px] sm:text-[10px] uppercase tracking-wider font-semibold text-neutral-500 dark:text-neutral-400">
+              <div className="text-[9px] sm:text-[10px] uppercase tracking-wider font-semibold text-[var(--md-on-surface-variant)]">
                 Pozo
               </div>
-              <div className="text-[10px] sm:text-[11px] font-semibold text-neutral-800 dark:text-neutral-200">
+              <div className="text-[10px] sm:text-[11px] font-semibold text-[var(--md-on-surface)]">
                 {myHasOpened ? 'Libre' : '≥ 30 pts'}
               </div>
             </div>
-            <span className="font-mono-tabular text-sm sm:text-base font-extrabold text-neutral-950 dark:text-white">
+            <span className="font-mono-tabular text-sm sm:text-base font-extrabold text-[var(--md-on-surface)]">
               {poolCount}
             </span>
           </div>
@@ -759,15 +759,15 @@ export const RummyGame: React.FC<RummyGameProps> = ({
       </div>
 
       {/* Tabletop Banner / Status */}
-      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-[#171717]/90 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <p className="text-[11px] sm:text-xs font-medium text-neutral-700 dark:text-neutral-300 truncate">
+      <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/90 px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <p className="text-[11px] sm:text-xs font-medium text-[var(--md-on-surface-variant)] truncate">
           {lastEventText}
         </p>
         {phase === 'finished' && (
           <button
             type="button"
             onClick={handleRestartMatch}
-            className="min-h-[34px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+            className="min-h-[34px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90 active:scale-[0.98]"
           >
             {isOnline
               ? onlineState?.myRematchVoted
@@ -781,11 +781,11 @@ export const RummyGame: React.FC<RummyGameProps> = ({
       {/* Center Tabletop Area */}
       <div className="flex-1 min-h-0 rounded-2xl border border-emerald-900/20 dark:border-emerald-500/20 bg-emerald-950/[0.06] dark:bg-emerald-950/20 p-2 sm:p-3 overflow-y-auto native-scroll flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2 shrink-0">
-          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
+          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
             Mesa ({draftTable.length})
           </span>
           {isMyTurn && (
-            <span className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+            <span className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] truncate">
               {myHasOpened
                 ? 'Toca una jugada para añadir o reorganizar fichas'
                 : 'Baja jugadas nuevas ≥ 30 pts'}
@@ -795,10 +795,10 @@ export const RummyGame: React.FC<RummyGameProps> = ({
 
         {draftTable.length === 0 ? (
           <div className="m-auto text-center max-w-sm py-3 space-y-1">
-            <div className="text-xs sm:text-sm font-bold text-neutral-800 dark:text-neutral-200">
+            <div className="text-xs sm:text-sm font-bold text-[var(--md-on-surface)]">
               La mesa está vacía
             </div>
-            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <p className="text-[11px] text-[var(--md-on-surface-variant)]">
               Elige 3+ fichas en tu atril (trío o escalera) y pulsa &ldquo;+ Nuevo grupo&rdquo;.
             </p>
           </div>
@@ -814,8 +814,8 @@ export const RummyGame: React.FC<RummyGameProps> = ({
                     !analysis.valid
                       ? 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/30'
                       : canDropHere
-                      ? 'border-emerald-500/70 bg-white/95 dark:bg-[#191919] shadow-sm'
-                      : 'border-neutral-200 dark:border-neutral-800 bg-white/85 dark:bg-[#191919]/90'
+                      ? 'border-emerald-500/70 bg-[var(--md-surface-container-low)]/95 shadow-sm'
+                      : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/85'
                   }`}
                 >
                   <div className="flex items-center gap-1 flex-wrap">
@@ -834,7 +834,7 @@ export const RummyGame: React.FC<RummyGameProps> = ({
                     <span
                       className={`text-[10px] font-mono-tabular font-semibold ${
                         analysis.valid
-                          ? 'text-neutral-500 dark:text-neutral-400'
+                          ? 'text-[var(--md-on-surface-variant)]'
                           : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >
@@ -867,13 +867,13 @@ export const RummyGame: React.FC<RummyGameProps> = ({
       )}
 
       {/* Action Controls Bar */}
-      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-1.5 sm:p-2 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+      <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-1.5 sm:p-2 flex flex-wrap items-center justify-between gap-1.5 shrink-0">
         <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             disabled={!isMyTurn || selectedTiles.length < 3}
             onClick={handleCreateNewMeldFromSelected}
-            className="min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] sm:text-xs font-bold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
+            className="min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[11px] sm:text-xs font-bold disabled:opacity-40 hover:opacity-90 active:scale-[0.98]"
           >
             + Grupo
             {selectionAnalysis && selectionAnalysis.valid ? ` (${selectionAnalysis.points})` : ''}
@@ -892,7 +892,7 @@ export const RummyGame: React.FC<RummyGameProps> = ({
             type="button"
             disabled={!isMyTurn || (draftPlayedFromRack === 0 && selectedTableIds.length === 0 && selectedRackIds.length === 0)}
             onClick={handleResetDraft}
-            className="min-h-[36px] sm:min-h-[40px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-[11px] sm:text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+            className="min-h-[36px] sm:min-h-[40px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 text-[11px] sm:text-xs font-semibold text-[var(--md-on-surface)] disabled:opacity-40 hover:bg-[var(--md-surface-container)]"
           >
             Deshacer
           </button>
@@ -901,7 +901,7 @@ export const RummyGame: React.FC<RummyGameProps> = ({
             type="button"
             disabled={!isMyTurn}
             onClick={() => drawOrPass(false)}
-            className="min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-[11px] sm:text-xs font-bold text-neutral-900 dark:text-white disabled:opacity-40 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container)] text-[11px] sm:text-xs font-bold text-[var(--md-on-surface)] disabled:opacity-40 hover:bg-[var(--md-surface-container-high)]"
           >
             {poolCount > 0 ? 'Robar ficha' : 'Pasar'}
           </button>
@@ -913,8 +913,8 @@ export const RummyGame: React.FC<RummyGameProps> = ({
             onClick={() => handleSortRack('num')}
             className={`min-h-[34px] px-2 rounded-xl border text-[11px] font-semibold ${
               rackSortMode === 'num'
-                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800 text-neutral-950 dark:text-white'
-                : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400'
+                ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)]'
+                : 'border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface-variant)]'
             }`}
           >
             123
@@ -924,8 +924,8 @@ export const RummyGame: React.FC<RummyGameProps> = ({
             onClick={() => handleSortRack('color')}
             className={`min-h-[34px] px-2 rounded-xl border text-[11px] font-semibold ${
               rackSortMode === 'color'
-                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800 text-neutral-950 dark:text-white'
-                : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400'
+                ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)]'
+                : 'border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface-variant)]'
             }`}
           >
             Color
@@ -934,12 +934,12 @@ export const RummyGame: React.FC<RummyGameProps> = ({
       </div>
 
       {/* Player's Tile Rack */}
-      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 sm:p-2.5 shrink-0">
+      <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-2 sm:p-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2 mb-1.5">
-          <span className="text-[11px] sm:text-xs font-bold text-neutral-900 dark:text-white">
+          <span className="text-[11px] sm:text-xs font-bold text-[var(--md-on-surface)]">
             Tu atril ({draftRack.length} fichas · {currentRackPenalty} pts)
           </span>
-          <span className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+          <span className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] truncate">
             {isMyTurn
               ? selectedRackIds.length > 0
                 ? `${selectedRackIds.length} sel.`
@@ -950,7 +950,7 @@ export const RummyGame: React.FC<RummyGameProps> = ({
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-1 sm:gap-1.5 max-h-[120px] sm:max-h-none overflow-y-auto native-scroll">
+        <div className="flex flex-wrap land:flex-nowrap land:overflow-x-auto gap-1 sm:gap-1.5 max-h-[120px] land:max-h-none sm:max-h-none overflow-y-auto land:overflow-y-hidden native-scroll">
           {draftRack.map((tile) => (
             <RummyTileView
               key={tile.id}

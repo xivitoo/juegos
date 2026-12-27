@@ -191,9 +191,9 @@ function chooseAICard(
 function renderCardBack(className = 'w-11 h-16 sm:w-14 sm:h-20') {
   return (
     <div
-      className={`${className} rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm`}
+      className={`${className} rounded-xl bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border-2 border-[var(--md-tertiary)] flex items-center justify-center shadow-sm`}
     >
-      <div className="w-[74%] h-[78%] rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
+      <div className="w-[74%] h-[78%] rounded-lg border border-dashed border-[var(--md-outline)]/65 border-[var(--md-outline-variant)]/65" />
     </div>
   );
 }
@@ -692,10 +692,10 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
 
     const inner = (
       <div
-        className={`${sizeClass} rounded-xl bg-white dark:bg-[#1c1c1c] border select-none flex flex-col justify-between p-1.5 sm:p-2 shadow-sm transition-transform ${
+        className={`${sizeClass} rounded-xl bg-[var(--md-surface-container)] border select-none flex flex-col justify-between p-1.5 sm:p-2 shadow-sm transition-transform ${
           isTrump
             ? 'border-amber-500/80 ring-1 ring-amber-400/50'
-            : 'border-neutral-300 dark:border-neutral-700'
+            : 'border-[var(--md-outline-variant)]/65'
         } ${
           interactive
             ? 'hover:-translate-y-1.5 active:scale-[0.96] cursor-pointer'
@@ -704,7 +704,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
       >
         <div className="flex items-start justify-between leading-none">
           <div className="flex flex-col items-start">
-            <span className="font-mono-tabular text-sm sm:text-base font-extrabold text-neutral-950 dark:text-white leading-none">
+            <span className="font-mono-tabular text-sm sm:text-base font-extrabold text-[var(--md-on-surface)] leading-none">
               {getRankShort(card.rank)}
             </span>
             {!compact && pts > 0 && (
@@ -727,10 +727,10 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
         </div>
 
         <div className="flex items-end justify-between leading-none">
-          <span className="text-[9px] sm:text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 truncate">
+          <span className="text-[9px] sm:text-[10px] font-semibold text-[var(--md-on-surface-variant)] truncate">
             {compact ? SUIT_LABELS[card.suit].slice(0, 3) : getRankTitle(card.rank)}
           </span>
-          <span className="font-mono-tabular text-xs font-extrabold text-neutral-950 dark:text-white rotate-180">
+          <span className="font-mono-tabular text-xs font-extrabold text-[var(--md-on-surface)] rotate-180">
             {getRankShort(card.rank)}
           </span>
         </div>
@@ -782,33 +782,33 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
         />
 
         {/* Scoreboard HUD */}
-        <div className="shrink-0 grid grid-cols-3 items-center py-1 px-2.5 rounded-2xl bg-white/80 dark:bg-[#171717]/80 border border-neutral-200 dark:border-neutral-800">
+        <div className="shrink-0 grid grid-cols-3 items-center py-1 px-2.5 rounded-2xl bg-[var(--md-surface-container-low)]/80 border border-[var(--md-outline-variant)]/45">
           <div>
-            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+            <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] leading-tight">
               Tú ({onlineState.myTricks} bazas)
             </div>
-            <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="font-mono-tabular text-base sm:text-xl font-bold text-[var(--md-on-surface)] leading-tight">
               {onlineState.myPoints} pts
             </div>
           </div>
 
           <div className="text-center">
-            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+            <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] leading-tight">
               Triunfo
             </div>
             <div className="inline-flex items-center justify-center gap-1 mt-0.5">
               <SpanishSuitSvg suit={onlineState.trumpSuit} className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
+              <span className="text-xs sm:text-sm font-bold text-[var(--md-on-surface)]">
                 {SUIT_LABELS[onlineState.trumpSuit]}
               </span>
             </div>
           </div>
 
           <div className="text-right">
-            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+            <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] leading-tight">
               Rival ({onlineState.opponentTricks} bazas)
             </div>
-            <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="font-mono-tabular text-base sm:text-xl font-bold text-[var(--md-on-surface)] leading-tight">
               {onlineState.opponentPoints} pts
             </div>
           </div>
@@ -823,10 +823,10 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
           </div>
 
           <div className="text-right min-w-0">
-            <div className="text-xs sm:text-sm font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+            <div className="text-xs sm:text-sm font-semibold text-[var(--md-on-surface)] truncate">
               {onlineState.isMyTurn ? 'Tu turno' : onlineState.statusText}
             </div>
-            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 font-mono-tabular">
+            <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] font-mono-tabular">
               Mazo: {totalRemaining} cartas
             </div>
           </div>
@@ -841,11 +841,11 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                 <div className="flex flex-col items-center gap-0.5">
                   <div className="relative">
                     {renderCardBack('w-[50px] h-[74px] sm:w-[64px] sm:h-[94px]')}
-                    <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-white/95 dark:bg-neutral-900/95 font-mono-tabular text-[10px] font-bold text-neutral-900 dark:text-white">
+                    <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-[var(--md-surface-container)]/95 font-mono-tabular text-[10px] font-bold text-[var(--md-on-surface)]">
                       {onlineState.deckCount}
                     </span>
                   </div>
-                  <span className="text-[9px] font-medium text-neutral-400">Mazo</span>
+                  <span className="text-[9px] font-medium text-[var(--md-on-surface-variant)]/80">Mazo</span>
                 </div>
               )}
 
@@ -861,7 +861,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
               )}
 
               {totalRemaining === 0 && (
-                <div className="w-[54px] h-[78px] sm:w-[68px] sm:h-[98px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-[10px] font-semibold text-neutral-400 text-center px-1">
+                <div className="w-[54px] h-[78px] sm:w-[68px] sm:h-[98px] rounded-xl border border-dashed border-[var(--md-outline-variant)]/65 flex items-center justify-center text-[10px] font-semibold text-[var(--md-on-surface-variant)]/80 text-center px-1">
                   Sin mazo
                 </div>
               )}
@@ -874,7 +874,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   soundService.step();
                   online.sendAction({ type: 'brisca:swap' });
                 }}
-                className="min-h-[34px] px-2.5 rounded-xl bg-amber-400 text-neutral-950 border border-neutral-950 text-[11px] font-extrabold shadow-sm active:scale-[0.96] transition-transform animate-tile-pop"
+                className="min-h-[34px] px-2.5 rounded-xl bg-amber-400 text-[#161d1c] border border-[var(--md-tertiary)] text-[11px] font-extrabold shadow-sm active:scale-[0.96] transition-transform animate-tile-pop"
               >
                 Cambiar {onlineState.canSwapRank}
               </button>
@@ -892,7 +892,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
             }`}
           >
             <div className="flex flex-col items-center gap-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]/80">
                 Rival
               </span>
               {onlineState.opponentPlayed ? (
@@ -900,12 +900,12 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   animClass: 'animate-card-deal',
                 })
               ) : (
-                <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-[var(--md-outline-variant)]/65" />
               )}
             </div>
 
             <div className="flex flex-col items-center gap-1">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]/80">
                 Tú
               </span>
               {onlineState.myPlayed ? (
@@ -913,15 +913,15 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   animClass: 'animate-card-deal',
                 })
               ) : (
-                <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-[var(--md-outline-variant)]/65" />
               )}
             </div>
           </div>
 
           {onlineState.phase === 'finished' && (
-            <div className="absolute inset-0 z-30 flex items-center justify-center bg-neutral-100/85 dark:bg-[#0f0f0f]/85 backdrop-blur-sm p-3">
-              <div className="w-full max-w-xs rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 text-center shadow-xl space-y-3 animate-tile-pop">
-                <div className="text-lg font-bold text-neutral-950 dark:text-white">
+            <div className="absolute inset-0 z-30 flex items-center justify-center bg-[var(--md-surface-container-high)]/85 bg-[var(--md-surface)]/85 backdrop-blur-sm p-3">
+              <div className="w-full max-w-xs rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-5 text-center shadow-xl space-y-3 animate-tile-pop">
+                <div className="text-lg font-bold text-[var(--md-on-surface)]">
                   {onlineState.winner === 'me'
                     ? '¡Has ganado la Brisca!'
                     : onlineState.winner === 'opponent'
@@ -929,15 +929,15 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                     : '¡Empate exacto!'}
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-2.5">
-                    <div className="text-neutral-500 dark:text-neutral-400">Tus puntos</div>
-                    <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+                  <div className="rounded-xl bg-[var(--md-surface-container-high)]/80 p-2.5">
+                    <div className="text-[var(--md-on-surface-variant)]">Tus puntos</div>
+                    <div className="font-mono-tabular text-lg font-bold text-[var(--md-on-surface)]">
                       {onlineState.myPoints}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-2.5">
-                    <div className="text-neutral-500 dark:text-neutral-400">Rival</div>
-                    <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+                  <div className="rounded-xl bg-[var(--md-surface-container-high)]/80 p-2.5">
+                    <div className="text-[var(--md-on-surface-variant)]">Rival</div>
+                    <div className="font-mono-tabular text-lg font-bold text-[var(--md-on-surface)]">
                       {onlineState.opponentPoints}
                     </div>
                   </div>
@@ -949,7 +949,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                     soundService.tap();
                     online.sendAction({ type: 'room:rematch' });
                   }}
-                  className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   <IconRefresh className="w-4 h-4" />
                   {onlineState.myRematchVoted
@@ -984,33 +984,33 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
   return (
     <div className="w-full h-full max-w-2xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 gap-1 sm:gap-1.5 overflow-hidden">
       {/* Top Scoreboard HUD */}
-      <div className="shrink-0 grid grid-cols-3 items-center py-1 px-2.5 rounded-2xl bg-white/80 dark:bg-[#171717]/80 border border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 grid grid-cols-3 items-center py-1 px-2.5 rounded-2xl bg-[var(--md-surface-container-low)]/80 border border-[var(--md-outline-variant)]/45">
         <div>
-          <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+          <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] leading-tight">
             Tú ({playerTricks} bazas)
           </div>
-          <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+          <div className="font-mono-tabular text-base sm:text-xl font-bold text-[var(--md-on-surface)] leading-tight">
             {playerPoints} pts
           </div>
         </div>
 
         <div className="text-center">
-          <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+          <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] leading-tight">
             Triunfo
           </div>
           <div className="inline-flex items-center justify-center gap-1 mt-0.5">
             <SpanishSuitSvg suit={trumpSuit} className="w-4 h-4 sm:w-5 sm:h-5" />
-            <span className="text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
+            <span className="text-xs sm:text-sm font-bold text-[var(--md-on-surface)]">
               {SUIT_LABELS[trumpSuit]}
             </span>
           </div>
         </div>
 
         <div className="text-right">
-          <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 leading-tight">
+          <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] leading-tight">
             IA ({aiTricks} bazas)
           </div>
-          <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+          <div className="font-mono-tabular text-base sm:text-xl font-bold text-[var(--md-on-surface)] leading-tight">
             {aiPoints} pts
           </div>
         </div>
@@ -1033,10 +1033,10 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
         </div>
 
         <div className="text-right">
-          <div className="text-xs sm:text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+          <div className="text-xs sm:text-sm font-semibold text-[var(--md-on-surface)]">
             {statusMsg}
           </div>
-          <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 font-mono-tabular">
+          <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] font-mono-tabular">
             Mazo: {remainingStackCount} cartas
           </div>
         </div>
@@ -1047,10 +1047,10 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
         {isShuffling ? (
           <div className="w-full flex flex-col items-center justify-center gap-3">
             <div className="relative w-24 h-24 flex items-center justify-center">
-              <div className="absolute w-14 h-20 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-left" />
-              <div className="absolute w-14 h-20 rounded-xl bg-neutral-800 dark:bg-neutral-300 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-right" />
+              <div className="absolute w-14 h-20 rounded-xl bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border-2 border-[var(--md-tertiary)] shadow-md animate-shuffle-left" />
+              <div className="absolute w-14 h-20 rounded-xl bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border-2 border-[var(--md-tertiary)] shadow-md animate-shuffle-right" />
             </div>
-            <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
+            <p className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
               Barajando 40 cartas españolas...
             </p>
           </div>
@@ -1063,11 +1063,11 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   <div className="flex flex-col items-center gap-0.5">
                     <div className="relative">
                       {renderCardBack('w-[50px] h-[74px] sm:w-[64px] sm:h-[94px]')}
-                      <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-white/95 dark:bg-neutral-900/95 font-mono-tabular text-[10px] font-bold text-neutral-900 dark:text-white">
+                      <span className="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-[var(--md-surface-container)]/95 font-mono-tabular text-[10px] font-bold text-[var(--md-on-surface)]">
                         {deck.length}
                       </span>
                     </div>
-                    <span className="text-[9px] font-medium text-neutral-400">Mazo</span>
+                    <span className="text-[9px] font-medium text-[var(--md-on-surface-variant)]/80">Mazo</span>
                   </div>
                 )}
 
@@ -1085,7 +1085,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                 )}
 
                 {remainingStackCount === 0 && (
-                  <div className="w-[54px] h-[78px] sm:w-[68px] sm:h-[98px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-[10px] font-semibold text-neutral-400 text-center px-1">
+                  <div className="w-[54px] h-[78px] sm:w-[68px] sm:h-[98px] rounded-xl border border-dashed border-[var(--md-outline-variant)]/65 flex items-center justify-center text-[10px] font-semibold text-[var(--md-on-surface-variant)]/80 text-center px-1">
                     Sin mazo
                   </div>
                 )}
@@ -1095,7 +1095,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                 <button
                   type="button"
                   onClick={handleSoloSwap}
-                  className="min-h-[34px] px-2.5 rounded-xl bg-amber-400 text-neutral-950 border border-neutral-950 text-[11px] font-extrabold shadow-sm active:scale-[0.96] transition-transform animate-tile-pop"
+                  className="min-h-[34px] px-2.5 rounded-xl bg-amber-400 text-[#161d1c] border border-[var(--md-tertiary)] text-[11px] font-extrabold shadow-sm active:scale-[0.96] transition-transform animate-tile-pop"
                 >
                   Cambiar {soloSwapRank}
                 </button>
@@ -1113,24 +1113,24 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
               }`}
             >
               <div className="flex flex-col items-center gap-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]/80">
                   IA
                 </span>
                 {aiPlayed ? (
                   renderSpanishCard(aiPlayed, trumpSuit, { animClass: 'animate-card-deal' })
                 ) : (
-                  <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                  <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-[var(--md-outline-variant)]/65" />
                 )}
               </div>
 
               <div className="flex flex-col items-center gap-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]/80">
                   Tú
                 </span>
                 {playerPlayed ? (
                   renderSpanishCard(playerPlayed, trumpSuit, { animClass: 'animate-card-deal' })
                 ) : (
-                  <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700/80" />
+                  <div className="w-[62px] h-[90px] sm:w-[84px] sm:h-[122px] rounded-xl border border-dashed border-[var(--md-outline-variant)]/65" />
                 )}
               </div>
             </div>
@@ -1139,9 +1139,9 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
 
         {/* Match End Overlay */}
         {turn === 'finished' && (
-          <div className="absolute inset-0 z-30 flex items-center justify-center bg-neutral-100/85 dark:bg-[#0f0f0f]/85 backdrop-blur-sm p-3">
-            <div className="w-full max-w-xs rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 text-center shadow-xl space-y-3 animate-tile-pop">
-              <div className="text-lg font-bold text-neutral-950 dark:text-white">
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[var(--md-surface-container-high)]/85 bg-[var(--md-surface)]/85 backdrop-blur-sm p-3">
+            <div className="w-full max-w-xs rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-5 text-center shadow-xl space-y-3 animate-tile-pop">
+              <div className="text-lg font-bold text-[var(--md-on-surface)]">
                 {forfeited
                   ? 'Derrota por inactividad (2 turnos)'
                   : playerPoints > aiPoints
@@ -1151,15 +1151,15 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
                   : '¡Empate exacto!'}
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-2.5">
-                  <div className="text-neutral-500 dark:text-neutral-400">Tus puntos</div>
-                  <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+                <div className="rounded-xl bg-[var(--md-surface-container-high)]/80 p-2.5">
+                  <div className="text-[var(--md-on-surface-variant)]">Tus puntos</div>
+                  <div className="font-mono-tabular text-lg font-bold text-[var(--md-on-surface)]">
                     {playerPoints}
                   </div>
                 </div>
-                <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 p-2.5">
-                  <div className="text-neutral-500 dark:text-neutral-400">Puntos IA</div>
-                  <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+                <div className="rounded-xl bg-[var(--md-surface-container-high)]/80 p-2.5">
+                  <div className="text-[var(--md-on-surface-variant)]">Puntos IA</div>
+                  <div className="font-mono-tabular text-lg font-bold text-[var(--md-on-surface)]">
                     {aiPoints}
                   </div>
                 </div>
@@ -1167,7 +1167,7 @@ export const BriscaGame: React.FC<BriscaGameProps> = ({
               <button
                 type="button"
                 onClick={startNewGame}
-                className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold flex items-center justify-center gap-2"
+                className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-bold flex items-center justify-center gap-2"
               >
                 <IconRefresh className="w-4 h-4" />
                 Jugar otra

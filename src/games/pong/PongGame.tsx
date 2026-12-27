@@ -613,7 +613,7 @@ export const PongGame: React.FC<PongGameProps> = ({
       )}
 
       <div className="shrink-0 flex items-center justify-between py-1">
-        <span className="text-xs text-neutral-500 dark:text-neutral-400">
+        <span className="text-xs text-[var(--md-on-surface-variant)]">
           {mode === 'online'
             ? myOnlineSeat === 0
               ? 'Tú: Pala Izquierda · W/S, ↑/↓ o arrastra'
@@ -632,7 +632,7 @@ export const PongGame: React.FC<PongGameProps> = ({
               setPaused((p) => !p);
             }
           }}
-          className="min-h-[38px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100"
+          className="min-h-[38px] px-3 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)]"
         >
           {activePaused ? 'Reanudar' : 'Pausar'}
         </button>
@@ -640,7 +640,7 @@ export const PongGame: React.FC<PongGameProps> = ({
 
       <div
         ref={containerRef}
-        className="flex-1 min-h-0 relative rounded-3xl overflow-hidden border border-neutral-200 dark:border-neutral-800 shadow-sm my-0.5"
+        className="flex-1 min-h-0 relative rounded-3xl overflow-hidden border border-[var(--md-outline-variant)]/45 shadow-sm my-0.5"
       >
         <canvas
           ref={canvasRef}
@@ -651,7 +651,7 @@ export const PongGame: React.FC<PongGameProps> = ({
         />
 
         {activeWinner && (
-          <div className="absolute inset-0 bg-neutral-950/75 backdrop-blur-sm flex flex-col items-center justify-center gap-4 p-6 text-center">
+          <div className="absolute inset-0 bg-[var(--md-tertiary)]/75 backdrop-blur-sm flex flex-col items-center justify-center gap-4 p-6 text-center">
             <div className="text-xl font-bold text-white">
               {mode === 'online'
                 ? (activeWinner === 'left' && myOnlineSeat === 0) ||
@@ -666,7 +666,7 @@ export const PongGame: React.FC<PongGameProps> = ({
                 ? '¡Victoria!'
                 : 'Gana la IA'}
             </div>
-            <div className="font-mono-tabular text-2xl font-bold text-neutral-200">
+            <div className="font-mono-tabular text-2xl font-bold text-[var(--md-on-surface)]">
               {mode === 'online' && onlineState
                 ? `${onlineState.leftScore} — ${onlineState.rightScore}`
                 : `${scores.left} — ${scores.right}`}
@@ -682,7 +682,7 @@ export const PongGame: React.FC<PongGameProps> = ({
                   resetMatch();
                 }
               }}
-              className="min-h-[46px] px-5 rounded-xl bg-white text-neutral-950 text-xs font-semibold flex items-center gap-2 disabled:opacity-60"
+              className="min-h-[46px] px-5 rounded-full bg-[#80d5d4] text-[#003737] text-xs font-semibold hover:opacity-92 flex items-center gap-2 disabled:opacity-60"
             >
               <IconRefresh className="w-4 h-4" />
               {mode === 'online' && onlineState

@@ -58,7 +58,7 @@ const PokerCardView: React.FC<{ card?: PokerCardDTO; faceDown?: boolean; small?:
       <div
         className={`${
           small ? 'w-7 h-10 sm:w-8 sm:h-11' : 'w-11 h-16 sm:w-14 sm:h-20'
-        } rounded-lg border border-neutral-500 bg-neutral-900 dark:bg-neutral-800 flex items-center justify-center text-[10px] font-bold text-neutral-500 select-none`}
+        } rounded-lg border border-[var(--md-outline)]/65 bg-[var(--md-tertiary)] bg-[var(--md-surface-container-high)] flex items-center justify-center text-[10px] font-bold text-[var(--md-on-surface-variant)] select-none`}
       >
         ★
       </div>
@@ -70,8 +70,8 @@ const PokerCardView: React.FC<{ card?: PokerCardDTO; faceDown?: boolean; small?:
     <div
       className={`${
         small ? 'w-7 h-10 p-0.5' : 'w-11 h-16 sm:w-14 sm:h-20 p-1 sm:p-1.5'
-      } rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 flex flex-col justify-between shadow-sm select-none ${
-        meta.red ? 'text-rose-600 dark:text-rose-400' : 'text-neutral-900 dark:text-white'
+      } rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] flex flex-col justify-between shadow-sm select-none ${
+        meta.red ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--md-on-surface)]'
       }`}
     >
       <span className={`${small ? 'text-[9px]' : 'text-[10px] sm:text-[11px]'} font-extrabold leading-none`}>{r}</span>
@@ -678,11 +678,11 @@ export const PokerGame: React.FC<PokerGameProps> = ({
 
       const pokerLobbyExtra =
         online.room && onlineState ? (
-          <div className="space-y-2.5 pt-1 border-t border-neutral-200 dark:border-neutral-800">
+          <div className="space-y-2.5 pt-1 border-t border-[var(--md-outline-variant)]/45">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-neutral-500 dark:text-neutral-400">
+              <span className="text-[var(--md-on-surface-variant)]">
                 Tu cartera:{' '}
-                <strong className="font-mono-tabular text-neutral-950 dark:text-white">
+                <strong className="font-mono-tabular text-[var(--md-on-surface)]">
                   {chips.toLocaleString('es-ES')} Xoin
                 </strong>
               </span>
@@ -693,7 +693,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                     soundService.win();
                     onChipsChange(storageService.claimRescueXoin('Rescate Póker'));
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-bold"
+                  className="px-2.5 py-1 rounded-lg bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[11px] font-bold"
                 >
                   +50 Xoin
                 </button>
@@ -701,7 +701,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
                 <span>Entrada de la mesa (ciegas {blinds.sb}/{blinds.bb})</span>
                 {!isLobbyHost && <span>Solo anfitrión</span>}
               </div>
@@ -719,8 +719,8 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                       }}
                       className={`min-h-[36px] rounded-xl font-mono-tabular text-xs font-bold border transition-colors ${
                         active
-                          ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                          : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200'
+                          ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                          : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]'
                       } disabled:opacity-65`}
                     >
                       {val} Xoin
@@ -783,19 +783,19 @@ export const PokerGame: React.FC<PokerGameProps> = ({
               key={p.seat}
               className={`rounded-xl border p-1.5 text-center text-[11px] ${
                 onlineState.turnSeat === p.seat
-                  ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                  ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
                   : onlineState.winnerSeats.includes(p.seat)
                   ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                  : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
               } ${p.folded || p.busted ? 'opacity-55' : ''}`}
             >
               <div className="font-bold leading-tight">
                 J{p.seat + 1} {onlineState.dealerSeat === p.seat ? 'Ⓓ' : ''}
               </div>
-              <div className="font-mono-tabular text-[10px] font-semibold text-neutral-700 dark:text-neutral-300">
+              <div className="font-mono-tabular text-[10px] font-semibold text-[var(--md-on-surface-variant)]">
                 {p.chips} X
               </div>
-              <div className="text-[9px] text-neutral-500 truncate">
+              <div className="text-[9px] text-[var(--md-on-surface-variant)] truncate">
                 {p.lastAction ?? (p.busted ? 'Eliminado' : '—')}
               </div>
               {p.revealedCards && (
@@ -836,7 +836,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                 type="button"
                 disabled={onlineState.myRematchVoted || chips < onlineState.buyIn}
                 onClick={() => online.sendAction({ type: 'room:rematch' })}
-                className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer"
               >
                 {onlineState.myRematchVoted
                   ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
@@ -852,14 +852,14 @@ export const PokerGame: React.FC<PokerGameProps> = ({
               <button
                 type="button"
                 onClick={() => online.sendAction({ type: 'poker:next_hand' })}
-                className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold cursor-pointer"
               >
                 Siguiente mano
               </button>
               <button
                 type="button"
                 onClick={cashOutOnlineAndLeave}
-                className="min-h-[40px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-bold text-[var(--md-on-surface)] cursor-pointer"
               >
                 Cobrar ({me?.chips ?? 0} Xoin) y salir
               </button>
@@ -884,7 +884,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                   soundService.tap();
                   online.sendAction({ type: 'poker:action', action: 'check_call' });
                 }}
-                className="min-h-[40px] px-3.5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold cursor-pointer"
               >
                 {toCall === 0 ? 'Pasar (Check)' : `Igualar ${Math.min(me.chips, toCall)}`}
               </button>
@@ -899,7 +899,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                     raiseTo: onlineState.currentBet + onlineState.minRaise * 2,
                   });
                 }}
-                className="min-h-[40px] px-3.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                className="min-h-[40px] px-3.5 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold disabled:opacity-40 cursor-pointer"
               >
                 Subir +{onlineState.minRaise * 2}
               </button>
@@ -909,7 +909,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                   soundService.tap();
                   online.sendAction({ type: 'poker:action', action: 'allin' });
                 }}
-                className="min-h-[40px] px-3.5 rounded-xl bg-amber-500 text-neutral-950 text-xs font-black cursor-pointer"
+                className="min-h-[40px] px-3.5 rounded-xl bg-amber-500 text-[var(--md-on-surface)] text-xs font-black cursor-pointer"
               >
                 All-In ({me.chips})
               </button>
@@ -930,23 +930,23 @@ export const PokerGame: React.FC<PokerGameProps> = ({
 
     return (
       <div className="w-full max-w-lg mx-auto py-4 px-2">
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 space-y-4 shadow-sm">
+        <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-5 space-y-4 shadow-sm">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-neutral-950 dark:text-white">
+              <h2 className="text-base sm:text-lg font-bold text-[var(--md-on-surface)]">
                 Mesa de Póker Texas Hold&apos;em
               </h2>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+              <p className="text-xs text-[var(--md-on-surface-variant)] mt-0.5">
                 Entra con tus Xoin contra 3 bots. Puedes retirarte y cobrar al acabar cualquier mano.
               </p>
             </div>
-            <span className="rounded-xl bg-neutral-100 dark:bg-neutral-900 px-3 py-1.5 font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white shrink-0">
+            <span className="rounded-xl bg-[var(--md-surface-container-high)] px-3 py-1.5 font-mono-tabular text-xs font-bold text-[var(--md-on-surface)] shrink-0">
               {chips.toLocaleString('es-ES')} Xoin
             </span>
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
               Elige entrada de mesa (Buy-in)
             </div>
             <div className="grid grid-cols-4 gap-2">
@@ -960,8 +960,8 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                   }}
                   className={`min-h-[42px] rounded-xl font-mono-tabular text-xs font-bold border transition-colors ${
                     aiBuyIn === val
-                      ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                      : 'border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                      ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                      : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
                   }`}
                 >
                   {val} Xoin
@@ -970,11 +970,11 @@ export const PokerGame: React.FC<PokerGameProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl bg-neutral-100 dark:bg-neutral-900 px-3 py-2.5 flex items-center justify-between text-xs">
-            <span className="text-neutral-600 dark:text-neutral-300">
+          <div className="rounded-xl bg-[var(--md-surface-container-high)] px-3 py-2.5 flex items-center justify-between text-xs">
+            <span className="text-[var(--md-on-surface-variant)]">
               Ciegas iniciales: <strong className="font-mono-tabular">{blinds.sb}/{blinds.bb}</strong>
             </span>
-            <span className="text-neutral-600 dark:text-neutral-300">
+            <span className="text-[var(--md-on-surface-variant)]">
               3 bots con <strong className="font-mono-tabular">{aiBuyIn} Xoin</strong>
             </span>
           </div>
@@ -993,7 +993,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                     soundService.win();
                     onChipsChange(storageService.claimRescueXoin('Rescate Póker'));
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-bold shrink-0"
+                  className="px-2.5 py-1 rounded-lg bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[11px] font-bold shrink-0"
                 >
                   +50 Xoin
                 </button>
@@ -1006,8 +1006,8 @@ export const PokerGame: React.FC<PokerGameProps> = ({
             onClick={enterAiTable}
             className={`w-full min-h-[46px] rounded-xl text-sm font-bold transition-transform active:scale-[0.98] ${
               canAfford
-                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                : 'bg-neutral-300 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-400'
+                ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                : 'bg-[var(--md-surface-container-highest)] text-[var(--md-on-surface-variant)] bg-[var(--md-surface-container-high)] text-[var(--md-on-surface-variant)]'
             }`}
           >
             Entrar a la mesa (-{aiBuyIn} Xoin)
@@ -1037,17 +1037,17 @@ export const PokerGame: React.FC<PokerGameProps> = ({
             key={s}
             className={`rounded-xl border p-1.5 text-center text-[11px] ${
               local.turnSeat === s
-                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
+                ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
                 : local.winnerSeats.includes(s)
                 ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
-                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
             } ${p.folded || p.busted ? 'opacity-55' : ''}`}
           >
             <div className="font-bold leading-tight">
               {s === 0 ? 'Tú' : `Bot ${s}`} {local.dealerSeat === s ? 'Ⓓ' : ''}
             </div>
             <div className="font-mono-tabular text-[10px] font-semibold">{p.chips} X</div>
-            <div className="text-[9px] text-neutral-500 truncate">{p.lastAction ?? '—'}</div>
+            <div className="text-[9px] text-[var(--md-on-surface-variant)] truncate">{p.lastAction ?? '—'}</div>
             {showRevealed && s !== 0 && !p.folded && !p.busted && (
               <div className="flex justify-center gap-0.5 mt-0.5">
                 {p.cards.map((c) => (
@@ -1085,14 +1085,14 @@ export const PokerGame: React.FC<PokerGameProps> = ({
             <button
               type="button"
               onClick={() => setLocal((prev) => dealNewLocalHand(prev))}
-              className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold cursor-pointer"
             >
               Siguiente mano
             </button>
             <button
               type="button"
               onClick={cashOutAiAndExit}
-              className="min-h-[40px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-bold text-neutral-900 dark:text-white cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-bold text-[var(--md-on-surface)] cursor-pointer"
             >
               Cobrar ({me.chips} Xoin) y salir
             </button>
@@ -1107,7 +1107,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                 statsRecordedRef.current = false;
                 setAiStage('setup');
               }}
-              className="min-h-[40px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs sm:text-sm font-semibold cursor-pointer"
+              className="min-h-[40px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold cursor-pointer"
             >
               Nueva mesa
             </button>
@@ -1132,7 +1132,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                 soundService.tap();
                 actLocal(0, 'check_call');
               }}
-              className="min-h-[40px] px-3.5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
+              className="min-h-[40px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold cursor-pointer"
             >
               {toCall === 0 ? 'Pasar' : `Igualar ${Math.min(me.chips, toCall)}`}
             </button>
@@ -1143,7 +1143,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                 soundService.tap();
                 actLocal(0, 'raise', local.currentBet + raiseStep);
               }}
-              className="min-h-[40px] px-3.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-40 cursor-pointer"
+              className="min-h-[40px] px-3.5 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold disabled:opacity-40 cursor-pointer"
             >
               Subir +{raiseStep}
             </button>
@@ -1153,7 +1153,7 @@ export const PokerGame: React.FC<PokerGameProps> = ({
                 soundService.tap();
                 actLocal(0, 'allin');
               }}
-              className="min-h-[40px] px-3.5 rounded-xl bg-amber-500 text-neutral-950 text-xs font-black cursor-pointer"
+              className="min-h-[40px] px-3.5 rounded-xl bg-amber-500 text-[var(--md-on-surface)] text-xs font-black cursor-pointer"
             >
               All-In ({me.chips})
             </button>

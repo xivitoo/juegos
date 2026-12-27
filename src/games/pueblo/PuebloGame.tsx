@@ -265,15 +265,15 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
       }}
       className={`w-full text-left px-3 py-2 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
         disabled
-          ? 'opacity-45 border-neutral-200 dark:border-neutral-800'
-          : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-900/70'
+          ? 'opacity-45 border-[var(--md-outline-variant)]/45'
+          : 'border-[var(--md-outline-variant)]/45 hover:bg-[var(--md-surface-container)]'
       }`}
     >
       <div className="min-w-0">
-        <div className="text-xs font-bold text-neutral-900 dark:text-neutral-100 leading-tight">
+        <div className="text-xs font-bold text-[var(--md-on-surface)] leading-tight">
           {label}
         </div>
-        <div className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-snug">
+        <div className="text-[11px] text-[var(--md-on-surface-variant)] leading-snug">
           {hint}
         </div>
       </div>
@@ -281,13 +281,13 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
         aria-hidden="true"
         className={`shrink-0 inline-flex items-center w-10 h-6 rounded-full p-0.5 transition-colors ${
           checked
-            ? 'bg-neutral-900 dark:bg-white justify-end'
-            : 'bg-neutral-300 dark:bg-neutral-700 justify-start'
+            ? 'bg-[var(--md-tertiary)] justify-end'
+            : 'bg-[var(--md-surface-container-highest)] justify-start'
         }`}
       >
         <span
           className={`w-5 h-5 rounded-full ${
-            checked ? 'bg-white dark:bg-neutral-950' : 'bg-white dark:bg-neutral-300'
+            checked ? 'bg-[var(--md-surface-container-low)]' : 'bg-white dark:bg-[var(--md-surface-container-highest)]'
           }`}
         />
       </span>
@@ -298,7 +298,7 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
     <div className="space-y-3 text-left">
       {!readOnly && (
         <div className="space-y-1.5">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
             Preajustes rápidos
           </div>
           <div className="grid grid-cols-3 gap-1.5">
@@ -308,7 +308,7 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
                 soundService.tap();
                 onPreset('classic');
               }}
-              className="min-h-[38px] px-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-[11px] font-bold text-neutral-900 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="min-h-[38px] px-2 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] text-[11px] font-bold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]"
             >
               Clásico
             </button>
@@ -318,7 +318,7 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
                 soundService.tap();
                 onPreset('chaos');
               }}
-              className="min-h-[38px] px-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-[11px] font-bold text-neutral-900 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="min-h-[38px] px-2 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] text-[11px] font-bold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]"
             >
               Todos los roles
             </button>
@@ -328,7 +328,7 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
                 soundService.tap();
                 onPreset('mystery');
               }}
-              className="min-h-[38px] px-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-[11px] font-bold text-neutral-900 dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="min-h-[38px] px-2 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] text-[11px] font-bold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]"
             >
               Misterio
             </button>
@@ -339,21 +339,21 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
       {/* Role counts */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
             Selección de roles
           </span>
-          <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+          <span className="text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
             Aldeanos automáticos: {villagersCount}
           </span>
         </div>
 
         {/* Wolf stepper */}
-        <div className="px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/60 flex items-center justify-between gap-2">
+        <div className="px-3 py-2 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-xs font-bold text-neutral-950 dark:text-white">
+            <div className="text-xs font-bold text-[var(--md-on-surface)]">
               Lobos ({effectiveNorm.wolfCount})
             </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]">
               Máx. {maxWolves} para mantener el equilibrio
             </div>
           </div>
@@ -367,7 +367,7 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
                   onChange({ wolfCount: Math.max(1, effectiveNorm.wolfCount - 1) });
                 }}
                 aria-label="Reducir lobos"
-                className="h-9 w-9 rounded-lg border border-neutral-300 dark:border-neutral-700 font-bold text-sm disabled:opacity-35"
+                className="h-9 w-9 rounded-lg border border-[var(--md-outline-variant)]/65 font-bold text-sm disabled:opacity-35"
               >
                 −
               </button>
@@ -382,7 +382,7 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
                   onChange({ wolfCount: Math.min(maxWolves, effectiveNorm.wolfCount + 1) });
                 }}
                 aria-label="Aumentar lobos"
-                className="h-9 w-9 rounded-lg border border-neutral-300 dark:border-neutral-700 font-bold text-sm disabled:opacity-35"
+                className="h-9 w-9 rounded-lg border border-[var(--md-outline-variant)]/65 font-bold text-sm disabled:opacity-35"
               >
                 +
               </button>
@@ -410,8 +410,8 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
               onClick={() => toggleRole(item.key)}
               className={`min-h-[42px] px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-1.5 transition-colors ${
                 item.active
-                  ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-950'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-neutral-700 dark:text-neutral-300 disabled:opacity-40'
+                  ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                  : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] text-[var(--md-on-surface-variant)] disabled:opacity-40'
               }`}
             >
               <span className="truncate">{item.label}</span>
@@ -431,7 +431,7 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
 
       {/* Role Powers */}
       <div className="space-y-1.5">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
           Poderes y reglas
         </div>
 
@@ -439,11 +439,11 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
         <div
           className={`px-3 py-2 rounded-xl border space-y-1.5 ${
             effectiveNorm.seerCount === 0
-              ? 'opacity-45 border-neutral-200 dark:border-neutral-800'
-              : 'border-neutral-200 dark:border-neutral-800'
+              ? 'opacity-45 border-[var(--md-outline-variant)]/45'
+              : 'border-[var(--md-outline-variant)]/45'
           }`}
         >
-          <div className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+          <div className="text-xs font-bold text-[var(--md-on-surface)]">
             Poder de la Vidente
           </div>
           <div className="grid grid-cols-2 gap-1.5">
@@ -456,8 +456,8 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
               }}
               className={`min-h-[34px] px-2 rounded-lg text-[11px] font-bold border ${
                 effectiveNorm.seerMode === 'exact_role'
-                  ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-950'
-                  : 'border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                  ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                  : 'border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface-variant)]'
               }`}
             >
               Ver rol exacto
@@ -471,8 +471,8 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
               }}
               className={`min-h-[34px] px-2 rounded-lg text-[11px] font-bold border ${
                 effectiveNorm.seerMode === 'team_only'
-                  ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-950'
-                  : 'border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300'
+                  ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                  : 'border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface-variant)]'
               }`}
             >
               Solo Lobo / Pueblo
@@ -544,9 +544,9 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
         />
 
         {isOnline && (
-          <div className="px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-2">
+          <div className="px-3 py-2 rounded-xl border border-[var(--md-outline-variant)]/45 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-bold text-neutral-900 dark:text-neutral-100">
+              <span className="font-bold text-[var(--md-on-surface)]">
                 Tiempo de Noche
               </span>
               <div className="flex gap-1">
@@ -561,8 +561,8 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
                     }}
                     className={`h-8 px-2.5 rounded-lg text-[11px] font-bold border ${
                       effectiveNorm.nightSeconds === sec
-                        ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-950'
-                        : 'border-neutral-200 dark:border-neutral-700'
+                        ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                        : 'border-[var(--md-outline-variant)]/45'
                     }`}
                   >
                     {sec}s
@@ -571,7 +571,7 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
               </div>
             </div>
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-bold text-neutral-900 dark:text-neutral-100">
+              <span className="font-bold text-[var(--md-on-surface)]">
                 Tiempo de Día
               </span>
               <div className="flex gap-1">
@@ -586,8 +586,8 @@ const PuebloConfigMenu: React.FC<PuebloConfigMenuProps> = ({
                     }}
                     className={`h-8 px-2.5 rounded-lg text-[11px] font-bold border ${
                       effectiveNorm.daySeconds === sec
-                        ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-950'
-                        : 'border-neutral-200 dark:border-neutral-700'
+                        ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                        : 'border-[var(--md-outline-variant)]/45'
                     }`}
                   >
                     {sec}s
@@ -945,30 +945,30 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
       );
 
       const lobbyExtra = online.room ? (
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/50 overflow-hidden">
+        <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 overflow-hidden">
           <button
             type="button"
             onClick={() => {
               soundService.tap();
               setOnlineConfigOpen((v) => !v);
             }}
-            className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-neutral-100/70 dark:hover:bg-neutral-800/60"
+            className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[var(--md-surface-container-high)]/70 hover:bg-[var(--md-surface-container-high)]/60"
           >
             <div className="min-w-0">
-              <div className="text-xs font-bold text-neutral-950 dark:text-white">
+              <div className="text-xs font-bold text-[var(--md-on-surface)]">
                 {isHost ? 'Configurar roles y poderes' : 'Roles y poderes de la sala'}
               </div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+              <div className="text-[11px] text-[var(--md-on-surface-variant)] truncate">
                 {summary}
               </div>
             </div>
-            <span className="text-[11px] font-bold text-neutral-700 dark:text-neutral-200 shrink-0">
+            <span className="text-[11px] font-bold text-[var(--md-on-surface-variant)] shrink-0">
               {onlineConfigOpen ? 'Ocultar' : isHost ? 'Editar' : 'Ver'}
             </span>
           </button>
 
           {onlineConfigOpen && (
-            <div className="p-3 border-t border-neutral-200 dark:border-neutral-800 max-h-72 overflow-y-auto native-scroll bg-white dark:bg-[#171717]">
+            <div className="p-3 border-t border-[var(--md-outline-variant)]/45 max-h-72 overflow-y-auto native-scroll bg-[var(--md-surface-container-low)]">
               <PuebloConfigMenu
                 config={lobbyCfg}
                 capacity={12}
@@ -1038,9 +1038,9 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
         />
 
         {/* Role & Phase Header */}
-        <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3 flex items-center justify-between gap-2">
+        <div className="shrink-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-3 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
               {onlineState.phase === 'night'
                 ? `Noche ${onlineState.dayNumber} · ${onlineState.timeLeft}s`
                 : onlineState.phase === 'hunter_revenge'
@@ -1049,12 +1049,12 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 ? `Día ${onlineState.dayNumber} · ${onlineState.timeLeft}s`
                 : 'Partida finalizada'}
             </div>
-            <div className="text-sm font-extrabold text-neutral-950 dark:text-white truncate">
+            <div className="text-sm font-extrabold text-[var(--md-on-surface)] truncate">
               {hideRole ? 'Rol oculto' : `Tu rol: ${ROLE_LABELS[onlineState.myRole]}`}
               {!aliveMe && ' (Eliminado)'}
             </div>
             {!hideRole && (
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+              <div className="text-[11px] text-[var(--md-on-surface-variant)] truncate">
                 {buildRoleDescription(onlineState.myRole, onlineState.config)}
               </div>
             )}
@@ -1062,7 +1062,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
           <button
             type="button"
             onClick={() => setHideRole((v) => !v)}
-            className="min-h-[38px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs font-semibold shrink-0"
+            className="min-h-[38px] px-3 rounded-xl border border-[var(--md-outline-variant)]/45 text-xs font-semibold shrink-0"
           >
             {hideRole ? 'Ver rol' : 'Ocultar'}
           </button>
@@ -1086,12 +1086,12 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
             </div>
           )}
 
-        <div className="shrink-0 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 py-2 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+        <div className="shrink-0 rounded-xl bg-[var(--md-surface-container-high)] border border-[var(--md-outline-variant)]/45 px-3 py-2 text-xs font-semibold text-[var(--md-on-surface)]">
           {onlineState.lastDawnText}
         </div>
 
         {/* Active Setup Summary Strip */}
-        <div className="shrink-0 text-[11px] text-neutral-500 dark:text-neutral-400 px-1 truncate">
+        <div className="shrink-0 text-[11px] text-[var(--md-on-surface-variant)] px-1 truncate">
           Aldea ({onlineState.players.length}J): {summarizeConfig(onlineState.config, onlineState.players.length)}
           {!onlineState.config.revealRoleOnDeath && ' · Roles ocultos al morir'}
         </div>
@@ -1111,8 +1111,8 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
 
         {/* Cupid Night 1 Action Bar */}
         {canNightAct && onlineState.myRole === 'cupid' && (
-          <div className="shrink-0 rounded-2xl border border-rose-300 dark:border-rose-800 bg-white dark:bg-[#171717] p-3 space-y-2 text-xs">
-            <div className="font-bold text-neutral-950 dark:text-white">
+          <div className="shrink-0 rounded-2xl border border-rose-300 dark:border-rose-800 bg-[var(--md-surface-container-low)] p-3 space-y-2 text-xs">
+            <div className="font-bold text-[var(--md-on-surface)]">
               Turno de Cupido (Noche 1): elige por nombre a 2 jugadores para enlazarlos
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -1135,7 +1135,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                       className={`min-h-[36px] px-3 rounded-xl border text-xs font-bold transition-colors ${
                         picked
                           ? 'border-rose-600 bg-rose-600 text-white'
-                          : 'border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200'
+                          : 'border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface)]'
                       }`}
                     >
                       {picked ? '💘 ' : ''}
@@ -1156,7 +1156,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                   cupidTargets: [cupidDraftSeats[0], cupidDraftSeats[1]],
                 });
               }}
-              className="w-full min-h-[42px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40"
+              className="w-full min-h-[42px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-40"
             >
               {cupidDraftSeats.length === 2
                 ? `Enlazar a ${getPlayerName(cupidDraftSeats[0])} y ${getPlayerName(cupidDraftSeats[1])}`
@@ -1167,8 +1167,8 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
 
         {/* Witch Night Action Bar */}
         {canNightAct && onlineState.myRole === 'witch' && (
-          <div className="shrink-0 rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] p-3 space-y-2 text-xs">
-            <div className="font-bold text-neutral-950 dark:text-white">
+          <div className="shrink-0 rounded-2xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] p-3 space-y-2 text-xs">
+            <div className="font-bold text-[var(--md-on-surface)]">
               Turno de la Bruja: elige tus pociones (opcional)
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1182,17 +1182,17 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                   className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold ${
                     onlineWitchHeal
                       ? 'border-emerald-600 bg-emerald-600 text-white'
-                      : 'border-neutral-300 dark:border-neutral-700'
+                      : 'border-[var(--md-outline-variant)]/65'
                   }`}
                 >
                   {onlineWitchHeal ? '✓ Poción de vida activa' : 'Usar poción de vida'}
                 </button>
               ) : (
-                <span className="text-[11px] text-neutral-400">Poción de vida agotada</span>
+                <span className="text-[11px] text-[var(--md-on-surface-variant)]/80">Poción de vida agotada</span>
               )}
 
               {onlineState.witchPoisonRemaining && (
-                <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                <span className="text-[11px] text-[var(--md-on-surface-variant)]">
                   {onlineWitchPoisonSeat !== null
                     ? `Veneno seleccionado: ${getPlayerName(onlineWitchPoisonSeat)}`
                     : 'Toca "Envenenar" en un jugador si deseas eliminarlo'}
@@ -1209,7 +1209,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                   witchPoisonSeat: onlineWitchPoisonSeat,
                 });
               }}
-              className="w-full min-h-[42px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+              className="w-full min-h-[42px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
             >
               Confirmar noche de Bruja
             </button>
@@ -1277,18 +1277,18 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                   key={p.seat}
                   className={`rounded-xl border p-2.5 flex flex-col justify-between gap-2 text-xs ${
                     !p.alive
-                      ? 'opacity-55 border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900'
+                      ? 'opacity-55 border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-high)]'
                       : isMe
-                      ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#1a1a1a]'
-                      : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717]'
+                      ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+                      : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
                   }`}
                 >
                   <div>
-                    <div className="font-bold text-neutral-950 dark:text-white truncate">
+                    <div className="font-bold text-[var(--md-on-surface)] truncate">
                       {p.name} {isMe ? '(Tú)' : ''}
                       {!hideRole && onlineState.myLoverSeat === p.seat && ' 💘'}
                     </div>
-                    <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                    <div className="text-[11px] text-[var(--md-on-surface-variant)]">
                       {!p.alive
                         ? `Muerto (${p.revealedRole ? ROLE_LABELS[p.revealedRole] : 'Rol oculto'})`
                         : p.revealedRole
@@ -1309,7 +1309,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                         soundService.tap();
                         online.sendAction({ type: 'pueblo:night_action', targetSeat: p.seat });
                       }}
-                      className="min-h-[38px] rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-bold"
+                      className="min-h-[38px] rounded-lg bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[11px] font-bold"
                     >
                       {onlineState.myRole === 'wolf'
                         ? 'Atacar'
@@ -1329,7 +1329,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                       className={`min-h-[38px] rounded-lg text-[11px] font-bold border ${
                         onlineWitchPoisonSeat === p.seat
                           ? 'bg-red-600 border-red-600 text-white'
-                          : 'border-neutral-300 dark:border-neutral-700'
+                          : 'border-[var(--md-outline-variant)]/65'
                       }`}
                     >
                       {onlineWitchPoisonSeat === p.seat ? '✓ Envenenar' : 'Envenenar'}
@@ -1356,7 +1356,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                         soundService.tap();
                         online.sendAction({ type: 'pueblo:vote', targetSeat: p.seat });
                       }}
-                      className="min-h-[38px] rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-bold"
+                      className="min-h-[38px] rounded-lg bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[11px] font-bold"
                     >
                       Votar linchar
                     </button>
@@ -1367,15 +1367,15 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
           </div>
 
           {/* Village Chat & Controls */}
-          <div className="shrink-0 lg:w-64 h-28 sm:h-36 lg:h-auto flex flex-col rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] overflow-hidden">
+          <div className="shrink-0 lg:w-64 h-28 sm:h-36 lg:h-auto flex flex-col rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] overflow-hidden">
             <div className="flex-1 min-h-0 overflow-y-auto native-scroll p-2.5 space-y-1 text-xs">
               {onlineState.chat.map((c) => (
                 <div
                   key={c.id}
                   className={
                     c.system
-                      ? 'font-semibold text-neutral-500 dark:text-neutral-400'
-                      : 'text-neutral-900 dark:text-neutral-100'
+                      ? 'font-semibold text-[var(--md-on-surface-variant)]'
+                      : 'text-[var(--md-on-surface)]'
                   }
                 >
                   {c.seat !== null && <span className="font-bold">{getPlayerName(c.seat)}: </span>}
@@ -1385,9 +1385,9 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
             </div>
 
             {onlineState.phase === 'day' && aliveMe && (
-              <div className="p-2 border-t border-neutral-100 dark:border-neutral-800 space-y-1.5">
+              <div className="p-2 border-t border-[var(--md-outline-variant)]/45 space-y-1.5">
                 {onlineState.myRole === 'mayor' && onlineState.config.mayorDoubleVote && (
-                  <div className="text-[10px] font-bold text-center text-neutral-600 dark:text-neutral-300">
+                  <div className="text-[10px] font-bold text-center text-[var(--md-on-surface-variant)]">
                     Poder de Alcalde: tu voto vale ×2
                   </div>
                 )}
@@ -1398,7 +1398,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                       soundService.tap();
                       online.sendAction({ type: 'pueblo:vote', targetSeat: 'skip' });
                     }}
-                    className="w-full min-h-[36px] rounded-lg border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold"
+                    className="w-full min-h-[36px] rounded-lg border border-[var(--md-outline-variant)]/45 text-[11px] font-semibold"
                   >
                     Omitir voto del día
                   </button>
@@ -1417,11 +1417,11 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     placeholder="Debate del pueblo..."
-                    className="flex-1 min-w-0 min-h-[38px] px-2.5 rounded-lg bg-neutral-50 dark:bg-[#111] border border-neutral-200 dark:border-neutral-700 text-xs"
+                    className="flex-1 min-w-0 min-h-[38px] px-2.5 rounded-lg bg-[var(--md-surface)] border border-[var(--md-outline-variant)]/45 text-xs"
                   />
                   <button
                     type="submit"
-                    className="min-h-[38px] px-3 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+                    className="min-h-[38px] px-3 rounded-lg bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
                   >
                     Ok
                   </button>
@@ -1430,7 +1430,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
             )}
 
             {onlineState.phase === 'finished' && (
-              <div className="p-2.5 border-t border-neutral-100 dark:border-neutral-800 text-center space-y-2">
+              <div className="p-2.5 border-t border-[var(--md-outline-variant)]/45 text-center space-y-2">
                 <div className="text-xs font-extrabold">
                   {formatWinnerTitle(onlineState.winnerSide)}
                   {didOnlineWin(onlineState) && (
@@ -1442,7 +1442,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 <button
                   type="button"
                   onClick={() => online.sendAction({ type: 'room:rematch' })}
-                  className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+                  className="w-full min-h-[40px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
                 >
                   {onlineState.myRematchVoted ? `Esperando (${onlineState.rematchVotes})` : 'Revancha'}
                 </button>
@@ -1610,7 +1610,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
   return (
     <div className="w-full h-full flex flex-col max-w-2xl mx-auto px-3 sm:px-6 py-2 gap-2 overflow-hidden">
       {/* Top Bar: Players & Config shortcut */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2 sm:p-3">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-2 sm:p-3">
         <div className="flex items-center gap-1 overflow-x-auto max-w-full">
           {[4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
             <button
@@ -1625,8 +1625,8 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
               }}
               className={`h-8 px-2.5 rounded-xl text-xs font-bold shrink-0 ${
                 localCount === n
-                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                  : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300'
+                  ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                  : 'bg-[var(--md-surface-container-high)] text-[var(--md-on-surface-variant)]'
               }`}
             >
               {n}J
@@ -1641,7 +1641,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
               soundService.tap();
               setLocal(createLocalSetupState(localCount, localConfig));
             }}
-            className="min-h-[34px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold text-neutral-800 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800 shrink-0"
+            className="min-h-[34px] px-3 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] shrink-0"
           >
             Configurar roles
           </button>
@@ -1651,13 +1651,13 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto native-scroll flex flex-col justify-start sm:justify-center">
       {/* SETUP / CONFIGURATION MENU */}
       {local.phase === 'setup' && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 sm:p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 dark:border-neutral-800 pb-3">
+        <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--md-outline-variant)]/45 pb-3">
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-neutral-950 dark:text-white">
+              <h2 className="text-base sm:text-lg font-extrabold text-[var(--md-on-surface)]">
                 Configurar partida · {localCount} jugadores
               </h2>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="text-xs text-[var(--md-on-surface-variant)]">
                 {summarizeConfig(localConfig, localCount)}
               </p>
             </div>
@@ -1667,7 +1667,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 soundService.step();
                 setLocal(startLocalPueblo(localCount, localConfig));
               }}
-              className="min-h-[44px] px-5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs sm:text-sm font-bold hover:opacity-90 active:scale-[0.98]"
+              className="min-h-[44px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-bold hover:opacity-90 active:scale-[0.98]"
             >
               Comenzar partida
             </button>
@@ -1686,7 +1686,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
               soundService.step();
               setLocal(startLocalPueblo(localCount, localConfig));
             }}
-            className="w-full min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold hover:opacity-90 active:scale-[0.98]"
+            className="w-full min-h-[46px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-bold hover:opacity-90 active:scale-[0.98]"
           >
             Repartir roles y empezar Noche 1
           </button>
@@ -1695,11 +1695,11 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
 
       {/* NIGHT PASS-AND-PLAY */}
       {local.phase === 'night_pass' && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 text-center space-y-4">
-          <div className="text-xs font-semibold text-neutral-500">
+        <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-5 text-center space-y-4">
+          <div className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
             Noche {local.dayNumber} · {summarizeConfig(local.config, local.count)}
           </div>
-          <h2 className="text-xl font-extrabold text-neutral-950 dark:text-white">
+          <h2 className="text-xl font-extrabold text-[var(--md-on-surface)]">
             Jugador {activeSeat + 1}
           </h2>
           {!local.peekVisible ? (
@@ -1709,17 +1709,17 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 soundService.tap();
                 setLocal((p) => ({ ...p, peekVisible: true }));
               }}
-              className="w-full min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+              className="w-full min-h-[46px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
             >
               Ver mi rol y actuar en secreto
             </button>
           ) : (
             <div className="space-y-3">
-              <div className="rounded-xl bg-neutral-100 dark:bg-neutral-900 p-3 space-y-1">
-                <div className="font-extrabold text-sm text-neutral-950 dark:text-white">
+              <div className="rounded-xl bg-[var(--md-surface-container-high)] p-3 space-y-1">
+                <div className="font-extrabold text-sm text-[var(--md-on-surface)]">
                   Rol: {ROLE_LABELS[activeRole]}
                 </div>
-                <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                <div className="text-[11px] text-[var(--md-on-surface-variant)]">
                   {buildRoleDescription(activeRole, local.config)}
                 </div>
                 {activeLoverIdx !== null && (
@@ -1737,13 +1737,13 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 <button
                   type="button"
                   onClick={() => advanceLocalNight({})}
-                  className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
                 >
                   Ocultar y dormir
                 </button>
               ) : activeRole === 'cupid' ? (
                 <div className="space-y-2.5">
-                  <div className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                  <div className="text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
                     Elige a 2 jugadores para enlazarlos como Enamorados en esta partida:
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -1766,7 +1766,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                           className={`min-h-[40px] rounded-xl border text-xs font-bold ${
                             picked
                               ? 'border-rose-600 bg-rose-600 text-white'
-                              : 'border-neutral-300 dark:border-neutral-700'
+                              : 'border-[var(--md-outline-variant)]/65'
                           }`}
                         >
                           {picked ? '💘 ' : ''}J{idx + 1}
@@ -1785,7 +1785,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                         cupidDone: true,
                       });
                     }}
-                    className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40"
+                    className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-40"
                   >
                     {localCupidPick.length === 2
                       ? `Enlazar J${localCupidPick[0] + 1} y J${localCupidPick[1] + 1} y pasar`
@@ -1804,7 +1804,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                       className={`w-full min-h-[42px] px-3 rounded-xl border text-xs font-bold ${
                         local.witchUseHeal
                           ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-neutral-300 dark:border-neutral-700'
+                          : 'border-[var(--md-outline-variant)]/65'
                       }`}
                     >
                       {local.witchUseHeal
@@ -1812,14 +1812,14 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                         : 'Activar Poción de Vida (salva víctima de Lobos)'}
                     </button>
                   ) : (
-                    <div className="text-[11px] text-neutral-400 text-center">
+                    <div className="text-[11px] text-[var(--md-on-surface-variant)]/80 text-center">
                       Poción de vida ya utilizada
                     </div>
                   )}
 
                   {local.witchPoisonLeft ? (
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-semibold text-neutral-500 text-center">
+                      <div className="text-[11px] font-semibold text-[var(--md-on-surface-variant)] text-center">
                         Poción de Veneno (opcional):
                       </div>
                       <div className="grid grid-cols-2 gap-2">
@@ -1838,7 +1838,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                               className={`min-h-[40px] rounded-xl border text-xs font-bold ${
                                 local.witchPoisonTarget === idx
                                   ? 'border-red-600 bg-red-600 text-white'
-                                  : 'border-neutral-300 dark:border-neutral-700'
+                                  : 'border-[var(--md-outline-variant)]/65'
                               }`}
                             >
                               {local.witchPoisonTarget === idx
@@ -1850,7 +1850,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                       </div>
                     </div>
                   ) : (
-                    <div className="text-[11px] text-neutral-400 text-center">
+                    <div className="text-[11px] text-[var(--md-on-surface-variant)]/80 text-center">
                       Poción de veneno ya utilizada
                     </div>
                   )}
@@ -1861,7 +1861,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                       soundService.step();
                       advanceLocalNight({});
                     }}
-                    className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+                    className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
                   >
                     Confirmar y pasar móvil
                   </button>
@@ -1933,7 +1933,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                               });
                             }
                           }}
-                          className="min-h-[40px] rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold disabled:opacity-50"
+                          className="min-h-[40px] rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold disabled:opacity-50"
                         >
                           J{idx + 1}
                         </button>
@@ -1945,7 +1945,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                     <button
                       type="button"
                       onClick={() => advanceLocalNight({})}
-                      className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+                      className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
                     >
                       Ocultar y pasar móvil
                     </button>
@@ -1959,15 +1959,15 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
 
       {/* HUNTER REVENGE PHASE (LOCAL) */}
       {local.phase === 'hunter_revenge' && (
-        <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-[#171717] p-5 space-y-4">
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-[var(--md-surface-container-low)] p-5 space-y-4">
           <div className="text-center space-y-1">
             <div className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
               Último disparo del Cazador
             </div>
-            <h3 className="text-base font-bold text-neutral-950 dark:text-white">
+            <h3 className="text-base font-bold text-[var(--md-on-surface)]">
               {local.dawnMsg}
             </h3>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="text-xs text-[var(--md-on-surface-variant)]">
               J{(local.pendingHunterSeat ?? 0) + 1} (Cazador) ha caído y puede eliminar a otro jugador:
             </p>
           </div>
@@ -2073,7 +2073,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 };
               });
             }}
-            className="w-full min-h-[42px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+            className="w-full min-h-[42px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
           >
             Caer sin disparar
           </button>
@@ -2082,15 +2082,15 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
 
       {/* DAY VOTE (LOCAL) */}
       {local.phase === 'day_vote' && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-5 space-y-4">
+        <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-5 space-y-4">
           <div className="text-center space-y-1">
-            <div className="text-xs font-semibold text-neutral-500">Día {local.dayNumber}</div>
+            <div className="text-xs font-semibold text-[var(--md-on-surface-variant)]">Día {local.dayNumber}</div>
             <h3 className="text-base font-bold">{local.dawnMsg}</h3>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-[var(--md-on-surface-variant)]">
               Debatid y expulsad a un sospechoso (o pasad a la noche):
             </p>
             {mayorAlive && (
-              <p className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+              <p className="text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
                 Alcalde en juego: su voto vale doble (×2) en el debate.
               </p>
             )}
@@ -2187,7 +2187,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                       }));
                     }
                   }}
-                  className="min-h-[42px] rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold"
+                  className="min-h-[42px] rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold"
                 >
                   Linchar J{idx + 1}
                 </button>
@@ -2207,7 +2207,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
                 doctorTarget: null,
               }));
             }}
-            className="w-full min-h-[42px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+            className="w-full min-h-[42px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
           >
             Nadie muere hoy → Caer la noche
           </button>
@@ -2216,9 +2216,9 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
 
       {/* FINISHED (LOCAL) */}
       {local.phase === 'finished' && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-6 text-center space-y-3">
+        <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-6 text-center space-y-3">
           <h3 className="text-lg font-extrabold">{formatWinnerTitle(local.winnerSide)}</h3>
-          <p className="text-xs text-neutral-500">{local.dawnMsg}</p>
+          <p className="text-xs text-[var(--md-on-surface-variant)]">{local.dawnMsg}</p>
           {local.lovers && (
             <div className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
               💘 Enamorados: J{local.lovers[0] + 1} y J{local.lovers[1] + 1}
@@ -2226,7 +2226,7 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
           )}
           <div className="flex flex-wrap justify-center gap-1.5 text-[11px]">
             {local.roles.map((r, i) => (
-              <span key={i} className="px-2 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 font-semibold">
+              <span key={i} className="px-2 py-1 rounded-lg bg-[var(--md-surface-container-high)] font-semibold">
                 J{i + 1}: {ROLE_LABELS[r]}
               </span>
             ))}
@@ -2235,14 +2235,14 @@ export const PuebloGame: React.FC<PuebloGameProps> = ({
             <button
               type="button"
               onClick={() => setLocal(startLocalPueblo(localCount, localConfig))}
-              className="min-h-[44px] px-5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold"
+              className="min-h-[44px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold"
             >
               Repetir misma config
             </button>
             <button
               type="button"
               onClick={() => setLocal(createLocalSetupState(localCount, localConfig))}
-              className="min-h-[44px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold"
+              className="min-h-[44px] px-4 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-bold"
             >
               Cambiar roles y poderes
             </button>

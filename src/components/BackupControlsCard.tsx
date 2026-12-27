@@ -79,15 +79,15 @@ export const BackupControlsCard: React.FC<BackupControlsCardProps> = ({ compact 
 
   return (
     <div
-      className={`rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/75 dark:bg-neutral-900/55 ${
-        compact ? 'p-3 space-y-2.5' : 'p-4 space-y-3'
+      className={`rounded-[24px] border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] ${
+        compact ? 'p-3.5 space-y-2.5' : 'p-4 sm:p-5 space-y-3.5'
       }`}
     >
       <div className="space-y-1">
-        <div className="text-xs font-bold text-neutral-950 dark:text-white">
+        <div className="text-xs font-bold text-[var(--md-on-surface)]">
           Copia de seguridad y traslado
         </div>
-        <p className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
+        <p className="text-[11px] text-[var(--md-on-surface-variant)] leading-relaxed">
           Tus récords locales se guardan en IndexedDB y tu cartera Xoin, cartas y mochila en el servidor. Exporta o importa tu archivo si cambias de dispositivo o borras datos del navegador.
         </p>
       </div>
@@ -97,7 +97,7 @@ export const BackupControlsCard: React.FC<BackupControlsCardProps> = ({ compact 
           type="button"
           disabled={busy !== null}
           onClick={() => void handleExport()}
-          className="min-h-[44px] px-3 rounded-xl bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 active:scale-[0.98]"
+          className="md-transition min-h-[44px] px-3 rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] hover:opacity-92 text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
         >
           <IconDownload className="w-4 h-4 shrink-0" />
           <span className="truncate">{busy === 'export' ? 'Exportando...' : 'Exportar'}</span>
@@ -110,7 +110,7 @@ export const BackupControlsCard: React.FC<BackupControlsCardProps> = ({ compact 
             soundService.tap();
             fileInputRef.current?.click();
           }}
-          className="min-h-[44px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1a1a1a] hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-900 dark:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 active:scale-[0.98]"
+          className="md-transition min-h-[44px] px-3 rounded-full border border-[var(--md-outline-variant)]/70 bg-[var(--md-surface-container-low)] hover:bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
         >
           <IconUpload className="w-4 h-4 shrink-0" />
           <span className="truncate">{busy === 'import' ? 'Importando...' : 'Importar'}</span>
@@ -129,10 +129,10 @@ export const BackupControlsCard: React.FC<BackupControlsCardProps> = ({ compact 
       {feedback && (
         <div
           role="status"
-          className={`rounded-lg px-2.5 py-2 text-[11px] font-semibold leading-snug ${
+          className={`rounded-2xl px-3 py-2 text-[11px] font-semibold leading-snug ${
             feedback.type === 'ok'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-500/40 dark:bg-emerald-950/35 dark:text-emerald-300'
-              : 'bg-rose-50 text-rose-800 border border-rose-500/40 dark:bg-rose-950/35 dark:text-rose-300'
+              ? 'bg-[var(--md-success-container)] text-[var(--md-on-success-container)] border border-[var(--md-success)]/25'
+              : 'bg-[var(--md-error-container)] text-[var(--md-on-error-container)] border border-[var(--md-error)]/25'
           }`}
         >
           {feedback.text}

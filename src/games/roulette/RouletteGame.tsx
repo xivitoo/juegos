@@ -1140,21 +1140,21 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     if (c === 'green') return 'bg-green-600 text-white border-green-700 hover:bg-green-500';
     if (c === 'red') return 'bg-red-600 text-white border-red-700 hover:bg-red-500';
     // Black in light mode, WHITE in dark mode
-    return 'bg-neutral-950 text-white border-neutral-800 hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:border-neutral-300 dark:hover:bg-neutral-200';
+    return 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)] hover:opacity-90';
   };
 
   const getHistoryBadgeClass = (n: number) => {
     const c = getPocketColor(n);
     if (c === 'green') return 'bg-green-600 text-white';
     if (c === 'red') return 'bg-red-600 text-white';
-    return 'bg-neutral-950 text-white dark:bg-white dark:text-neutral-950';
+    return 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]';
   };
 
   const renderBetBadge = (key: BetKey) => {
     const amt = bets[key];
     if (!amt) return null;
     return (
-      <span className="absolute -top-1.5 -right-1.5 z-10 min-w-[20px] h-5 px-1 rounded-full bg-amber-400 text-neutral-950 border border-neutral-950 font-mono-tabular text-[10px] font-extrabold flex items-center justify-center shadow-sm pointer-events-none">
+      <span className="absolute -top-1.5 -right-1.5 z-10 min-w-[20px] h-5 px-1 rounded-full bg-amber-400 text-[#161d1c] border border-[var(--md-tertiary)] font-mono-tabular text-[10px] font-extrabold flex items-center justify-center shadow-sm pointer-events-none">
         {amt}
       </span>
     );
@@ -1174,7 +1174,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
 
   const renderSplitModeBar = (compact = false) => (
     <div className="shrink-0 flex items-center justify-between gap-1.5">
-      <div className="inline-flex rounded-lg p-0.5 bg-neutral-200/80 dark:bg-neutral-800/80">
+      <div className="inline-flex rounded-lg p-0.5 bg-[var(--md-surface-container-highest)]/80">
         <button
           type="button"
           disabled={spinning}
@@ -1185,8 +1185,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           }}
           className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
             betMode === 'straight'
-              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-              : 'text-neutral-600 dark:text-neutral-300'
+              ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+              : 'text-[var(--md-on-surface-variant)]'
           }`}
         >
           Pleno (35:1)
@@ -1201,15 +1201,15 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           }}
           className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
             betMode === 'split'
-              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-              : 'text-neutral-600 dark:text-neutral-300'
+              ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+              : 'text-[var(--md-on-surface-variant)]'
           }`}
         >
           Caballo · 2 núms (17:1)
         </button>
       </div>
 
-      <span className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+      <span className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)] truncate">
         {betMode === 'split'
           ? splitFirst !== null
             ? `Elige adyacente al ${splitFirst}`
@@ -1227,7 +1227,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
     if (activeSplits.length === 0) return null;
     return (
       <div className="shrink-0 flex items-center gap-1 overflow-x-auto native-scroll py-0.5">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400 shrink-0">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--md-on-surface-variant)] shrink-0">
           Caballos:
         </span>
         {activeSplits.map((sp) => (
@@ -1255,17 +1255,17 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
               type="button"
               disabled={!canAfford}
               onClick={() => placeMultiNumberBet(sec.numbers)}
-              className="rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] p-2 text-left hover:border-neutral-500 dark:hover:border-neutral-500 disabled:opacity-45 active:scale-[0.98] transition-all"
+              className="rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] p-2 text-left hover:border-[var(--md-outline)] disabled:opacity-45 active:scale-[0.98] transition-all"
             >
               <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-bold text-neutral-950 dark:text-white truncate">
+                <span className="text-xs font-bold text-[var(--md-on-surface)] truncate">
                   {sec.name}
                 </span>
-                <span className="font-mono-tabular text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 shrink-0">
+                <span className="font-mono-tabular text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] shrink-0">
                   ×{sec.numbers.length} ({cost})
                 </span>
               </div>
-              <div className="text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
+              <div className="text-[10px] text-[var(--md-on-surface-variant)] mt-0.5 truncate">
                 {sec.shortDesc}
               </div>
             </button>
@@ -1275,10 +1275,10 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
 
       {/* Wheel-order Racetrack Toggle */}
       <div className="shrink-0 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+        <span className="text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
           Orden real en la ruleta (37 casillas)
         </span>
-        <div className="inline-flex rounded-lg p-0.5 bg-neutral-200/80 dark:bg-neutral-800/80">
+        <div className="inline-flex rounded-lg p-0.5 bg-[var(--md-surface-container-highest)]/80">
           <button
             type="button"
             disabled={spinning}
@@ -1288,8 +1288,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             }}
             className={`px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold ${
               wheelNeighborsMode
-                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                : 'text-neutral-600 dark:text-neutral-300'
+                ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                : 'text-[var(--md-on-surface-variant)]'
             }`}
           >
             Vecinos ±2 (×5)
@@ -1303,8 +1303,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             }}
             className={`px-2 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold ${
               !wheelNeighborsMode
-                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                : 'text-neutral-600 dark:text-neutral-300'
+                ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                : 'text-[var(--md-on-surface-variant)]'
             }`}
           >
             Pleno (×1)
@@ -1334,7 +1334,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                 num
               )} ${
                 isLastWin
-                  ? 'ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-[#0f0f0f]'
+                  ? 'ring-2 ring-amber-400 ring-offset-1 ring-offset-[var(--md-surface)]'
                   : isHoveredNeighbor
                   ? 'ring-2 ring-amber-300/90'
                   : ''
@@ -1379,7 +1379,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             room={room}
             onLeaveRoom={leaveRoom}
           />
-          <div className="text-[11px] font-medium text-neutral-600 dark:text-neutral-300 px-1 truncate">
+          <div className="text-[11px] font-medium text-[var(--md-on-surface-variant)] px-1 truncate">
             {actionError || onlineState.lastEventText}
           </div>
           <div className="flex overflow-x-auto sm:grid sm:grid-cols-4 gap-1.5 native-scroll">
@@ -1390,15 +1390,15 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   key={p.seat}
                   className={`min-w-[130px] sm:min-w-0 shrink-0 rounded-xl border px-2 py-1 flex items-center justify-between gap-1.5 text-xs ${
                     isMe
-                      ? 'border-neutral-900 dark:border-white bg-neutral-50 dark:bg-neutral-900/90'
-                      : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717]'
+                      ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container)]/90'
+                      : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-semibold text-neutral-950 dark:text-white truncate">
+                    <div className="flex items-center gap-1.5 font-semibold text-[var(--md-on-surface)] truncate">
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          p.connected ? 'bg-emerald-500' : 'bg-neutral-400'
+                          p.connected ? 'bg-emerald-500' : 'bg-[var(--md-outline-variant)]'
                         }`}
                       />
                       <span>
@@ -1406,7 +1406,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                         {isMe ? ' (Tú)' : ''}
                       </span>
                     </div>
-                    <div className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400">
+                    <div className="font-mono-tabular text-[11px] text-[var(--md-on-surface-variant)]">
                       {p.chips.toLocaleString('es-ES')} · Ap {p.totalBet}
                     </div>
                   </div>
@@ -1427,7 +1427,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                         {p.lastNet > 0 ? `+${p.lastNet}` : p.lastNet}
                       </span>
                     ) : (
-                      <span className="text-neutral-400">—</span>
+                      <span className="text-[var(--md-on-surface-variant)]/80">—</span>
                     )}
                   </div>
                 </div>
@@ -1435,8 +1435,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             })}
           </div>
           {onlineState.phase === 'finished' && (
-            <div className="rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-neutral-900 dark:text-white">
+            <div className="rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-high)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-[var(--md-on-surface)]">
                 {onlineState.lastEventText}
               </span>
               <div className="flex items-center gap-2">
@@ -1447,7 +1447,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                     soundService.tap();
                     voteRematch();
                   }}
-                  className="min-h-[34px] px-3 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 font-semibold disabled:opacity-50"
+                  className="min-h-[34px] px-3 rounded-lg bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] font-semibold disabled:opacity-50"
                 >
                   {onlineState.myRematchVoted ? 'Esperando...' : 'Reiniciar mesa'}
                 </button>
@@ -1457,7 +1457,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                     soundService.tap();
                     leaveRoom();
                   }}
-                  className="min-h-[34px] px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 font-semibold"
+                  className="min-h-[34px] px-3 rounded-lg border border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)] font-semibold"
                 >
                   Salir
                 </button>
@@ -1468,22 +1468,22 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       )}
 
       {/* Top Bank & Result Strip */}
-      <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-[var(--md-outline-variant)]/45">
         <div className="flex items-center gap-3">
           <div>
-            <div className="text-[10px] sm:text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">
+            <div className="text-[10px] sm:text-[11px] leading-tight text-[var(--md-on-surface-variant)]">
               {isOnline ? 'Tus Xoin' : 'Cartera Xoin'}
             </div>
-            <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="font-mono-tabular text-base sm:text-xl font-bold text-[var(--md-on-surface)] leading-tight">
               {availableChips.toLocaleString('es-ES')}
             </div>
           </div>
           {totalBet > 0 && (
             <div>
-              <div className="text-[10px] sm:text-[11px] leading-tight text-neutral-500 dark:text-neutral-400">
+              <div className="text-[10px] sm:text-[11px] leading-tight text-[var(--md-on-surface-variant)]">
                 Apuesta
               </div>
-              <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+              <div className="font-mono-tabular text-base sm:text-xl font-bold text-[var(--md-on-surface)] leading-tight">
                 {totalBet.toLocaleString('es-ES')}
               </div>
             </div>
@@ -1500,14 +1500,14 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                 send({ type: 'roulette:reload' });
               }
             }}
-            className="min-h-[38px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+            className="min-h-[38px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold"
           >
             Rescate +50 Xoin
           </button>
         ) : (
           <div className="flex items-center gap-1 overflow-x-auto native-scroll max-w-[56%] py-0.5">
             {history.length === 0 ? (
-              <span className="text-[11px] sm:text-xs text-neutral-400 whitespace-nowrap">
+              <span className="text-[11px] sm:text-xs text-[var(--md-on-surface-variant)]/80 whitespace-nowrap">
                 Sin tiradas previas
               </span>
             ) : (
@@ -1518,7 +1518,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                     num
                   )} ${
                     i === 0
-                      ? 'ring-2 ring-neutral-900 dark:ring-white ring-offset-1 dark:ring-offset-[#0f0f0f]'
+                      ? 'ring-2 ring-[var(--md-tertiary)] ring-offset-1 ring-offset-[var(--md-surface)]'
                       : 'opacity-80'
                   }`}
                 >
@@ -1531,7 +1531,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       </div>
 
       {/* Mobile View Switcher (Tapete / Sectores / Ruleta) */}
-      <div className="lg:hidden shrink-0 grid grid-cols-3 gap-1 p-1 rounded-xl bg-neutral-200/80 dark:bg-neutral-800/80">
+      <div className="lg:hidden shrink-0 grid grid-cols-3 land:grid-cols-2 gap-1 p-1 land:p-0.5 rounded-xl bg-[var(--md-surface-container-highest)]/80">
         <button
           type="button"
           onClick={() => {
@@ -1540,8 +1540,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           }}
           className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors ${
             mobileView === 'table'
-              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-              : 'text-neutral-600 dark:text-neutral-300'
+              ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+              : 'text-[var(--md-on-surface-variant)]'
           }`}
         >
           Tapete{totalBet > 0 ? ` (${totalBet})` : ''}
@@ -1554,8 +1554,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           }}
           className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors ${
             mobileView === 'sectors'
-              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-              : 'text-neutral-600 dark:text-neutral-300'
+              ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+              : 'text-[var(--md-on-surface-variant)]'
           }`}
         >
           Sectores
@@ -1566,10 +1566,10 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             soundService.tap();
             setMobileView('wheel');
           }}
-          className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors ${
+          className={`land:hidden min-h-[34px] rounded-lg text-xs font-semibold transition-colors ${
             mobileView === 'wheel'
-              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-              : 'text-neutral-600 dark:text-neutral-300'
+              ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+              : 'text-[var(--md-on-surface-variant)]'
           }`}
         >
           {spinning ? 'Girando...' : 'Ruleta'}
@@ -1577,13 +1577,13 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
       </div>
 
       {/* Main Content: Wheel + Betting Table / Sectors */}
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row items-stretch justify-between gap-2 lg:gap-5">
-        {/* Wheel Column (visible on desktop or when mobileView === 'wheel') */}
+      <div className="flex-1 min-h-0 flex flex-col land:flex-row lg:flex-row items-stretch justify-between gap-2 land:gap-2.5 lg:gap-5">
+        {/* Wheel Column (visible on desktop, landscape phones, or when mobileView === 'wheel') */}
         <div
           ref={wheelBoxRef}
           className={`${
-            mobileView === 'wheel' ? 'flex-1 min-h-0 flex' : 'hidden lg:flex'
-          } lg:w-[320px] xl:w-[340px] lg:shrink-0 flex-col items-center justify-center gap-1.5`}
+            mobileView === 'wheel' ? 'flex-1 min-h-0 flex' : 'hidden land:flex lg:flex'
+          } land:w-[205px] land:shrink-0 lg:w-[320px] xl:w-[340px] lg:shrink-0 flex-col items-center justify-center gap-1.5`}
         >
           <div
             className="relative flex items-center justify-center shrink-0"
@@ -1594,12 +1594,12 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
 
           <div className="min-h-[28px] flex flex-wrap items-center justify-center gap-2">
             {spinning ? (
-              <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+              <span className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
                 No va más... bola en juego
               </span>
             ) : lastResult ? (
               <>
-                <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-neutral-950 dark:text-white">
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--md-on-surface)]">
                   <span
                     className={`px-2 py-0.5 rounded-md font-mono-tabular ${getHistoryBadgeClass(
                       lastResult.number
@@ -1619,13 +1619,13 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                     soundService.tap();
                     setMobileView('table');
                   }}
-                  className="lg:hidden px-2.5 py-1 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-800 dark:text-neutral-200"
+                  className="lg:hidden px-2.5 py-1 rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[11px] font-semibold text-[var(--md-on-surface)]"
                 >
                   Ver tapete
                 </button>
               </>
             ) : (
-              <span className="text-xs text-neutral-400">
+              <span className="text-xs text-[var(--md-on-surface-variant)]/80">
                 Coloca tus Xoin y pulsa Girar
               </span>
             )}
@@ -1640,7 +1640,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
         >
           {/* Desktop View Toggle (Tapete vs Sectores) */}
           <div className="hidden lg:flex items-center justify-between gap-2">
-            <div className="inline-flex rounded-xl p-1 bg-neutral-200/80 dark:bg-neutral-800/80">
+            <div className="inline-flex rounded-xl p-1 bg-[var(--md-surface-container-highest)]/80">
               <button
                 type="button"
                 onClick={() => {
@@ -1649,8 +1649,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                 }}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
                   desktopTab === 'table'
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                    : 'text-neutral-600 dark:text-neutral-300'
+                    ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                    : 'text-[var(--md-on-surface-variant)]'
                 }`}
               >
                 Tapete clásico
@@ -1663,8 +1663,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                 }}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
                   desktopTab === 'sectors'
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                    : 'text-neutral-600 dark:text-neutral-300'
+                    ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                    : 'text-[var(--md-on-surface-variant)]'
                 }`}
               >
                 Sectores de la ruleta
@@ -1681,8 +1681,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
           )}
 
           {/* Mobile Zero-Scroll Felt (< lg) */}
-          {mobileView === 'table' && (
-            <div className="lg:hidden flex-1 min-h-0 flex flex-col gap-1">
+          {(mobileView === 'table' || mobileView === 'wheel') && (
+            <div className={`${mobileView === 'wheel' ? 'hidden land:flex' : 'flex'} lg:hidden flex-1 min-h-0 flex-col gap-1`}>
               {renderSplitModeBar(true)}
               {renderActiveSplitsBar()}
 
@@ -1717,7 +1717,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                     type="button"
                     disabled={spinning}
                     onClick={() => placeBet(d.id)}
-                    className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                    className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[11px] font-semibold text-[var(--md-on-surface)] active:scale-[0.97] transition-transform"
                   >
                     {d.label}
                     {renderBetBadge(d.id)}
@@ -1731,7 +1731,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('half:low')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[10px] sm:text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[10px] sm:text-[11px] font-semibold text-[var(--md-on-surface)] active:scale-[0.97]"
                 >
                   1–18
                   {renderBetBadge('half:low')}
@@ -1740,7 +1740,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('parity:even')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[10px] sm:text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[10px] sm:text-[11px] font-semibold text-[var(--md-on-surface)] active:scale-[0.97]"
                 >
                   Par
                   {renderBetBadge('parity:even')}
@@ -1758,7 +1758,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('color:black')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-800 bg-neutral-950 text-white dark:border-neutral-300 dark:bg-white dark:text-neutral-950 text-[10px] sm:text-[11px] font-bold active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[10px] sm:text-[11px] font-bold active:scale-[0.97]"
                 >
                   {isDark ? 'Blanco' : 'Negro'}
                   {renderBetBadge('color:black')}
@@ -1767,7 +1767,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('parity:odd')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[10px] sm:text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[10px] sm:text-[11px] font-semibold text-[var(--md-on-surface)] active:scale-[0.97]"
                 >
                   Impar
                   {renderBetBadge('parity:odd')}
@@ -1776,7 +1776,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('half:high')}
-                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-[10px] sm:text-[11px] font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97]"
+                  className="relative h-[clamp(28px,4.5dvh,38px)] rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-[10px] sm:text-[11px] font-semibold text-[var(--md-on-surface)] active:scale-[0.97]"
                 >
                   19–36
                   {renderBetBadge('half:high')}
@@ -1806,7 +1806,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                           : isDimmed
                           ? 'opacity-45'
                           : lastResult?.number === num && !spinning
-                          ? 'ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-[#0f0f0f]'
+                          ? 'ring-2 ring-amber-400 ring-offset-1 ring-offset-[var(--md-surface)]'
                           : ''
                       }`}
                     >
@@ -1825,7 +1825,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                     type="button"
                     disabled={spinning}
                     onClick={() => placeBet(colId)}
-                    className="relative h-[clamp(26px,4dvh,36px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] font-mono-tabular text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center active:scale-[0.97]"
+                    className="relative h-[clamp(26px,4dvh,36px)] rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] font-mono-tabular text-[11px] font-semibold text-[var(--md-on-surface)] flex items-center justify-center active:scale-[0.97]"
                   >
                     Columna {idx + 1} (2:1)
                     {renderBetBadge(colId)}
@@ -1850,7 +1850,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('half:low')}
-                  className="relative min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                  className="relative min-h-[38px] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] active:scale-[0.97] transition-transform"
                 >
                   1–18
                   {renderBetBadge('half:low')}
@@ -1859,7 +1859,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('parity:even')}
-                  className="relative min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                  className="relative min-h-[38px] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] active:scale-[0.97] transition-transform"
                 >
                   Par
                   {renderBetBadge('parity:even')}
@@ -1877,7 +1877,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('color:black')}
-                  className="relative min-h-[38px] rounded-xl border border-neutral-800 bg-neutral-950 text-white dark:border-neutral-300 dark:bg-white dark:text-neutral-950 text-xs font-bold active:scale-[0.97] transition-transform"
+                  className="relative min-h-[38px] rounded-xl border border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold active:scale-[0.97] transition-transform"
                 >
                   {isDark ? 'Blanco' : 'Negro'}
                   {renderBetBadge('color:black')}
@@ -1886,7 +1886,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('parity:odd')}
-                  className="relative min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                  className="relative min-h-[38px] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] active:scale-[0.97] transition-transform"
                 >
                   Impar
                   {renderBetBadge('parity:odd')}
@@ -1895,7 +1895,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                   type="button"
                   disabled={spinning}
                   onClick={() => placeBet('half:high')}
-                  className="relative min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                  className="relative min-h-[38px] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] active:scale-[0.97] transition-transform"
                 >
                   19–36
                   {renderBetBadge('half:high')}
@@ -1913,7 +1913,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                     type="button"
                     disabled={spinning}
                     onClick={() => placeBet(d.id)}
-                    className="relative min-h-[36px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-neutral-100 active:scale-[0.97] transition-transform"
+                    className="relative min-h-[36px] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] active:scale-[0.97] transition-transform"
                   >
                     {d.label}
                     {renderBetBadge(d.id)}
@@ -1976,7 +1976,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                                   : isDimmed
                                   ? 'opacity-50'
                                   : lastResult?.number === num && !spinning
-                                  ? 'ring-2 ring-amber-400 ring-offset-1 dark:ring-offset-[#0f0f0f]'
+                                  ? 'ring-2 ring-amber-400 ring-offset-1 ring-offset-[var(--md-surface)]'
                                   : ''
                               }`}
                             >
@@ -1997,7 +1997,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                               className="group absolute -left-2 top-2 bottom-2 w-3.5 z-20 flex items-center justify-center cursor-pointer"
                             >
                               {leftSplitAmt ? (
-                                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-neutral-950 border border-neutral-950 font-mono-tabular text-[9px] font-extrabold flex items-center justify-center shadow">
+                                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-[#161d1c] border border-[var(--md-tertiary)] font-mono-tabular text-[9px] font-extrabold flex items-center justify-center shadow">
                                   {leftSplitAmt}
                                 </span>
                               ) : (
@@ -2019,7 +2019,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                                 className="group absolute left-2 right-2 -bottom-2 h-3.5 z-20 flex items-center justify-center cursor-pointer"
                               >
                                 {downSplitAmt ? (
-                                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-neutral-950 border border-neutral-950 font-mono-tabular text-[9px] font-extrabold flex items-center justify-center shadow">
+                                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-400 text-[#161d1c] border border-[var(--md-tertiary)] font-mono-tabular text-[9px] font-extrabold flex items-center justify-center shadow">
                                     {downSplitAmt}
                                   </span>
                                 ) : (
@@ -2034,7 +2034,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                         type="button"
                         disabled={spinning}
                         onClick={() => placeBet(colId)}
-                        className="relative min-h-[36px] xl:min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] font-mono-tabular text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center active:scale-[0.96]"
+                        className="relative min-h-[36px] xl:min-h-[44px] rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] font-mono-tabular text-[11px] font-semibold text-[var(--md-on-surface)] flex items-center justify-center active:scale-[0.96]"
                       >
                         2:1
                         {renderBetBadge(colId)}
@@ -2066,8 +2066,8 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                 }}
                 className={`h-[clamp(34px,5dvh,42px)] flex-1 rounded-xl border font-mono-tabular text-xs font-bold transition-all active:scale-[0.96] ${
                   active
-                    ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white shadow-sm'
-                    : 'bg-white dark:bg-[#171717] border-neutral-300 dark:border-neutral-700 text-neutral-900 dark:text-neutral-100'
+                    ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)] shadow-sm'
+                    : 'bg-[var(--md-surface-container-low)] border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface)]'
                 }`}
               >
                 {val}
@@ -2082,7 +2082,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             disabled={inputLocked || !canUndo}
             onClick={undoLastBet}
             aria-label="Deshacer última ficha"
-            className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center justify-center disabled:opacity-35"
+            className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] flex items-center justify-center disabled:opacity-35"
           >
             <IconUndo className="w-4 h-4" />
           </button>
@@ -2091,7 +2091,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
             type="button"
             disabled={inputLocked || totalBet === 0}
             onClick={clearBets}
-            className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-35"
+            className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] disabled:opacity-35"
           >
             Limpiar
           </button>
@@ -2101,7 +2101,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
               type="button"
               disabled={inputLocked}
               onClick={repeatLastBets}
-              className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5 disabled:opacity-35"
+              className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] flex items-center gap-1.5 disabled:opacity-35"
             >
               <IconRefresh className="w-3.5 h-3.5" />
               Repetir
@@ -2111,7 +2111,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
               type="button"
               disabled={inputLocked || totalBet === 0 || availableChips < totalBet}
               onClick={doubleBets}
-              className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] font-mono-tabular text-xs font-bold text-neutral-800 dark:text-neutral-200 disabled:opacity-35"
+              className="h-[clamp(40px,5.8dvh,46px)] px-3 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] font-mono-tabular text-xs font-bold text-[var(--md-on-surface)] disabled:opacity-35"
             >
               ×2
             </button>
@@ -2126,7 +2126,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                 className={`flex-1 h-[clamp(40px,5.8dvh,46px)] rounded-xl text-xs sm:text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-all ${
                   isOnlineReady
                     ? 'border-2 border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-500'
-                    : 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                    : 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
                 }`}
               >
                 {spinning
@@ -2145,7 +2145,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
                       soundService.tap();
                       send({ type: 'roulette:spin' });
                     }}
-                    className="h-[clamp(40px,5.8dvh,46px)] px-3.5 rounded-xl bg-amber-500 text-neutral-950 text-xs sm:text-sm font-bold disabled:opacity-35 active:scale-[0.98]"
+                    className="h-[clamp(40px,5.8dvh,46px)] px-3.5 rounded-xl bg-amber-500 text-[var(--md-on-surface)] text-xs sm:text-sm font-bold disabled:opacity-35 active:scale-[0.98]"
                   >
                     Girar ya
                   </button>
@@ -2156,7 +2156,7 @@ export const RouletteGame: React.FC<RouletteGameProps> = ({
               type="button"
               disabled={spinning || totalBet === 0}
               onClick={spin}
-              className="flex-1 h-[clamp(40px,5.8dvh,46px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-transform"
+              className="flex-1 h-[clamp(40px,5.8dvh,46px)] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-bold tracking-wide disabled:opacity-40 active:scale-[0.98] transition-transform"
             >
               {spinning ? 'Girando...' : `Girar (${totalBet})`}
             </button>

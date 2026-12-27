@@ -381,21 +381,21 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
         <div
           className={`rounded-xl border px-3 py-2 text-center transition-colors ${
             !isFinished && activeTurn === 0
-              ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
-              : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70'
+              ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+              : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/70'
           }`}
         >
-          <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+          <div className="text-[11px] font-medium text-[var(--md-on-surface-variant)]">
             {onlineState ? (myOnlineSeat === 0 ? 'Tú (X)' : 'Rival (X)') : mode === 'ai' ? 'Tú (X)' : 'J1 (X)'}
           </div>
-          <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+          <div className="font-mono-tabular text-lg font-bold text-[var(--md-on-surface)]">
             {onlineState ? onlineState.scores[0] : scores[0]}
           </div>
         </div>
 
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70 px-3 py-2 text-center flex flex-col justify-center">
-          <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Estado</div>
-          <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+        <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/70 px-3 py-2 text-center flex flex-col justify-center">
+          <div className="text-[11px] font-medium text-[var(--md-on-surface-variant)]">Estado</div>
+          <div className="text-xs font-semibold text-[var(--md-on-surface)] truncate">
             {statusLabel}
           </div>
         </div>
@@ -403,14 +403,14 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
         <div
           className={`rounded-xl border px-3 py-2 text-center transition-colors ${
             !isFinished && activeTurn === 1
-              ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
-              : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70'
+              ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+              : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/70'
           }`}
         >
-          <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+          <div className="text-[11px] font-medium text-[var(--md-on-surface-variant)]">
             {onlineState ? (myOnlineSeat === 1 ? 'Tú (O)' : 'Rival (O)') : mode === 'ai' ? 'IA (O)' : 'J2 (O)'}
           </div>
-          <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+          <div className="font-mono-tabular text-lg font-bold text-[var(--md-on-surface)]">
             {onlineState ? onlineState.scores[1] : scores[2]}
           </div>
         </div>
@@ -423,7 +423,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
       >
         <div
           style={{ width: 'min(100cqw, 100cqh, 360px)' }}
-          className="aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-2.5 sm:p-3 shadow-sm grid grid-cols-3 grid-rows-3 gap-2 sm:gap-2.5 shrink-0"
+          className="aspect-square rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-2.5 sm:p-3 shadow-sm grid grid-cols-3 grid-rows-3 gap-2 sm:gap-2.5 shrink-0"
         >
         {activeBoard.map((cell, idx) => {
           const isWinCell = activeWinLine?.includes(idx) ?? false;
@@ -436,12 +436,12 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
               aria-label={`Casilla ${idx + 1}${cell === 0 ? ' X' : cell === 1 ? ' O' : ' vacía'}`}
               className={`rounded-xl border flex items-center justify-center transition-all active:scale-[0.96] ${
                 isWinCell
-                  ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
+                  ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
                   : cell !== null
-                  ? 'bg-neutral-50 dark:bg-[#121212] border-neutral-200 dark:border-neutral-800 text-neutral-950 dark:text-white'
+                  ? 'bg-[var(--md-surface)] border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface)]'
                   : canClick
-                  ? 'bg-neutral-50/60 dark:bg-[#121212] border-neutral-200 dark:border-neutral-800 hover:border-neutral-400 dark:hover:border-neutral-600'
-                  : 'bg-neutral-50/40 dark:bg-[#121212]/60 border-neutral-200 dark:border-neutral-800 opacity-80'
+                  ? 'bg-[var(--md-surface-container)]/60 bg-[var(--md-surface)] border-[var(--md-outline-variant)]/45 hover:border-[var(--md-outline)]'
+                  : 'bg-[var(--md-surface-container)]/40 border-[var(--md-outline-variant)]/45 opacity-80'
               }`}
             >
               {cell === 0 && (
@@ -472,7 +472,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
                 soundService.tap();
                 online.sendAction({ type: 'room:rematch' });
               }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98]"
+              className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98]"
             >
               {onlineState?.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/2)...`
@@ -487,7 +487,7 @@ export const TicTacToeGame: React.FC<TicTacToeGameProps> = ({
                 setStarter(nextS);
                 resetLocalBoard(nextS);
               }}
-              className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold hover:opacity-90 active:scale-[0.98]"
+              className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold hover:opacity-90 active:scale-[0.98]"
             >
               Siguiente ronda
             </button>

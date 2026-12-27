@@ -95,7 +95,7 @@ const TOKEN_STYLES = [
   { name: 'Rojo', colorClass: 'bg-red-500 text-white', ringClass: 'ring-red-300', dotHex: '#ef4444' },
   { name: 'Azul', colorClass: 'bg-sky-500 text-white', ringClass: 'ring-sky-300', dotHex: '#0ea5e9' },
   { name: 'Verde', colorClass: 'bg-emerald-500 text-white', ringClass: 'ring-emerald-300', dotHex: '#10b981' },
-  { name: 'Ámbar', colorClass: 'bg-amber-400 text-neutral-950', ringClass: 'ring-amber-200', dotHex: '#f59e0b' },
+  { name: 'Ámbar', colorClass: 'bg-amber-400 text-[#161d1c]', ringClass: 'ring-amber-200', dotHex: '#f59e0b' },
 ];
 
 function createPlayers(mode: OcaMode): PlayerToken[] {
@@ -371,16 +371,16 @@ export const OcaGame: React.FC<OcaGameProps> = ({
         case 'posada':
         case 'pozo':
         case 'carcel':
-          return 'bg-neutral-200 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200';
+          return 'bg-[var(--md-surface-container-highest)] border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface)]';
         case 'laberinto':
         case 'muerte':
           return 'bg-rose-100/90 dark:bg-rose-950/45 border-rose-300 dark:border-rose-800/70 text-rose-950 dark:text-rose-100';
         case 'meta':
           return 'bg-emerald-600 text-white border-emerald-500';
         case 'start':
-          return 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-neutral-800 dark:border-neutral-200';
+          return 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)] dark:border-[var(--md-outline-variant)]/45';
         default:
-          return 'bg-white dark:bg-[#171717] border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300';
+          return 'bg-[var(--md-surface-container-low)] border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface-variant)]';
       }
     },
     []
@@ -397,17 +397,17 @@ export const OcaGame: React.FC<OcaGameProps> = ({
               key={p.id}
               className={`px-2 py-1 rounded-xl border text-[11px] flex items-center justify-between gap-1.5 transition-colors ${
                 active
-                  ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#1b1b1b] shadow-sm'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75 opacity-80'
+                  ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container)] shadow-sm'
+                  : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/75 opacity-80'
               }`}
             >
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${p.colorClass}`} />
-                <span className="font-semibold truncate text-neutral-950 dark:text-white">
+                <span className="font-semibold truncate text-[var(--md-on-surface)]">
                   {p.name}
                 </span>
               </div>
-              <span className="font-mono-tabular font-bold text-[10px] text-neutral-600 dark:text-neutral-300 shrink-0">
+              <span className="font-mono-tabular font-bold text-[10px] text-[var(--md-on-surface-variant)] shrink-0">
                 {p.pos}/63{p.skipTurns > 0 ? `(-${p.skipTurns})` : ''}
               </span>
             </div>
@@ -431,7 +431,7 @@ export const OcaGame: React.FC<OcaGameProps> = ({
         style={{ containerType: 'size' }}
       >
         <div
-          className="aspect-[9/7] grid grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5 bg-neutral-200/70 dark:bg-neutral-900/70 p-1 sm:p-1.5 rounded-2xl border border-neutral-300 dark:border-neutral-800"
+          className="aspect-[9/7] grid grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5 bg-[var(--md-surface-container-highest)]/70 bg-[var(--md-surface-container)]/70 p-1 sm:p-1.5 rounded-2xl border border-[var(--md-outline-variant)]/65"
           style={{ width: 'min(100cqw, calc(100cqh * 9 / 7))' }}
         >
           {GRID_NUM_AT.flatMap((rowArr, rIdx) =>
@@ -461,7 +461,7 @@ export const OcaGame: React.FC<OcaGameProps> = ({
                       {tokensHere.map((tok) => (
                         <span
                           key={tok.id}
-                          className={`w-3 h-3 sm:w-4 sm:h-4 rounded-full border border-white dark:border-neutral-900 shadow-sm ${tok.colorClass}`}
+                          className={`w-3 h-3 sm:w-4 sm:h-4 rounded-full border border-white border-[var(--md-outline-variant)]/45 shadow-sm ${tok.colorClass}`}
                         />
                       ))}
                     </div>
@@ -474,19 +474,19 @@ export const OcaGame: React.FC<OcaGameProps> = ({
       </div>
 
       {/* Bottom Controls & Status */}
-      <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-2.5 py-1.5 flex items-center justify-between gap-2">
+      <div className="shrink-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-2.5 py-1.5 flex items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+          <p className="text-xs font-semibold text-[var(--md-on-surface)] truncate">
             {statusText}
           </p>
-          <p className="hidden sm:block text-[10px] text-neutral-500 dark:text-neutral-400 truncate">
+          <p className="hidden sm:block text-[10px] text-[var(--md-on-surface-variant)] truncate">
             Oca: 5, 9, 14... · Puentes: 6↔12 · Dados: 26↔53 · Laberinto: 42→30 · Calavera: 58→1
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           {dice !== null && (
-            <div className="h-11 w-11 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 flex items-center justify-center font-mono-tabular text-lg font-extrabold text-neutral-950 dark:text-white">
+            <div className="h-11 w-11 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container)] flex items-center justify-center font-mono-tabular text-lg font-extrabold text-[var(--md-on-surface)]">
               {dice}
             </div>
           )}
@@ -498,7 +498,7 @@ export const OcaGame: React.FC<OcaGameProps> = ({
                 soundService.tap();
                 resetGame();
               }}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90 active:scale-[0.98]"
             >
               Jugar otra vez
             </button>
@@ -507,7 +507,7 @@ export const OcaGame: React.FC<OcaGameProps> = ({
               type="button"
               disabled={rolling || Boolean(currentPlayer?.isAI)}
               onClick={rollTurn}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-45 hover:opacity-90 active:scale-[0.98]"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-45 hover:opacity-90 active:scale-[0.98]"
             >
               {rolling
                 ? 'Tirando...'

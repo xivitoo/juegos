@@ -710,14 +710,14 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
       )}
 
       {/* Split Workspace: 15x15 Board + Side HUD & Rack */}
-      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[minmax(0,1fr)_310px] gap-2 overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col land:grid land:grid-cols-[minmax(0,1fr)_240px] md:grid md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[minmax(0,1fr)_310px] gap-2 land:gap-1.5 overflow-hidden">
         {/* 15x15 Scrabble Board */}
         <div
           className="flex-1 min-h-0 w-full flex items-center justify-center"
           style={{ containerType: 'size' }}
         >
           <div
-            className="aspect-square rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-200 dark:bg-neutral-800 p-0.5 sm:p-1 shadow-sm"
+            className="aspect-square rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-highest)] p-0.5 sm:p-1 shadow-sm"
             style={{ width: 'min(100cqw, 100cqh)' }}
           >
             <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] grid-rows-[repeat(15,minmax(0,1fr))] gap-[1px] sm:gap-[2px] w-full h-full">
@@ -738,7 +738,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                   ? 'bg-sky-100 text-sky-900 dark:bg-sky-950/65 dark:text-sky-200'
                   : bonus === 'DL'
                   ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
-                  : 'bg-white dark:bg-[#141414] text-neutral-400';
+                  : 'bg-white dark:bg-[#141414] text-[var(--md-on-surface-variant)]/80';
 
               return (
                 <button
@@ -748,9 +748,9 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                   onClick={() => handleBoardCellClick(r, c)}
                   className={`relative rounded-[3px] flex items-center justify-center select-none transition-colors ${
                     fixed
-                      ? 'bg-amber-50 dark:bg-neutral-100 text-neutral-950 font-bold border border-amber-300/80 dark:border-white'
+                      ? 'bg-[var(--md-warning-container)]/60 text-[var(--md-on-warning-container)] font-bold border border-[var(--md-warning)]/40'
                       : draft
-                      ? 'bg-neutral-900 text-white dark:bg-amber-300 dark:text-neutral-950 font-bold ring-1 ring-neutral-950 dark:ring-white'
+                      ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] font-bold ring-1 ring-[var(--md-tertiary)]'
                       : bonusStyle
                   }`}
                 >
@@ -787,21 +787,21 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
               <div
                 className={`rounded-xl border px-2 py-1 flex items-center justify-between ${
                   activePhase === 'playing' && isMyTurn
-                    ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
-                    : 'border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75'
+                    ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+                    : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/75'
                 }`}
               >
-                <span className="font-semibold text-neutral-800 dark:text-neutral-200">Tú</span>
-                <span className="font-mono-tabular font-bold text-sm text-neutral-950 dark:text-white">
+                <span className="font-semibold text-[var(--md-on-surface)]">Tú</span>
+                <span className="font-mono-tabular font-bold text-sm text-[var(--md-on-surface)]">
                   {myScore}
                 </span>
               </div>
 
-              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75 px-1.5 py-0.5 text-center flex flex-col justify-center">
-                <span className="font-mono-tabular text-[10px] text-neutral-500 dark:text-neutral-400">
+              <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/75 px-1.5 py-0.5 text-center flex flex-col justify-center">
+                <span className="font-mono-tabular text-[10px] text-[var(--md-on-surface-variant)]">
                   Bolsa: {activeBagCount}
                 </span>
-                <span className="text-[10px] font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+                <span className="text-[10px] font-semibold text-[var(--md-on-surface)] truncate">
                   {activePhase === 'finished'
                     ? winnerVal === 'draw'
                       ? 'Empate'
@@ -819,21 +819,21 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
               <div
                 className={`rounded-xl border px-2 py-1 flex items-center justify-between ${
                   activePhase === 'playing' && !isMyTurn
-                    ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#171717]'
-                    : 'border-neutral-200 dark:border-neutral-800 bg-white/75 dark:bg-[#171717]/75'
+                    ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+                    : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/75'
                 }`}
               >
-                <span className="font-semibold text-neutral-800 dark:text-neutral-200">
+                <span className="font-semibold text-[var(--md-on-surface)]">
                   {mode === 'online' ? 'Rival' : 'IA'}
                 </span>
-                <span className="font-mono-tabular font-bold text-sm text-neutral-950 dark:text-white">
+                <span className="font-mono-tabular font-bold text-sm text-[var(--md-on-surface)]">
                   {oppScore}
                 </span>
               </div>
             </div>
 
             {/* Status / Validation feedback */}
-            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 px-2.5 py-1 text-center text-[11px] font-medium truncate">
+            <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 px-2.5 py-1 text-center text-[11px] font-medium truncate">
               {displayError ? (
                 <span className="text-red-600 dark:text-red-400 font-semibold">{displayError}</span>
               ) : liveEval ? (
@@ -845,7 +845,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                   <span className="text-amber-700 dark:text-amber-400">{liveEval.error}</span>
                 )
               ) : (
-                <span className="text-neutral-500 dark:text-neutral-400">
+                <span className="text-[var(--md-on-surface-variant)]">
                   {onlineState?.lastWordSummary ?? soloSummary}
                 </span>
               )}
@@ -863,7 +863,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                     soundService.tap();
                     online.sendAction({ type: 'room:rematch' });
                   }}
-                  className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
+                  className="w-full min-h-[40px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-50"
                 >
                   {onlineState.myRematchVoted
                     ? `Esperando revancha (${onlineState.rematchVotes}/2)...`
@@ -876,7 +876,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                     soundService.tap();
                     initSolo();
                   }}
-                  className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+                  className="w-full min-h-[40px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold"
                 >
                   Nueva partida de Scrabble
                 </button>
@@ -909,10 +909,10 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                       }}
                       className={`relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl border font-bold flex items-center justify-center transition-all ${
                         placedInDraft
-                          ? 'opacity-25 border-dashed border-neutral-300 dark:border-neutral-700'
+                          ? 'opacity-25 border-dashed border-[var(--md-outline-variant)]/65'
                           : isSelected
-                          ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white -translate-y-0.5 shadow-sm'
-                          : 'bg-white dark:bg-[#171717] text-neutral-950 dark:text-white border-neutral-300 dark:border-neutral-700 hover:border-neutral-500'
+                          ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)] -translate-y-0.5 shadow-sm'
+                          : 'bg-[var(--md-surface-container-low)] text-[var(--md-on-surface)] border-[var(--md-outline-variant)]/65 hover:border-[var(--md-outline)]/65'
                       }`}
                     >
                       <span className="text-sm">{tile.letter === '*' ? '★' : tile.letter}</span>
@@ -933,7 +933,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                       setSwapMode(false);
                       setSwapIds(new Set());
                     }}
-                    className="min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200"
+                    className="min-h-[38px] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)]"
                   >
                     Cancelar
                   </button>
@@ -941,7 +941,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                     type="button"
                     disabled={swapIds.size === 0 || swapIds.size > activeBagCount}
                     onClick={confirmSwap}
-                    className="min-h-[38px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40"
+                    className="min-h-[38px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-40"
                   >
                     Cambiar ({swapIds.size})
                   </button>
@@ -956,7 +956,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                       setDrafts([]);
                       setLocalError(null);
                     }}
-                    className="min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40"
+                    className="min-h-[38px] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] disabled:opacity-40"
                   >
                     Retirar
                   </button>
@@ -968,7 +968,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                       setDrafts([]);
                       setSwapMode(true);
                     }}
-                    className="min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40"
+                    className="min-h-[38px] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] disabled:opacity-40"
                   >
                     Cambiar
                   </button>
@@ -976,7 +976,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                     type="button"
                     disabled={!isMyTurn}
                     onClick={handlePass}
-                    className="min-h-[38px] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-800 dark:text-neutral-200 disabled:opacity-40"
+                    className="min-h-[38px] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] disabled:opacity-40"
                   >
                     Pasar
                   </button>
@@ -984,7 +984,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                     type="button"
                     disabled={!isMyTurn || drafts.length === 0}
                     onClick={submitPlay}
-                    className="min-h-[38px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-40"
+                    className="min-h-[38px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-40"
                   >
                     Jugar{liveEval?.valid ? ` +${liveEval.score}` : ''}
                   </button>
@@ -998,14 +998,14 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
       {/* Blank Wildcard Letter Picker */}
       {pendingBlankCell && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[var(--md-scrim)] backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setPendingBlankCell(null)}
         >
           <div
-            className="w-full max-w-xs rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 shadow-xl space-y-3"
+            className="w-full max-w-xs rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-4 shadow-xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="text-sm font-bold text-neutral-950 dark:text-white text-center">
+            <div className="text-sm font-bold text-[var(--md-on-surface)] text-center">
               Elige letra para el comodín
             </div>
             <div className="grid grid-cols-7 gap-1.5">
@@ -1014,7 +1014,7 @@ export const ScrabbleGame: React.FC<ScrabbleGameProps> = ({
                   key={ch}
                   type="button"
                   onClick={() => assignBlankLetter(ch)}
-                  className="h-9 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#111111] text-xs font-bold text-neutral-950 dark:text-white hover:bg-neutral-900 hover:text-white dark:hover:bg-white dark:hover:text-neutral-950"
+                  className="h-9 rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface)] text-xs font-bold text-[var(--md-on-surface)] hover:bg-[var(--md-tertiary)] hover:text-[var(--md-on-tertiary)]"
                 >
                   {ch}
                 </button>

@@ -539,7 +539,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
               type="button"
               disabled={onlineState.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[38px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0"
+              className="min-h-[38px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
@@ -550,7 +550,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
       )}
 
       {/* Main Split: Board on left/top, HUD + Resources + Actions on right/bottom */}
-      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_350px] gap-2 overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col land:grid land:grid-cols-[minmax(0,1fr)_250px] md:grid md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_350px] gap-2 land:gap-1.5 overflow-hidden">
         {/* SVG Catan Island Board */}
         <div
           className="flex-1 min-h-0 w-full flex items-center justify-center rounded-2xl border border-sky-300 dark:border-sky-900 bg-sky-100 dark:bg-sky-950/60 overflow-hidden p-1"
@@ -766,8 +766,8 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                 key={p.seat}
                 className={`rounded-xl border px-2 py-1 text-[11px] ${
                   viewState.turnSeat === p.seat && viewState.phase !== 'finished'
-                    ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                    : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                    ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                    : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
                 }`}
               >
                 <div className="flex items-center justify-between font-bold gap-1">
@@ -782,7 +782,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                   </span>
                   <span className="font-mono-tabular shrink-0">{p.publicVP} PV</span>
                 </div>
-                <div className="text-[10px] text-neutral-500 dark:text-neutral-400 truncate">
+                <div className="text-[10px] text-[var(--md-on-surface-variant)] truncate">
                   {p.resourceCount} rec · {p.devCardCount} des
                   {p.hasLongestRoad ? ' · Ruta' : ''}
                   {p.hasLargestArmy ? ' · Ejérc' : ''}
@@ -794,8 +794,8 @@ export const CatanGame: React.FC<CatanGameProps> = ({
           {!isOnline && <TurnTimerBar timer={catanTimer} label="Tu turno" compact />}
 
           {/* Status & dice banner */}
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]">
-            <span className="font-medium text-neutral-700 dark:text-neutral-300 line-clamp-2">
+          <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]">
+            <span className="font-medium text-[var(--md-on-surface-variant)] line-clamp-2">
               {viewState.lastEventText}
             </span>
             {isMyTurn && viewState.phase === 'rolling' && (
@@ -811,7 +811,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                       return next;
                     });
                 }}
-                className="min-h-[36px] px-3 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 font-bold cursor-pointer shrink-0"
+                className="min-h-[36px] px-3 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] font-bold cursor-pointer shrink-0"
               >
                 Tirar 2d6
               </button>
@@ -830,7 +830,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                       return next;
                     });
                 }}
-                className="min-h-[36px] px-3 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 font-bold cursor-pointer shrink-0"
+                className="min-h-[36px] px-3 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] font-bold cursor-pointer shrink-0"
               >
                 Fin turno
               </button>
@@ -847,7 +847,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                 {CATAN_RESOURCES.map((r) => (
                   <div
                     key={r}
-                    className="flex items-center gap-1 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-1.5 py-0.5"
+                    className="flex items-center gap-1 rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] px-1.5 py-0.5"
                   >
                     <span>
                       {CATAN_RESOURCE_LABELS[r].slice(0, 3)} ({viewState.myResources[r]})
@@ -857,7 +857,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                       onClick={() =>
                         setDiscardPick((p) => ({ ...p, [r]: Math.max(0, p[r] - 1) }))
                       }
-                      className="px-1.5 rounded bg-neutral-200 dark:bg-neutral-800 font-bold cursor-pointer"
+                      className="px-1.5 rounded bg-[var(--md-surface-container-highest)] font-bold cursor-pointer"
                     >
                       -
                     </button>
@@ -870,7 +870,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                           [r]: Math.min(viewState.myResources[r], p[r] + 1),
                         }))
                       }
-                      className="px-1.5 rounded bg-neutral-200 dark:bg-neutral-800 font-bold cursor-pointer"
+                      className="px-1.5 rounded bg-[var(--md-surface-container-highest)] font-bold cursor-pointer"
                     >
                       +
                     </button>
@@ -890,7 +890,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                     });
                   setDiscardPick(emptyCatanResources());
                 }}
-                className="self-start min-h-[34px] px-3 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 font-bold disabled:opacity-40 cursor-pointer"
+                className="self-start min-h-[34px] px-3 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] font-bold disabled:opacity-40 cursor-pointer"
               >
                 Confirmar
               </button>
@@ -902,10 +902,10 @@ export const CatanGame: React.FC<CatanGameProps> = ({
             {CATAN_RESOURCES.map((r) => (
               <div
                 key={r}
-                className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 py-1 px-1 text-center"
+                className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] py-1 px-1 text-center"
               >
-                <div className="text-[10px] text-neutral-500 truncate">{CATAN_RESOURCE_LABELS[r]}</div>
-                <div className="font-mono-tabular font-black text-xs text-neutral-900 dark:text-white">
+                <div className="text-[10px] text-[var(--md-on-surface-variant)] truncate">{CATAN_RESOURCE_LABELS[r]}</div>
+                <div className="font-mono-tabular font-black text-xs text-[var(--md-on-surface)]">
                   {viewState.myResources[r]}
                 </div>
               </div>
@@ -922,13 +922,13 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                   setRoundNonce((n) => n + 1);
                   setLocal(createLocalCatan(localCount));
                 }}
-                className="w-full min-h-[42px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold cursor-pointer"
+                className="w-full min-h-[42px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold cursor-pointer"
               >
                 Nueva partida
               </button>
             )
           ) : (
-            <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-2 flex flex-col gap-1.5 text-[11px]">
+            <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-2 flex flex-col gap-1.5 text-[11px]">
               <div className="flex gap-1">
                 {(
                   [
@@ -943,8 +943,8 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                     onClick={() => setPanelTab(id)}
                     className={`flex-1 min-h-[32px] rounded-lg font-semibold cursor-pointer ${
                       panelTab === id
-                        ? 'bg-neutral-950 dark:bg-white text-white dark:text-neutral-950'
-                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300'
+                        ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                        : 'bg-[var(--md-surface-container-high)] text-[var(--md-on-surface-variant)]'
                     }`}
                   >
                     {label}
@@ -960,8 +960,8 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                     onClick={() => setBuildTool(buildTool === 'road' ? 'none' : 'road')}
                     className={`min-h-[36px] rounded-xl border px-1.5 py-1 font-semibold cursor-pointer disabled:opacity-45 truncate ${
                       buildTool === 'road'
-                        ? 'border-neutral-950 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                        : 'border-neutral-200 dark:border-neutral-700'
+                        ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                        : 'border-[var(--md-outline-variant)]/45'
                     }`}
                   >
                     Camino (1M 1L)
@@ -972,8 +972,8 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                     onClick={() => setBuildTool(buildTool === 'settlement' ? 'none' : 'settlement')}
                     className={`min-h-[36px] rounded-xl border px-1.5 py-1 font-semibold cursor-pointer disabled:opacity-45 truncate ${
                       buildTool === 'settlement'
-                        ? 'border-neutral-950 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                        : 'border-neutral-200 dark:border-neutral-700'
+                        ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                        : 'border-[var(--md-outline-variant)]/45'
                     }`}
                   >
                     Poblado (1M 1L 1O 1T)
@@ -984,8 +984,8 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                     onClick={() => setBuildTool(buildTool === 'city' ? 'none' : 'city')}
                     className={`min-h-[36px] rounded-xl border px-1.5 py-1 font-semibold cursor-pointer disabled:opacity-45 truncate ${
                       buildTool === 'city'
-                        ? 'border-neutral-950 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                        : 'border-neutral-200 dark:border-neutral-700'
+                        ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                        : 'border-[var(--md-outline-variant)]/45'
                     }`}
                   >
                     Ciudad (2T 3Mi)
@@ -1012,7 +1012,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                           return next;
                         });
                     }}
-                    className="min-h-[36px] rounded-xl border border-neutral-200 dark:border-neutral-700 px-1.5 py-1 font-semibold cursor-pointer disabled:opacity-45 truncate"
+                    className="min-h-[36px] rounded-xl border border-[var(--md-outline-variant)]/45 px-1.5 py-1 font-semibold cursor-pointer disabled:opacity-45 truncate"
                   >
                     Desarr. (1O 1T 1Mi)
                   </button>
@@ -1025,7 +1025,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                   <select
                     value={bankGive}
                     onChange={(e) => setBankGive(e.target.value as CatanResource)}
-                    className="min-h-[34px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-1.5"
+                    className="min-h-[34px] rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] px-1.5"
                   >
                     {CATAN_RESOURCES.map((r) => (
                       <option key={r} value={r}>
@@ -1037,7 +1037,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                   <select
                     value={bankGet}
                     onChange={(e) => setBankGet(e.target.value as CatanResource)}
-                    className="min-h-[34px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 px-1.5"
+                    className="min-h-[34px] rounded-lg border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] px-1.5"
                   >
                     {CATAN_RESOURCES.map((r) => (
                       <option key={r} value={r}>
@@ -1068,7 +1068,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                           return next;
                         });
                     }}
-                    className="min-h-[34px] px-2.5 rounded-lg bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 font-semibold disabled:opacity-45 cursor-pointer"
+                    className="min-h-[34px] px-2.5 rounded-lg bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] font-semibold disabled:opacity-45 cursor-pointer"
                   >
                     Cambiar
                   </button>
@@ -1078,7 +1078,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
               {panelTab === 'dev' && (
                 <div className="flex flex-wrap gap-1">
                   {viewState.myDevCards.length === 0 ? (
-                    <span className="text-neutral-400">Sin cartas de desarrollo aún.</span>
+                    <span className="text-[var(--md-on-surface-variant)]/80">Sin cartas de desarrollo aún.</span>
                   ) : (
                     viewState.myDevCards.map((c, idx) => (
                       <button
@@ -1132,7 +1132,7 @@ export const CatanGame: React.FC<CatanGameProps> = ({
                             });
                           }
                         }}
-                        className="min-h-[34px] px-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 font-semibold disabled:opacity-50 cursor-pointer"
+                        className="min-h-[34px] px-2.5 rounded-lg border border-[var(--md-outline-variant)]/65 font-semibold disabled:opacity-50 cursor-pointer"
                       >
                         {c === 'knight'
                           ? 'Caballero'

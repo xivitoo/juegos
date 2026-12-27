@@ -378,7 +378,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
               type="button"
               disabled={onlineState.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[40px] px-4 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/${onlineState.players.length})`
@@ -393,14 +393,14 @@ export const RondaGame: React.FC<RondaGameProps> = ({
               key={p.seat}
               className={`rounded-xl border px-2 py-1.5 text-center text-xs ${
                 onlineState.turnSeat === p.seat && onlineState.phase === 'playing'
-                  ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                  : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                  ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                  : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
               }`}
             >
-              <div className="font-bold text-neutral-900 dark:text-white truncate">
+              <div className="font-bold text-[var(--md-on-surface)] truncate">
                 J{p.seat + 1} {p.seat === mySeat ? '(Tú)' : ''}
               </div>
-              <div className="text-[11px] font-mono-tabular text-neutral-500 dark:text-neutral-400">
+              <div className="text-[11px] font-mono-tabular text-[var(--md-on-surface-variant)]">
                 {p.points} pts · {p.capturedCount} rec.
               </div>
               {p.lastCall && (
@@ -412,8 +412,8 @@ export const RondaGame: React.FC<RondaGameProps> = ({
           ))}
         </div>
 
-        <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
-          <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center line-clamp-2">
+        <div className="flex-1 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
+          <div className="text-xs font-medium text-[var(--md-on-surface-variant)] text-center line-clamp-2">
             {onlineState.lastEventText}
           </div>
           {onlineState.tableCards.length > 0 ? (
@@ -428,7 +428,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
               ))}
             </div>
           ) : (
-            <div className="h-20 flex items-center justify-center text-xs text-neutral-400 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl px-6">
+            <div className="h-20 flex items-center justify-center text-xs text-[var(--md-on-surface-variant)]/80 border border-dashed border-[var(--md-outline-variant)]/65 rounded-xl px-6">
               Mesa vacía — ¡Mesa limpia!
             </div>
           )}
@@ -466,14 +466,14 @@ export const RondaGame: React.FC<RondaGameProps> = ({
             key={s}
             className={`rounded-xl border px-2 py-1.5 text-center text-xs ${
               local.turnSeat === s && local.phase === 'playing'
-                ? 'border-neutral-900 dark:border-white bg-neutral-100 dark:bg-neutral-800'
-                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container-high)]'
+                : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]'
             }`}
           >
-            <div className="font-bold text-neutral-900 dark:text-white">
+            <div className="font-bold text-[var(--md-on-surface)]">
               {s === 0 ? 'Tú' : `Bot ${s}`}
             </div>
-            <div className="text-[11px] font-mono-tabular text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] font-mono-tabular text-[var(--md-on-surface-variant)]">
               {totalRondaPts(local.captured[s], local.bonus[s], local.playerCount)} pts ·{' '}
               {local.captured[s]} rec.
             </div>
@@ -490,8 +490,8 @@ export const RondaGame: React.FC<RondaGameProps> = ({
         <TurnTimerBar timer={rondaTimer} label="Tu turno" compact />
       </div>
 
-      <div className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
-        <div className="text-xs font-medium text-neutral-600 dark:text-neutral-300 text-center line-clamp-2">
+      <div className="flex-1 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 p-2.5 sm:p-4 flex flex-col items-center justify-center gap-2 overflow-hidden">
+        <div className="text-xs font-medium text-[var(--md-on-surface-variant)] text-center line-clamp-2">
           {local.lastEventText}
         </div>
         {local.tableCards.length > 0 ? (
@@ -506,7 +506,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
             ))}
           </div>
         ) : (
-          <div className="h-20 flex items-center justify-center text-xs text-neutral-400 border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl px-6">
+          <div className="h-20 flex items-center justify-center text-xs text-[var(--md-on-surface-variant)]/80 border border-dashed border-[var(--md-outline-variant)]/65 rounded-xl px-6">
             Mesa limpia
           </div>
         )}
@@ -537,7 +537,7 @@ export const RondaGame: React.FC<RondaGameProps> = ({
               setRoundNonce((n) => n + 1);
               setLocal(createLocalRonda(localCount));
             }}
-            className="min-h-[42px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-sm font-semibold cursor-pointer"
+            className="min-h-[42px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-semibold cursor-pointer"
           >
             Nueva partida
           </button>

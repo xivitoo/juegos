@@ -876,23 +876,23 @@ export const JengaGame: React.FC<JengaGameProps> = ({
       )}
 
       {/* Compact HUD */}
-      <div className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] text-xs">
+      <div className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] text-xs">
         <div className="flex items-center gap-2 min-w-0">
           {playerCount > 1 && (
-            <span className="font-bold text-neutral-950 dark:text-white shrink-0">
+            <span className="font-bold text-[var(--md-on-surface)] shrink-0">
               Turno: J{turnSeat + 1}
             </span>
           )}
-          <span className="font-mono-tabular font-semibold text-neutral-600 dark:text-neutral-300 truncate">
+          <span className="font-mono-tabular font-semibold text-[var(--md-on-surface-variant)] truncate">
             Bloques: {moves} · Récord: {stats.jenga.bestScore}
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+          <span className="text-[11px] font-medium text-[var(--md-on-surface-variant)]">
             Estabilidad
           </span>
-          <div className="w-16 sm:w-24 h-2 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
+          <div className="w-16 sm:w-24 h-2 rounded-full bg-[var(--md-surface-container-highest)] overflow-hidden">
             <div
               className={`h-full transition-all duration-200 ${
                 stability > 55
@@ -904,36 +904,36 @@ export const JengaGame: React.FC<JengaGameProps> = ({
               style={{ width: `${stability}%` }}
             />
           </div>
-          <span className="font-mono-tabular font-bold text-[11px] text-neutral-950 dark:text-white w-8 text-right">
+          <span className="font-mono-tabular font-bold text-[11px] text-[var(--md-on-surface)] w-8 text-right">
             {stability}%
           </span>
         </div>
       </div>
 
       {/* 3D WebGL Viewport */}
-      <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-[#111111]">
+      <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]">
         <div ref={mountRef} className="w-full h-full touch-none" />
 
         {webglError && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-neutral-100 dark:bg-[#171717]">
-            <p className="text-sm font-bold text-neutral-950 dark:text-white">
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[var(--md-surface-container-high)]">
+            <p className="text-sm font-bold text-[var(--md-on-surface)]">
               WebGL no disponible en este navegador
             </p>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+            <p className="text-xs text-[var(--md-on-surface-variant)] mt-1">
               Activa la aceleración por hardware para visualizar la torre 3D interactiva.
             </p>
           </div>
         )}
 
         <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex justify-between items-start gap-2">
-          <div className="rounded-xl bg-white/85 dark:bg-black/65 backdrop-blur-sm border border-black/10 dark:border-white/10 px-2.5 py-1.5 text-[11px] font-medium text-neutral-900 dark:text-neutral-100 max-w-xs">
+          <div className="rounded-xl bg-[var(--md-surface-container-low)]/90 backdrop-blur-sm border border-[var(--md-outline-variant)]/45 px-2.5 py-1.5 text-[11px] font-medium text-[var(--md-on-surface)] max-w-xs">
             {statusText}
           </div>
         </div>
       </div>
 
       {/* Action Bar */}
-      <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-3 py-2 flex items-center justify-between gap-2">
+      <div className="shrink-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-3 py-2 flex items-center justify-between gap-2">
         {forfeitWinner !== null ? (
           <>
             <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 truncate">
@@ -942,7 +942,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
             <button
               type="button"
               onClick={handleRestart}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90 active:scale-[0.98]"
             >
               Reconstruir torre
             </button>
@@ -955,7 +955,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
             <button
               type="button"
               onClick={handleRestart}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90 active:scale-[0.98]"
             >
               Reconstruir torre
             </button>
@@ -963,7 +963,7 @@ export const JengaGame: React.FC<JengaGameProps> = ({
         ) : selectedId !== null ? (
           <>
             <div className="flex-1 min-w-0 flex items-center gap-2">
-              <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 shrink-0 hidden sm:inline">
+              <span className="text-xs font-semibold text-[var(--md-on-surface-variant)] shrink-0 hidden sm:inline">
                 Desliza:
               </span>
               <input
@@ -978,27 +978,27 @@ export const JengaGame: React.FC<JengaGameProps> = ({
                   if (v >= 95) handleExtractSelected();
                 }}
                 aria-label="Deslizar bloque para extraer"
-                className="flex-1 min-w-0 accent-neutral-900 dark:accent-white"
+                className="flex-1 min-w-0 accent-[var(--md-tertiary)]"
               />
-              <span className="font-mono-tabular text-[11px] font-bold text-neutral-600 dark:text-neutral-300 w-9 text-right shrink-0">
+              <span className="font-mono-tabular text-[11px] font-bold text-[var(--md-on-surface-variant)] w-9 text-right shrink-0">
                 {pullPower}%
               </span>
             </div>
             <button
               type="button"
               onClick={handleExtractSelected}
-              className="min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98] shrink-0"
+              className="min-h-[44px] px-3.5 sm:px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90 active:scale-[0.98] shrink-0"
             >
               Extraer bloque
             </button>
           </>
         ) : (
-          <div className="w-full flex items-center justify-between gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="w-full flex items-center justify-between gap-2 text-xs text-[var(--md-on-surface-variant)]">
             <span className="truncate">Arrastra para girar 360° · Toca cualquier bloque para extraerlo</span>
             <button
               type="button"
               onClick={handleRestart}
-              className="min-h-[40px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 shrink-0"
+              className="min-h-[40px] px-3 rounded-xl border border-[var(--md-outline-variant)]/45 text-xs font-semibold text-[var(--md-on-surface-variant)] shrink-0"
             >
               Reiniciar
             </button>

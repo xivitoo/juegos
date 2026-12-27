@@ -1109,7 +1109,22 @@ export function buildPokerSnapshot(
   const showAll =
     (game.phase === 'showdown' || game.phase === 'finished') && countInHandPoker(game) > 1;
   const players = game.activeSeats.map((s) => {
-    const st = game.seatMap.get(s)!;
+    const st = game.seatMap.get(s);
+    if (!st) {
+      return {
+        seat: s,
+        connected: Boolean(ctx.seats[s]?.connected),
+        chips: game.buyIn,
+        betThisStreet: 0,
+        totalBetHand: 0,
+        folded: false,
+        allIn: false,
+        busted: false,
+        lastAction: '',
+        revealedCards: null,
+        bestHandName: null,
+      };
+    }
     return {
       seat: s,
       connected: Boolean(ctx.seats[s]?.connected),

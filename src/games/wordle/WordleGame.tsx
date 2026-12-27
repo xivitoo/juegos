@@ -387,7 +387,7 @@ export const WordleGame: React.FC<WordleGameProps> = ({
 
   if (!dictionary) {
     return (
-      <div className="flex items-center justify-center h-full text-sm text-neutral-500">
+      <div className="flex items-center justify-center h-full text-sm text-[var(--md-on-surface-variant)]">
         Cargando diccionario español...
       </div>
     );
@@ -419,28 +419,28 @@ export const WordleGame: React.FC<WordleGameProps> = ({
   const getTileStyle = (st: LetterState) => {
     switch (st) {
       case 'correct':
-        return 'bg-neutral-950 text-white border-2 border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white';
+        return 'bg-[var(--md-primary)] text-[var(--md-on-primary)] border-2 border-[var(--md-primary)]';
       case 'present':
-        return 'bg-neutral-200 text-neutral-950 border-2 border-dashed border-neutral-900 dark:bg-neutral-700 dark:text-white dark:border-neutral-100';
+        return 'bg-[var(--md-warning-container)] text-[var(--md-on-warning-container)] border-2 border-dashed border-[var(--md-warning)]';
       case 'absent':
-        return 'bg-neutral-100 text-neutral-400 border border-neutral-300 dark:bg-neutral-900 dark:text-neutral-600 dark:border-neutral-800';
+        return 'bg-[var(--md-surface-container-highest)] text-[var(--md-on-surface-variant)]/70 border border-[var(--md-outline-variant)]/45';
       case 'tbd':
-        return 'bg-white text-neutral-950 border-2 border-neutral-500 dark:bg-[#171717] dark:text-white dark:border-neutral-400 animate-tile-pop';
+        return 'bg-[var(--md-surface-container-lowest)] text-[var(--md-on-surface)] border-2 border-[var(--md-outline)] animate-tile-pop';
       default:
-        return 'bg-white/60 text-transparent border border-neutral-300 dark:bg-[#171717]/60 dark:border-neutral-800';
+        return 'bg-[var(--md-surface-container-low)]/75 text-transparent border border-[var(--md-outline-variant)]/55';
     }
   };
 
   const getKeyStyle = (st?: LetterState) => {
     switch (st) {
       case 'correct':
-        return 'bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-neutral-950 dark:border-white';
+        return 'bg-[var(--md-primary)] text-[var(--md-on-primary)] border-[var(--md-primary)]';
       case 'present':
-        return 'bg-neutral-300 text-neutral-950 border-2 border-dashed border-neutral-900 dark:bg-neutral-700 dark:text-white dark:border-neutral-100';
+        return 'bg-[var(--md-warning-container)] text-[var(--md-on-warning-container)] border-2 border-dashed border-[var(--md-warning)]';
       case 'absent':
-        return 'bg-neutral-200/50 text-neutral-400 border-neutral-200 dark:bg-neutral-900/60 dark:text-neutral-600 dark:border-neutral-800';
+        return 'bg-[var(--md-surface-container-highest)]/70 text-[var(--md-on-surface-variant)]/55 border-[var(--md-outline-variant)]/35';
       default:
-        return 'bg-white text-neutral-950 border-neutral-300 hover:bg-neutral-100 dark:bg-[#1c1c1c] dark:text-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800';
+        return 'bg-[var(--md-surface-container-low)] text-[var(--md-on-surface)] border-[var(--md-outline-variant)]/55 hover:bg-[var(--md-surface-container-high)]';
     }
   };
 
@@ -449,11 +449,11 @@ export const WordleGame: React.FC<WordleGameProps> = ({
       {/* Status / Toast bar */}
       <div className="h-7 sm:h-8 flex items-center justify-center gap-3 shrink-0">
         {message ? (
-          <div className="px-3.5 py-1 rounded-xl bg-neutral-950 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold shadow-md">
+          <div className="px-4 py-1 rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] text-xs font-semibold shadow-md">
             {message}
           </div>
         ) : (
-          <div className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="flex items-center gap-2 text-xs text-[var(--md-on-surface-variant)]">
             <span>{mode === 'daily' ? `Palabra del día · ${today}` : 'Modo ilimitado'}</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono-tabular">{length} letras</span>
@@ -461,7 +461,7 @@ export const WordleGame: React.FC<WordleGameProps> = ({
               type="button"
               onClick={() => setShowStatsModal(true)}
               aria-label="Ver estadísticas de Wordle"
-              className="ml-1 p-1.5 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300"
+              className="ml-1 p-1.5 rounded-lg hover:bg-[var(--md-surface-container-highest)] text-[var(--md-on-surface-variant)]"
             >
               <IconTrophy className="w-4 h-4" />
             </button>
@@ -472,7 +472,7 @@ export const WordleGame: React.FC<WordleGameProps> = ({
                 rel="noopener noreferrer"
                 aria-label="Compartir palabra del día por WhatsApp"
                 title="Compartir por WhatsApp"
-                className="p-1.5 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300"
+                className="p-1.5 rounded-lg hover:bg-[var(--md-surface-container-highest)] text-[var(--md-on-surface-variant)]"
               >
                 <IconWhatsApp className="w-4 h-4" />
               </a>
@@ -519,7 +519,7 @@ export const WordleGame: React.FC<WordleGameProps> = ({
                       {cellState === 'present' && (
                         <span
                           aria-hidden="true"
-                          className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-neutral-950 dark:bg-white"
+                          className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[var(--md-tertiary)]"
                         />
                       )}
                     </div>
@@ -536,7 +536,7 @@ export const WordleGame: React.FC<WordleGameProps> = ({
             <button
               type="button"
               onClick={shareResult}
-              className="h-9 sm:min-h-[42px] px-3 sm:px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98] transition-transform"
+              className="h-9 sm:min-h-[42px] px-3 sm:px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98] transition-transform"
             >
               {copied ? <IconCheck className="w-3.5 h-3.5" /> : <IconShare className="w-3.5 h-3.5" />}
               {copied ? 'Copiado' : 'Copiar'}
@@ -545,7 +545,7 @@ export const WordleGame: React.FC<WordleGameProps> = ({
               href={buildWhatsAppHref(buildShareMessage())}
               target="_blank"
               rel="noopener noreferrer"
-              className="h-9 sm:min-h-[42px] px-3 sm:px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98] transition-transform"
+              className="h-9 sm:min-h-[42px] px-3 sm:px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold flex items-center gap-1.5 active:scale-[0.98] transition-transform"
             >
               <IconWhatsApp className="w-3.5 h-3.5" />
               WhatsApp
@@ -554,14 +554,14 @@ export const WordleGame: React.FC<WordleGameProps> = ({
               <button
                 type="button"
                 onClick={startNewUnlimited}
-                className="h-9 sm:min-h-[42px] px-3 sm:px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-950 dark:text-white active:scale-[0.98] transition-transform"
+                className="h-9 sm:min-h-[42px] px-3 sm:px-4 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] active:scale-[0.98] transition-transform"
               >
                 Siguiente palabra
               </button>
             ) : (
-              <div className="h-9 sm:min-h-[42px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80 flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300">
+              <div className="h-9 sm:min-h-[42px] px-3 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/80 flex items-center gap-1.5 text-xs text-[var(--md-on-surface-variant)]">
                 <span>Próximo:</span>
-                <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white">
+                <span className="font-mono-tabular font-semibold text-[var(--md-on-surface)]">
                   {countdown}
                 </span>
               </div>
@@ -604,21 +604,21 @@ export const WordleGame: React.FC<WordleGameProps> = ({
       {/* Wordle Stats Modal */}
       {showStatsModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--md-scrim)] backdrop-blur-sm p-4"
           onClick={() => setShowStatsModal(false)}
         >
           <div
-            className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800 p-6 shadow-2xl space-y-5"
+            className="w-full max-w-sm rounded-3xl bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/45 p-6 shadow-2xl space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-neutral-950 dark:text-white">
+              <h3 className="text-base font-bold text-[var(--md-on-surface)]">
                 Estadísticas · {length} letras
               </h3>
               <button
                 type="button"
                 onClick={() => setShowStatsModal(false)}
-                className="min-h-[36px] px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300"
+                className="min-h-[36px] px-3 rounded-xl border border-[var(--md-outline-variant)]/45 text-xs font-semibold text-[var(--md-on-surface-variant)]"
               >
                 Cerrar
               </button>
@@ -635,10 +635,10 @@ export const WordleGame: React.FC<WordleGameProps> = ({
                 { label: 'Máxima', val: lengthStats.maxStreak },
               ].map((item) => (
                 <div key={item.label} className="py-2">
-                  <div className="font-mono-tabular text-xl font-bold text-neutral-950 dark:text-white">
+                  <div className="font-mono-tabular text-xl font-bold text-[var(--md-on-surface)]">
                     {item.val}
                   </div>
-                  <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                  <div className="text-[11px] text-[var(--md-on-surface-variant)]">
                     {item.label}
                   </div>
                 </div>
@@ -646,7 +646,7 @@ export const WordleGame: React.FC<WordleGameProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+              <div className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
                 Distribución de intentos
               </div>
               {lengthStats.distribution.map((count, i) => {
@@ -654,10 +654,10 @@ export const WordleGame: React.FC<WordleGameProps> = ({
                 const pct = Math.max(10, Math.round((count / maxDist) * 100));
                 return (
                   <div key={i} className="flex items-center gap-2 text-xs">
-                    <span className="font-mono-tabular w-3 text-neutral-500">{i + 1}</span>
-                    <div className="flex-1 bg-neutral-100 dark:bg-neutral-800 rounded-md overflow-hidden h-5">
+                    <span className="font-mono-tabular w-3 text-[var(--md-on-surface-variant)]">{i + 1}</span>
+                    <div className="flex-1 bg-[var(--md-surface-container-high)] rounded-md overflow-hidden h-5">
                       <div
-                        className="h-full bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 font-mono-tabular text-[11px] font-semibold flex items-center justify-end pr-2"
+                        className="h-full bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] font-mono-tabular text-[11px] font-semibold flex items-center justify-end pr-2"
                         style={{ width: `${count === 0 ? 10 : pct}%` }}
                       >
                         {count}

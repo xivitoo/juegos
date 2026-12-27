@@ -89,13 +89,13 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
     const seatIndices = Array.from({ length: room.maxPlayers }, (_, i) => i);
     return (
       <div className="w-full h-full flex p-3 sm:p-6 overflow-y-auto native-scroll">
-        <div className="w-full max-w-md m-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 sm:p-6 shadow-sm space-y-4">
+        <div className="w-full max-w-md land:max-w-lg m-auto rounded-[28px] border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-5 land:p-3.5 sm:p-6 shadow-sm space-y-4 land:space-y-2.5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                 {gameName} · Online ({room.playerCount}/{room.maxPlayers})
               </div>
-              <h2 className="text-lg font-bold text-neutral-950 dark:text-white mt-0.5">
+              <h2 className="text-lg font-bold text-[var(--md-on-surface)] mt-0.5">
                 {room.maxPlayers > 2
                   ? room.playerCount < room.minPlayers
                     ? `Esperando jugadores (mín. ${room.minPlayers})`
@@ -110,20 +110,20 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
                 onLeaveRoom();
               }}
               aria-label="Cerrar sala"
-              className="h-10 w-10 rounded-xl border border-neutral-200 dark:border-neutral-800 flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="md-transition h-10 w-10 rounded-full border border-[var(--md-outline-variant)]/50 flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
             >
               <IconClose className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="rounded-2xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 text-center space-y-1.5">
-            <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+          <div className="rounded-[24px] bg-[var(--md-tertiary-container)]/55 border border-[var(--md-tertiary)]/25 p-4 text-center space-y-1.5">
+            <div className="text-[11px] font-medium text-[var(--md-on-tertiary-container)]/80">
               Código de sala temporal
             </div>
-            <div className="font-mono-tabular text-3xl sm:text-4xl font-extrabold tracking-[0.22em] text-neutral-950 dark:text-white select-all">
+            <div className="font-mono-tabular tabular-nums text-3xl sm:text-4xl font-extrabold tracking-[0.22em] text-[var(--md-on-tertiary-container)] select-all">
               {room.roomCode}
             </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="text-xs text-[var(--md-on-tertiary-container)]/80">
               {subtitle}
             </p>
           </div>
@@ -138,10 +138,10 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
                 return (
                   <div
                     key={idx}
-                    className={`px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-1.5 ${
+                    className={`px-3 py-2 rounded-2xl border text-xs flex items-center justify-between gap-1.5 ${
                       occupied
-                        ? 'border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-neutral-950 dark:text-white font-semibold'
-                        : 'border-dashed border-neutral-200 dark:border-neutral-800 text-neutral-400 dark:text-neutral-500'
+                        ? 'border-[var(--md-outline-variant)]/60 bg-[var(--md-surface-container)] text-[var(--md-on-surface)] font-semibold'
+                        : 'border-dashed border-[var(--md-outline-variant)]/45 text-[var(--md-on-surface-variant)]/75'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
@@ -150,7 +150,7 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
                       ) : (
                         <span
                           className={`w-2 h-2 rounded-full shrink-0 ${
-                            occupied ? 'bg-emerald-500' : 'bg-neutral-300 dark:bg-neutral-700'
+                            occupied ? 'bg-[var(--md-success)]' : 'bg-[var(--md-outline-variant)]'
                           }`}
                         />
                       )}
@@ -177,7 +177,7 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
                 soundService.step();
                 setNameValue(lobbyNameDraft);
               }}
-              className="flex items-center gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/60 p-2"
+              className="flex items-center gap-2 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] p-2"
             >
               <input
                 type="text"
@@ -186,12 +186,12 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
                 onChange={(e) => setLobbyNameDraft(e.target.value)}
                 placeholder="Tu nombre en la partida..."
                 aria-label="Tu nombre en la partida"
-                className="flex-1 min-w-0 min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-[#111] border border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-950 dark:text-white"
+                className="flex-1 min-w-0 min-h-[40px] px-3.5 rounded-full bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/60 text-xs font-semibold text-[var(--md-on-surface)] placeholder:text-[var(--md-on-surface-variant)]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
               />
               <button
                 type="submit"
                 disabled={!lobbyNameDraft.trim()}
-                className="min-h-[38px] px-3 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-40"
+                className="md-transition min-h-[40px] px-4 rounded-full bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-40"
               >
                 Guardar
               </button>
@@ -208,19 +208,19 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
                   soundService.tap();
                   onStartRoom();
                 }}
-                className="w-full min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold hover:opacity-90 active:scale-[0.98]"
+                className="md-transition w-full min-h-[46px] rounded-full bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-semibold hover:opacity-92 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
               >
                 Iniciar partida ({room.playerCount}/{room.maxPlayers} jugadores)
               </button>
             ) : (
-              <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 px-3 py-2 text-xs text-center text-neutral-700 dark:text-neutral-300">
+              <div className="rounded-2xl bg-[var(--md-surface-container-high)] px-3.5 py-2.5 text-xs text-center text-[var(--md-on-surface-variant)]">
                 Esperando a que el anfitrión inicie la partida...
               </div>
             )
           )}
 
           {room.notice && (
-            <div className="rounded-xl bg-neutral-100 dark:bg-neutral-800/80 px-3 py-2 text-xs text-neutral-700 dark:text-neutral-300">
+            <div className="rounded-2xl bg-[var(--md-surface-container-high)] px-3.5 py-2 text-xs text-[var(--md-on-surface-variant)]">
               {room.notice}
             </div>
           )}
@@ -229,7 +229,7 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
             <button
               type="button"
               onClick={() => void handleCopy('link')}
-              className="min-h-[44px] px-3.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1c1c1c] text-xs font-semibold text-neutral-900 dark:text-neutral-100 flex items-center justify-center gap-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 active:scale-[0.98]"
+              className="md-transition min-h-[44px] px-3.5 rounded-full border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container)] text-xs font-semibold text-[var(--md-on-surface)] flex items-center justify-center gap-2 hover:bg-[var(--md-surface-container-high)] active:scale-[0.98]"
             >
               {copiedType === 'link' ? (
                 <>
@@ -249,18 +249,18 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => soundService.tap()}
-              className="min-h-[44px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center justify-center gap-2 hover:opacity-90 active:scale-[0.98]"
+              className="md-transition min-h-[44px] px-3.5 rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] text-xs font-semibold flex items-center justify-center gap-2 hover:opacity-92 active:scale-[0.98]"
             >
               <IconWhatsApp className="w-4 h-4" />
               Compartir WhatsApp
             </a>
           </div>
 
-          <div className="flex items-center justify-between pt-1 text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="flex items-center justify-between pt-1 text-xs text-[var(--md-on-surface-variant)]">
             <button
               type="button"
               onClick={() => void handleCopy('code')}
-              className="underline underline-offset-2 hover:text-neutral-900 dark:hover:text-white"
+              className="underline underline-offset-2 hover:text-[var(--md-on-surface)]"
             >
               {copiedType === 'code' ? 'Código copiado' : 'Copiar solo código'}
             </button>
@@ -270,7 +270,7 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
                 soundService.tap();
                 onLeaveRoom();
               }}
-              className="hover:text-neutral-900 dark:hover:text-white"
+              className="hover:text-[var(--md-on-surface)]"
             >
               Cancelar sala
             </button>
@@ -282,16 +282,16 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
 
   return (
     <div className="w-full h-full flex p-3 sm:p-6 overflow-y-auto native-scroll">
-      <div className="w-full max-w-md m-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 sm:p-6 shadow-sm space-y-4">
+      <div className="w-full max-w-md land:max-w-lg m-auto rounded-[28px] border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-5 land:p-3.5 sm:p-6 shadow-sm space-y-4 land:space-y-2.5">
         <div className="flex items-center gap-3">
-          <div className="h-11 w-11 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center shrink-0 text-neutral-900 dark:text-white">
+          <div className="h-11 w-11 rounded-2xl bg-[var(--md-tertiary-container)] flex items-center justify-center shrink-0 text-[var(--md-on-tertiary-container)]">
             <IconUsers className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+            <h2 className="text-base sm:text-lg font-bold text-[var(--md-on-surface)] leading-tight">
               {gameName} Online
             </h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+            <p className="text-xs text-[var(--md-on-surface-variant)] mt-0.5">
               {subtitle}
             </p>
           </div>
@@ -300,11 +300,11 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
         <div className="space-y-1.5">
           <label
             htmlFor={`online-name-${gameId}`}
-            className="flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300"
+            className="flex items-center justify-between text-xs font-semibold text-[var(--md-on-surface-variant)]"
           >
             <span>Tu nombre {requireName ? '(obligatorio)' : '(opcional)'}</span>
             {requireName && (
-              <span className="text-[11px] font-normal text-neutral-500 dark:text-neutral-400">
+              <span className="text-[11px] font-normal">
                 Para Cupido y votaciones
               </span>
             )}
@@ -320,7 +320,7 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
             }}
             placeholder="Ej. Ana, Carlos..."
             autoComplete="nickname"
-            className="w-full min-h-[44px] px-3.5 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-300 dark:border-neutral-700 text-sm font-semibold text-neutral-950 dark:text-white placeholder:font-normal placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white"
+            className="w-full min-h-[44px] px-4 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/60 text-sm font-semibold text-[var(--md-on-surface)] placeholder:font-normal placeholder:text-[var(--md-on-surface-variant)]/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
           />
         </div>
 
@@ -336,15 +336,15 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
             soundService.tap();
             onCreateRoom();
           }}
-          className="w-full min-h-[46px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold hover:opacity-90 disabled:opacity-50 active:scale-[0.98] transition-transform"
+          className="md-transition w-full min-h-[46px] rounded-full bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-semibold hover:opacity-92 disabled:opacity-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
         >
           {connState === 'connecting' ? 'Conectando...' : 'Crear sala nueva'}
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800" />
-          <span className="text-[11px] font-medium text-neutral-400">o únete con código</span>
-          <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800" />
+          <div className="h-px flex-1 bg-[var(--md-outline-variant)]/45" />
+          <span className="text-[11px] font-medium text-[var(--md-on-surface-variant)]">o únete con código</span>
+          <div className="h-px flex-1 bg-[var(--md-outline-variant)]/45" />
         </div>
 
         <form
@@ -368,19 +368,19 @@ export const OnlineRoomLobby: React.FC<OnlineRoomLobbyProps> = ({
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            className="flex-1 min-w-0 min-h-[46px] px-3.5 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-300 dark:border-neutral-700 font-mono-tabular text-sm font-bold uppercase tracking-[0.18em] text-neutral-950 dark:text-white placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white"
+            className="flex-1 min-w-0 min-h-[46px] px-4 rounded-full bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/60 font-mono-tabular tabular-nums text-sm font-bold uppercase tracking-[0.18em] text-[var(--md-on-surface)] placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-[var(--md-on-surface-variant)]/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
           />
           <button
             type="submit"
             disabled={connState === 'connecting' || joinInput.trim().length < 4}
-            className="min-h-[46px] px-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1c1c1c] text-xs font-semibold text-neutral-950 dark:text-white disabled:opacity-40 hover:bg-neutral-50 dark:hover:bg-neutral-800 active:scale-[0.98]"
+            className="md-transition min-h-[46px] px-5 rounded-full border border-[var(--md-outline-variant)]/70 bg-[var(--md-surface-container)] text-xs font-semibold text-[var(--md-on-surface)] disabled:opacity-40 hover:bg-[var(--md-surface-container-high)] active:scale-[0.98]"
           >
             Entrar
           </button>
         </form>
 
         {(nameError || errorMsg) && (
-          <div className="rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800/80 px-3.5 py-2.5 text-xs font-medium text-neutral-900 dark:text-neutral-100">
+          <div className="rounded-2xl border border-[var(--md-error)]/30 bg-[var(--md-error-container)] px-3.5 py-2.5 text-xs font-medium text-[var(--md-on-error-container)]">
             {nameError || errorMsg}
           </div>
         )}
@@ -435,14 +435,14 @@ export const OnlineRoomBar: React.FC<OnlineRoomBarProps> = ({
   const isWarning = Boolean(timer && timer.remainingSec <= 8 && timer.remainingSec > 4);
 
   return (
-    <div className="shrink-0 rounded-xl bg-white/85 dark:bg-[#171717]/85 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
+    <div className="shrink-0 rounded-2xl bg-[var(--md-surface-container-low)]/95 border border-[var(--md-outline-variant)]/45 overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white shrink-0">
+          <span className="font-mono-tabular tabular-nums font-bold text-[var(--md-on-surface)] shrink-0">
             {room.roomCode}
           </span>
-          <span className="text-neutral-400" aria-hidden="true">·</span>
-          <span className="font-medium text-neutral-700 dark:text-neutral-300 truncate">
+          <span className="text-[var(--md-outline)]" aria-hidden="true">·</span>
+          <span className="font-medium text-[var(--md-on-surface-variant)] truncate">
             Tú: {room.seatNames?.[room.mySeat] || `J${room.mySeat + 1}`}
             {room.maxPlayers > 2 && ` (${activeCount}/${room.playerCount}J)`}
             {!room.opponentConnected && ' · Reconectando...'}
@@ -455,7 +455,7 @@ export const OnlineRoomBar: React.FC<OnlineRoomBarProps> = ({
             onClick={() => void copyLink()}
             aria-label="Copiar enlace de sala"
             title="Copiar enlace"
-            className="h-8 px-2 rounded-lg border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 flex items-center gap-1 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="md-transition h-8 px-2.5 rounded-full border border-[var(--md-outline-variant)]/55 text-[11px] font-semibold text-[var(--md-on-surface)] flex items-center gap-1 hover:bg-[var(--md-surface-container-high)]"
           >
             {copied ? <IconCheck className="w-3.5 h-3.5" /> : <IconCopy className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{copied ? 'Copiado' : 'Enlace'}</span>
@@ -467,7 +467,7 @@ export const OnlineRoomBar: React.FC<OnlineRoomBarProps> = ({
             rel="noopener noreferrer"
             aria-label="Compartir sala por WhatsApp"
             title="Compartir por WhatsApp"
-            className="h-8 w-8 rounded-lg border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 flex items-center justify-center hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            className="md-transition h-8 w-8 rounded-full border border-[var(--md-outline-variant)]/55 text-[var(--md-on-surface)] flex items-center justify-center hover:bg-[var(--md-surface-container-high)]"
           >
             <IconWhatsApp className="w-3.5 h-3.5" />
           </a>
@@ -478,7 +478,7 @@ export const OnlineRoomBar: React.FC<OnlineRoomBarProps> = ({
               soundService.tap();
               onLeaveRoom();
             }}
-            className="h-8 px-2 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-[11px] font-semibold hover:opacity-90"
+            className="md-transition h-8 px-3 rounded-full bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-[11px] font-semibold hover:opacity-90"
           >
             Salir
           </button>
@@ -486,10 +486,12 @@ export const OnlineRoomBar: React.FC<OnlineRoomBarProps> = ({
       </div>
 
       {timer && timedSeat !== null && (
-        <div className="border-t border-neutral-200/80 dark:border-neutral-800/80">
-          <div className="flex items-center justify-between gap-2 px-2.5 py-1 text-[11px]">
+        <div className="border-t border-[var(--md-outline-variant)]/35">
+          <div className="flex items-center justify-between gap-2 px-3 py-1 text-[11px]">
             <div className="flex items-center gap-1.5 min-w-0">
               <svg
+                width="14"
+                height="14"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -498,12 +500,12 @@ export const OnlineRoomBar: React.FC<OnlineRoomBarProps> = ({
                 strokeLinejoin="round"
                 className={`w-3.5 h-3.5 shrink-0 ${
                   isCritical
-                    ? 'text-rose-600 dark:text-rose-400'
+                    ? 'text-[var(--md-error)]'
                     : isWarning
-                    ? 'text-amber-600 dark:text-amber-400'
+                    ? 'text-[var(--md-warning)]'
                     : isMyTurnTimed
-                    ? 'text-neutral-900 dark:text-white'
-                    : 'text-neutral-500 dark:text-neutral-400'
+                    ? 'text-[var(--md-tertiary)]'
+                    : 'text-[var(--md-on-surface-variant)]'
                 }`}
                 aria-hidden="true"
               >
@@ -513,51 +515,51 @@ export const OnlineRoomBar: React.FC<OnlineRoomBarProps> = ({
               <span
                 className={`truncate font-semibold ${
                   isCritical
-                    ? 'text-rose-700 dark:text-rose-300'
+                    ? 'text-[var(--md-error)]'
                     : isWarning
-                    ? 'text-amber-700 dark:text-amber-300'
+                    ? 'text-[var(--md-warning)]'
                     : isMyTurnTimed
-                    ? 'text-neutral-950 dark:text-white'
-                    : 'text-neutral-600 dark:text-neutral-400'
+                    ? 'text-[var(--md-on-surface)]'
+                    : 'text-[var(--md-on-surface-variant)]'
                 }`}
               >
                 {timedSeatName}
               </span>
               {timedMissed > 0 && (
-                <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-mono-tabular font-bold uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-mono-tabular tabular-nums font-bold uppercase tracking-wider bg-[var(--md-warning-container)] text-[var(--md-on-warning-container)]">
                   {timedMissed}/{timer.maxMissed} sin jugar
                 </span>
               )}
               {!isMyTurnTimed && myMissed > 0 && (
-                <span className="hidden sm:inline shrink-0 text-[10px] font-medium text-amber-700 dark:text-amber-400">
+                <span className="hidden sm:inline shrink-0 text-[10px] font-medium text-[var(--md-warning)]">
                   · Tienes {myMissed}/{timer.maxMissed} avisos
                 </span>
               )}
             </div>
 
             <span
-              className={`shrink-0 font-mono-tabular font-bold ${
+              className={`shrink-0 font-mono-tabular tabular-nums font-bold ${
                 isCritical
-                  ? 'text-rose-600 dark:text-rose-400'
+                  ? 'text-[var(--md-error)]'
                   : isWarning
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-neutral-900 dark:text-white'
+                  ? 'text-[var(--md-warning)]'
+                  : 'text-[var(--md-on-surface)]'
               }`}
             >
               {timer.remainingSec}s
             </span>
           </div>
 
-          <div className="h-[3px] w-full bg-neutral-200/80 dark:bg-neutral-800 overflow-hidden">
+          <div className="h-[3px] w-full bg-[var(--md-surface-container-highest)] overflow-hidden">
             <div
               className={`h-full transition-[width] duration-700 linear ${
                 isCritical
-                  ? 'bg-rose-500'
+                  ? 'bg-[var(--md-error)]'
                   : isWarning
-                  ? 'bg-amber-500'
+                  ? 'bg-[var(--md-warning)]'
                   : isMyTurnTimed
-                  ? 'bg-neutral-900 dark:bg-white'
-                  : 'bg-neutral-400 dark:bg-neutral-500'
+                  ? 'bg-[var(--md-tertiary)]'
+                  : 'bg-[var(--md-outline)]'
               }`}
               style={{ width: `${timerPct}%` }}
             />

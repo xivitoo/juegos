@@ -476,11 +476,11 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
         />
 
         {/* Top status summary */}
-        <div className="order-1 flex items-center justify-between py-1.5 border-b border-neutral-200 dark:border-neutral-800 shrink-0">
+        <div className="order-1 flex items-center justify-between py-1.5 border-b border-[var(--md-outline-variant)]/45 shrink-0">
           <div className="flex items-center gap-4">
             <div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Turno</div>
-              <div className="text-sm sm:text-base font-bold text-neutral-950 dark:text-white">
+              <div className="text-[11px] text-[var(--md-on-surface-variant)]">Turno</div>
+              <div className="text-sm sm:text-base font-bold text-[var(--md-on-surface)]">
                 {onlineState.phase === 'finished'
                   ? 'Finalizado'
                   : isMyOnlineTurn
@@ -489,20 +489,20 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
               </div>
             </div>
             <div>
-              <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Prefijo</div>
-              <div className="font-mono-tabular text-base sm:text-lg font-bold text-neutral-950 dark:text-white">
+              <div className="text-[11px] text-[var(--md-on-surface-variant)]">Prefijo</div>
+              <div className="font-mono-tabular text-base sm:text-lg font-bold text-[var(--md-on-surface)]">
                 {onlineState.targetPrefix}—
               </div>
             </div>
           </div>
 
           <div className="text-right">
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Tiempo</div>
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]">Tiempo</div>
             <div
               className={`font-mono-tabular text-xl font-bold ${
                 onlineState.timeLeft <= 5
-                  ? 'underline decoration-2 text-neutral-950 dark:text-white'
-                  : 'text-neutral-900 dark:text-neutral-100'
+                  ? 'underline decoration-2 text-[var(--md-on-surface)]'
+                  : 'text-[var(--md-on-surface)]'
               }`}
             >
               {String(onlineState.timeLeft).padStart(2, '0')}s
@@ -513,12 +513,12 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
         {/* Prominent Writing Box / Game Over */}
         <div className="order-2 lg:order-3 shrink-0">
           {onlineState.phase === 'finished' ? (
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#171717] border-2 border-neutral-900 dark:border-neutral-200 flex items-center justify-between gap-3 shadow-sm">
+            <div className="p-4 rounded-2xl bg-[var(--md-surface-container-low)] border-2 border-[var(--md-tertiary)] dark:border-[var(--md-outline-variant)]/45 flex items-center justify-between gap-3 shadow-sm">
               <div>
-                <div className="text-sm font-bold text-neutral-950 dark:text-white">
+                <div className="text-sm font-bold text-[var(--md-on-surface)]">
                   {iWonOnline ? '¡Has ganado el duelo!' : 'Gana tu rival'}
                 </div>
-                <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                <div className="text-xs text-[var(--md-on-surface-variant)]">
                   {onlineState.endReason === 'timeout'
                     ? 'Tiempo agotado'
                     : 'Sin palabras disponibles'}
@@ -531,7 +531,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
                   soundService.tap();
                   online.sendAction({ type: 'room:rematch' });
                 }}
-                className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-2 shrink-0 disabled:opacity-60"
+                className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold flex items-center gap-2 shrink-0 disabled:opacity-60"
               >
                 <IconRefresh className="w-4 h-4" />
                 {onlineState.myRematchVoted
@@ -542,23 +542,23 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
           ) : (
             <div
               onClick={isMyOnlineTurn ? focusInput : undefined}
-              className={`p-2.5 sm:p-3 rounded-2xl bg-white dark:bg-[#171717] border-2 shadow-sm space-y-2 ${
+              className={`p-2.5 sm:p-3 rounded-2xl bg-[var(--md-surface-container-low)] border-2 shadow-sm space-y-2 ${
                 isMyOnlineTurn
-                  ? 'border-neutral-900 dark:border-neutral-200'
-                  : 'border-neutral-200 dark:border-neutral-800 opacity-85'
+                  ? 'border-[var(--md-tertiary)] dark:border-[var(--md-outline-variant)]/45'
+                  : 'border-[var(--md-outline-variant)]/45 opacity-85'
               }`}
             >
               <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
-                <div className="text-neutral-500 dark:text-neutral-400 truncate">
+                <div className="text-[var(--md-on-surface-variant)] truncate">
                   Última:{' '}
-                  <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white">
+                  <span className="font-mono-tabular font-semibold text-[var(--md-on-surface)]">
                     {lastOnlineWord.slice(0, lastSplit)}
                     <span className="underline decoration-2 font-bold">
                       {lastOnlineWord.slice(lastSplit)}
                     </span>
                   </span>
                 </div>
-                <div className="font-mono-tabular font-bold text-neutral-950 dark:text-white shrink-0">
+                <div className="font-mono-tabular font-bold text-[var(--md-on-surface)] shrink-0">
                   Empieza por {onlineState.targetPrefix}
                 </div>
               </div>
@@ -582,20 +582,20 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
                   autoCorrect="off"
                   spellCheck={false}
                   autoCapitalize="characters"
-                  className="flex-1 min-w-0 min-h-[48px] px-3.5 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-300 dark:border-neutral-700 font-mono-tabular text-base font-bold uppercase tracking-wide text-neutral-950 dark:text-white placeholder:normal-case placeholder:font-sans placeholder:font-normal placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white disabled:opacity-60"
+                  className="flex-1 min-w-0 min-h-[48px] px-3.5 rounded-xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)]/65 font-mono-tabular text-base font-bold uppercase tracking-wide text-[var(--md-on-surface)] placeholder:normal-case placeholder:font-sans placeholder:font-normal placeholder:text-[var(--md-on-surface-variant)]/80 focus:outline-none focus:ring-2 focus-visible:ring-[var(--md-primary)] disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={!isMyOnlineTurn}
                   onPointerDown={(e) => e.preventDefault()}
-                  className="min-h-[48px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold shrink-0 disabled:opacity-40"
+                  className="min-h-[48px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-semibold shrink-0 disabled:opacity-40"
                 >
                   Enviar
                 </button>
               </form>
 
               {errorMsg && (
-                <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 px-0.5">
+                <div className="text-xs font-semibold text-[var(--md-on-surface)] px-0.5">
                   {errorMsg}
                 </div>
               )}
@@ -606,7 +606,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
         {/* Chain History */}
         <div
           ref={listRef}
-          className="order-3 lg:order-2 flex-1 min-h-0 overflow-y-auto native-scroll pr-1 divide-y divide-neutral-200/70 dark:divide-neutral-800/70"
+          className="order-3 lg:order-2 flex-1 min-h-0 overflow-y-auto native-scroll pr-1 divide-y divide-[var(--md-outline-variant)]/35/70 divide-[var(--md-outline-variant)]/35/70"
         >
           {displayedOnlineChain.map(({ entry, idx, nextLinkLen }) => {
             const prefixPart = entry.linkLen > 0 ? entry.word.slice(0, entry.linkLen) : '';
@@ -620,16 +620,16 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
                 className="py-2.5 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="font-mono-tabular text-xs text-neutral-400 dark:text-neutral-500 w-6">
+                  <span className="font-mono-tabular text-xs text-[var(--md-on-surface-variant)]/75 w-6">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <span className="font-mono-tabular text-base sm:text-lg tracking-wide text-neutral-950 dark:text-white">
+                  <span className="font-mono-tabular text-base sm:text-lg tracking-wide text-[var(--md-on-surface)]">
                     {prefixPart && <span className="underline decoration-2">{prefixPart}</span>}
                     <span>{midPart}</span>
                     <span className="font-bold">{suffixPart}</span>
                   </span>
                 </div>
-                <span className="text-xs text-neutral-500 dark:text-neutral-400 shrink-0">
+                <span className="text-xs text-[var(--md-on-surface-variant)] shrink-0">
                   {entry.bySeat === 'seed'
                     ? 'Inicio'
                     : entry.bySeat === myOnlineSeat
@@ -646,7 +646,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
 
   if (!dictionary) {
     return (
-      <div className="flex items-center justify-center h-full text-sm text-neutral-500">
+      <div className="flex items-center justify-center h-full text-sm text-[var(--md-on-surface-variant)]">
         Cargando diccionario...
       </div>
     );
@@ -661,17 +661,17 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
       )}
 
       {/* Top status summary */}
-      <div className="order-1 flex items-center justify-between py-2 border-b border-neutral-200 dark:border-neutral-800 shrink-0">
+      <div className="order-1 flex items-center justify-between py-2 border-b border-[var(--md-outline-variant)]/45 shrink-0">
         <div className="flex items-center gap-4">
           <div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Racha</div>
-            <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]">Racha</div>
+            <div className="font-mono-tabular text-lg font-bold text-[var(--md-on-surface)]">
               {playerCount}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Siguiente prefijo</div>
-            <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]">Siguiente prefijo</div>
+            <div className="font-mono-tabular text-lg font-bold text-[var(--md-on-surface)]">
               {targetPrefix.prefix}—
             </div>
           </div>
@@ -679,12 +679,12 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
 
         {mode === 'survival' ? (
           <div className="text-right">
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Tiempo restante</div>
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]">Tiempo restante</div>
             <div
               className={`font-mono-tabular text-xl font-bold ${
                 timeLeft <= 5
-                  ? 'underline decoration-2 text-neutral-950 dark:text-white'
-                  : 'text-neutral-900 dark:text-neutral-100'
+                  ? 'underline decoration-2 text-[var(--md-on-surface)]'
+                  : 'text-[var(--md-on-surface)]'
               }`}
             >
               {String(timeLeft).padStart(2, '0')}s
@@ -692,8 +692,8 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
           </div>
         ) : (
           <div className="text-right">
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">Récord IA</div>
-            <div className="font-mono-tabular text-lg font-bold text-neutral-950 dark:text-white">
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]">Récord IA</div>
+            <div className="font-mono-tabular text-lg font-bold text-[var(--md-on-surface)]">
               {Math.max(stats.wordChain.bestStreakAI, playerCount)}
             </div>
           </div>
@@ -703,9 +703,9 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
       {/* Prominent Writing Box / Game Over (top-middle on mobile, bottom on desktop) */}
       <div className="order-2 lg:order-3 shrink-0">
         {gameOver !== 'none' ? (
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#171717] border-2 border-neutral-900 dark:border-neutral-200 flex items-center justify-between gap-3 shadow-sm">
+          <div className="p-4 rounded-2xl bg-[var(--md-surface-container-low)] border-2 border-[var(--md-tertiary)] dark:border-[var(--md-outline-variant)]/45 flex items-center justify-between gap-3 shadow-sm">
             <div>
-              <div className="text-sm font-bold text-neutral-950 dark:text-white">
+              <div className="text-sm font-bold text-[var(--md-on-surface)]">
                 {gameOver === 'ai_stuck'
                   ? '¡Has vencido a la IA!'
                   : gameOver === 'timeout'
@@ -714,14 +714,14 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
                     : 'Tiempo agotado'
                   : 'Sin palabras disponibles'}
               </div>
-              <div className="text-xs text-neutral-500 dark:text-neutral-400">
+              <div className="text-xs text-[var(--md-on-surface-variant)]">
                 Racha final: <span className="font-mono-tabular font-semibold">{playerCount}</span> palabras
               </div>
             </div>
             <button
               type="button"
               onClick={handleNewGameClick}
-              className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold flex items-center gap-2 shrink-0"
+              className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold flex items-center gap-2 shrink-0"
             >
               <IconRefresh className="w-4 h-4" />
               Nueva partida
@@ -730,19 +730,19 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
         ) : (
           <div
             onClick={focusInput}
-            className="p-2.5 sm:p-3 rounded-2xl bg-white dark:bg-[#171717] border-2 border-neutral-900 dark:border-neutral-200 shadow-sm space-y-2"
+            className="p-2.5 sm:p-3 rounded-2xl bg-[var(--md-surface-container-low)] border-2 border-[var(--md-tertiary)] dark:border-[var(--md-outline-variant)]/45 shadow-sm space-y-2"
           >
             <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
-              <div className="text-neutral-500 dark:text-neutral-400 truncate">
+              <div className="text-[var(--md-on-surface-variant)] truncate">
                 Última:{' '}
-                <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white">
+                <span className="font-mono-tabular font-semibold text-[var(--md-on-surface)]">
                   {lastWord.slice(0, lastPrefixSplit)}
                   <span className="underline decoration-2 font-bold">
                     {lastWord.slice(lastPrefixSplit)}
                   </span>
                 </span>
               </div>
-              <div className="font-mono-tabular font-bold text-neutral-950 dark:text-white shrink-0">
+              <div className="font-mono-tabular font-bold text-[var(--md-on-surface)] shrink-0">
                 Empieza por {targetPrefix.prefix}
               </div>
             </div>
@@ -761,7 +761,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
                 autoCorrect="off"
                 spellCheck={false}
                 autoCapitalize="characters"
-                className="flex-1 min-w-0 min-h-[48px] px-3.5 rounded-xl bg-neutral-50 dark:bg-[#111111] border border-neutral-300 dark:border-neutral-700 font-mono-tabular text-base font-bold uppercase tracking-wide text-neutral-950 dark:text-white placeholder:normal-case placeholder:font-sans placeholder:font-normal placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white"
+                className="flex-1 min-w-0 min-h-[48px] px-3.5 rounded-xl bg-[var(--md-surface)] border border-[var(--md-outline-variant)]/65 font-mono-tabular text-base font-bold uppercase tracking-wide text-[var(--md-on-surface)] placeholder:normal-case placeholder:font-sans placeholder:font-normal placeholder:text-[var(--md-on-surface-variant)]/80 focus:outline-none focus:ring-2 focus-visible:ring-[var(--md-primary)]"
               />
               <button
                 type="button"
@@ -769,7 +769,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
                 onClick={showHint}
                 aria-label={`Mostrar pista (${HINT_COST_XOIN} Xoin)`}
                 title={`Pista (${HINT_COST_XOIN} Xoin)`}
-                className="min-h-[48px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#111111] text-neutral-800 dark:text-neutral-200 flex items-center justify-center gap-1 shrink-0 hover:bg-neutral-100 dark:hover:bg-neutral-800 active:scale-[0.97]"
+                className="min-h-[48px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface)] text-[var(--md-on-surface)] flex items-center justify-center gap-1 shrink-0 hover:bg-[var(--md-surface-container-high)] active:scale-[0.97]"
               >
                 <IconLightbulb className="w-4 h-4" />
                 <span className="font-mono-tabular text-[11px] font-bold">{HINT_COST_XOIN}</span>
@@ -777,19 +777,19 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
               <button
                 type="submit"
                 onPointerDown={(e) => e.preventDefault()}
-                className="min-h-[48px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold shrink-0 hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors active:scale-[0.98]"
+                className="min-h-[48px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-semibold shrink-0 hover:opacity-90 transition-colors active:scale-[0.98]"
               >
                 Enviar
               </button>
             </form>
 
             {errorMsg && (
-              <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 px-0.5">
+              <div className="text-xs font-semibold text-[var(--md-on-surface)] px-0.5">
                 {errorMsg}
               </div>
             )}
             {hintWord && (
-              <div className="text-xs text-neutral-600 dark:text-neutral-300 px-0.5">
+              <div className="text-xs text-[var(--md-on-surface-variant)] px-0.5">
                 Sugerencia: <span className="font-mono-tabular font-bold">{hintWord}</span>
               </div>
             )}
@@ -800,7 +800,7 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
       {/* Chain history */}
       <div
         ref={listRef}
-        className="order-3 lg:order-2 flex-1 min-h-0 overflow-y-auto native-scroll pr-1 divide-y divide-neutral-200/70 dark:divide-neutral-800/70"
+        className="order-3 lg:order-2 flex-1 min-h-0 overflow-y-auto native-scroll pr-1 divide-y divide-[var(--md-outline-variant)]/35/70 divide-[var(--md-outline-variant)]/35/70"
       >
         {displayedChain.map(({ entry, idx, nextLinkLen }) => {
           const prefixPart = entry.linkLen > 0 ? entry.word.slice(0, entry.linkLen) : '';
@@ -814,16 +814,16 @@ export const WordChainGame: React.FC<WordChainGameProps> = ({
               className="py-2.5 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="font-mono-tabular text-xs text-neutral-400 dark:text-neutral-500 w-6">
+                <span className="font-mono-tabular text-xs text-[var(--md-on-surface-variant)]/75 w-6">
                   {String(idx + 1).padStart(2, '0')}
                 </span>
-                <span className="font-mono-tabular text-base sm:text-lg tracking-wide text-neutral-950 dark:text-white">
+                <span className="font-mono-tabular text-base sm:text-lg tracking-wide text-[var(--md-on-surface)]">
                   {prefixPart && <span className="underline decoration-2">{prefixPart}</span>}
                   <span>{midPart}</span>
                   <span className="font-bold">{suffixPart}</span>
                 </span>
               </div>
-              <span className="text-xs text-neutral-500 dark:text-neutral-400 shrink-0">
+              <span className="text-xs text-[var(--md-on-surface-variant)] shrink-0">
                 {entry.by === 'seed' ? 'Inicio' : entry.by === 'ai' ? 'IA' : 'Tú'}
               </span>
             </div>

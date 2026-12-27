@@ -551,19 +551,19 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
           onLeaveRoom={online.leaveRoom}
         />
 
-        <div className="shrink-0 grid grid-cols-3 items-center gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/85 dark:bg-[#171717]/85 px-3 py-2 text-xs">
+        <div className="shrink-0 grid grid-cols-3 items-center gap-2 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/85 px-3 py-2 text-xs">
           <div>
-            <div className="text-[10px] text-neutral-500">Tú (J{mySeat + 1})</div>
-            <div className="font-mono-tabular text-base font-bold text-neutral-950 dark:text-white">
+            <div className="text-[10px] text-[var(--md-on-surface-variant)]">Tú (J{mySeat + 1})</div>
+            <div className="font-mono-tabular text-base font-bold text-[var(--md-on-surface)]">
               {onlineState.scores[mySeat]} par.
             </div>
           </div>
-          <div className="text-center text-[11px] font-semibold text-neutral-700 dark:text-neutral-200">
+          <div className="text-center text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
             {onlineState.lastEventText}
           </div>
           <div className="text-right">
-            <div className="text-[10px] text-neutral-500">Rival (J{oppSeat + 1})</div>
-            <div className="font-mono-tabular text-base font-bold text-neutral-950 dark:text-white">
+            <div className="text-[10px] text-[var(--md-on-surface-variant)]">Rival (J{oppSeat + 1})</div>
+            <div className="font-mono-tabular text-base font-bold text-[var(--md-on-surface)]">
               {onlineState.scores[oppSeat]} par.
             </div>
           </div>
@@ -598,14 +598,14 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
                     card.matchedBy !== null
                       ? 'border-emerald-500/60 bg-emerald-50/70 dark:bg-emerald-950/30 opacity-85'
                       : card.revealed
-                        ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#1c1c1c] shadow-sm scale-[1.02]'
-                        : 'border-neutral-800 dark:border-neutral-300 bg-neutral-900 dark:bg-neutral-200 hover:opacity-90 active:scale-95'
+                        ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container)] shadow-sm scale-[1.02]'
+                        : 'border-[var(--md-tertiary)] dark:border-[var(--md-outline-variant)]/65 bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] hover:opacity-90 active:scale-95'
                   } ${canClick ? 'cursor-pointer' : 'cursor-default'}`}
                 >
                   {card.revealed && card.pairId !== null ? (
                     <MemorySymbolSvg pairId={card.pairId} className="w-6 h-6 sm:w-8 sm:h-8" />
                   ) : (
-                    <div className="w-[68%] h-[72%] rounded-lg border border-dashed border-neutral-500/60 dark:border-neutral-500/70" />
+                    <div className="w-[68%] h-[72%] rounded-lg border border-dashed border-[var(--md-outline)]/65 border-[var(--md-outline)]/65" />
                   )}
                 </button>
               );
@@ -619,7 +619,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
               type="button"
               disabled={onlineState.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[44px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="min-h-[44px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/2)`
@@ -644,26 +644,26 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
       )}
 
       {/* HUD */}
-      <div className="shrink-0 grid grid-cols-3 items-center gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/85 dark:bg-[#171717]/85 px-3 py-2 text-xs">
+      <div className="shrink-0 grid grid-cols-3 items-center gap-2 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/85 px-3 py-2 text-xs">
         <div>
-          <div className="text-[10px] text-neutral-500">
+          <div className="text-[10px] text-[var(--md-on-surface-variant)]">
             {mode === 'solo' ? 'Parejas' : mode === 'ai' ? 'Tú' : 'Jugador 1'}
           </div>
-          <div className="font-mono-tabular text-base font-bold text-neutral-950 dark:text-white">
+          <div className="font-mono-tabular text-base font-bold text-[var(--md-on-surface)]">
             {local.scores[0]}
             {mode === 'solo' ? ` / ${local.pairIds.length / 2}` : ''}
           </div>
         </div>
 
-        <div className="text-center text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 leading-snug">
+        <div className="text-center text-[11px] font-semibold text-[var(--md-on-surface-variant)] leading-snug">
           {local.statusText}
         </div>
 
         <div className="text-right">
-          <div className="text-[10px] text-neutral-500">
+          <div className="text-[10px] text-[var(--md-on-surface-variant)]">
             {mode === 'solo' ? 'Intentos' : mode === 'ai' ? 'IA' : 'Jugador 2'}
           </div>
-          <div className="font-mono-tabular text-base font-bold text-neutral-950 dark:text-white">
+          <div className="font-mono-tabular text-base font-bold text-[var(--md-on-surface)]">
             {mode === 'solo' ? local.attempts : local.scores[1]}
           </div>
         </div>
@@ -697,8 +697,8 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
                   matched
                     ? 'border-emerald-500/60 bg-emerald-50/70 dark:bg-emerald-950/30 opacity-85'
                     : flipped
-                      ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#1c1c1c] shadow-sm scale-[1.02]'
-                      : 'border-neutral-800 dark:border-neutral-300 bg-neutral-900 dark:bg-neutral-200 hover:opacity-90 active:scale-95'
+                      ? 'border-[var(--md-tertiary)] bg-[var(--md-surface-container)] shadow-sm scale-[1.02]'
+                      : 'border-[var(--md-tertiary)] dark:border-[var(--md-outline-variant)]/65 bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] hover:opacity-90 active:scale-95'
                 } ${canClick ? 'cursor-pointer' : 'cursor-default'}`}
               >
                 {flipped ? (
@@ -707,7 +707,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
                     className={local.rows === 6 ? 'w-5 h-5 sm:w-7 sm:h-7' : 'w-6 h-6 sm:w-8 sm:h-8'}
                   />
                 ) : (
-                  <div className="w-[68%] h-[72%] rounded-lg border border-dashed border-neutral-500/60 dark:border-neutral-500/70" />
+                  <div className="w-[68%] h-[72%] rounded-lg border border-dashed border-[var(--md-outline)]/65 border-[var(--md-outline)]/65" />
                 )}
               </button>
             );
@@ -729,8 +729,8 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
           }}
           className={`min-h-[42px] px-5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             local.finished
-              ? 'bg-neutral-950 dark:bg-white text-white dark:text-neutral-950'
-              : 'border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+              ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+              : 'border border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
           }`}
         >
           {local.finished ? 'Jugar de nuevo' : 'Mezclar de nuevo'}

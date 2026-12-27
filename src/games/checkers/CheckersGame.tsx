@@ -417,40 +417,40 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
       )}
 
       {/* HUD */}
-      <div className="shrink-0 grid grid-cols-3 items-center gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/85 dark:bg-[#171717]/85 px-3 py-1.5 text-xs">
+      <div className="shrink-0 grid grid-cols-3 items-center gap-2 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/85 px-3 py-1.5 text-xs">
         <div className="flex items-center gap-2">
-          <span className="w-3.5 h-3.5 rounded-full bg-stone-100 border-2 border-neutral-900 shrink-0" />
+          <span className="w-3.5 h-3.5 rounded-full bg-stone-100 border-2 border-[var(--md-tertiary)] shrink-0" />
           <div>
-            <div className="text-[10px] text-neutral-500">
+            <div className="text-[10px] text-[var(--md-on-surface-variant)]">
               {isOnlineActive && online.room?.mySeat === 0 ? 'Tú (Blancas)' : 'Blancas'}
             </div>
-            <div className="font-mono-tabular font-bold text-sm text-neutral-950 dark:text-white">
+            <div className="font-mono-tabular font-bold text-sm text-[var(--md-on-surface)]">
               {counts[0]} fichas
             </div>
           </div>
         </div>
 
-        <div className="text-center text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 leading-tight">
+        <div className="text-center text-[11px] font-semibold text-[var(--md-on-surface-variant)] leading-tight">
           {isOnlineActive ? onlineState!.lastEventText : local.statusText}
         </div>
 
         <div className="flex items-center justify-end gap-2 text-right">
           <div>
-            <div className="text-[10px] text-neutral-500">
+            <div className="text-[10px] text-[var(--md-on-surface-variant)]">
               {isOnlineActive && online.room?.mySeat === 1 ? 'Tú (Negras)' : mode === 'local' ? 'Negras' : isOnlineActive ? 'Negras' : 'IA (Negras)'}
             </div>
-            <div className="font-mono-tabular font-bold text-sm text-neutral-950 dark:text-white">
+            <div className="font-mono-tabular font-bold text-sm text-[var(--md-on-surface)]">
               {counts[1]} fichas
             </div>
           </div>
-          <span className="w-3.5 h-3.5 rounded-full bg-neutral-900 border border-neutral-400 shrink-0" />
+          <span className="w-3.5 h-3.5 rounded-full bg-[var(--md-tertiary)] border border-[var(--md-outline)]/65 shrink-0" />
         </div>
       </div>
 
       {/* 8x8 Board */}
       <div className="flex-1 flex items-center justify-center min-h-0 w-full" style={{ containerType: 'size' }}>
         <div
-          className="aspect-square rounded-2xl border-2 border-neutral-800 dark:border-neutral-600 overflow-hidden shadow-md grid grid-cols-8 grid-rows-8"
+          className="aspect-square rounded-2xl border-2 border-[var(--md-tertiary)] border-[var(--md-outline-variant)]/65 overflow-hidden shadow-md grid grid-cols-8 grid-rows-8"
           style={{ width: 'min(100cqw, 100cqh, 460px)' }}
         >
           {rowIndices.map((r) =>
@@ -477,8 +477,8 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
                         ? 'bg-amber-700/80 dark:bg-amber-800/70'
                         : isLastSq
                           ? 'bg-amber-900/55 dark:bg-amber-900/45'
-                          : 'bg-stone-600 dark:bg-neutral-900'
-                      : 'bg-stone-200 dark:bg-neutral-700/80'
+                          : 'bg-stone-600 bg-[var(--md-surface-container)]'
+                      : 'bg-stone-200 bg-[var(--md-surface-container-highest)]/80'
                   } ${isTarget || isMovable ? 'cursor-pointer' : 'cursor-default'}`}
                 >
                   {isTarget && (
@@ -490,7 +490,7 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
                       className={`w-[76%] h-[76%] rounded-full flex items-center justify-center shadow-md border-2 transition-transform ${
                         piece.color === 'w'
                           ? 'bg-stone-100 border-stone-400 text-amber-700'
-                          : 'bg-neutral-950 border-neutral-500 text-amber-400'
+                          : 'bg-[var(--md-tertiary)] border-[var(--md-outline)]/65 text-amber-400'
                       } ${isSelected ? 'scale-110 ring-2 ring-amber-400' : ''} ${
                         isMovable && !isSelected ? 'ring-1 ring-white/50' : ''
                       }`}
@@ -513,14 +513,14 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
               type="button"
               disabled={onlineState!.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[42px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="min-h-[42px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {onlineState!.myRematchVoted
                 ? `Esperando revancha (${onlineState!.rematchVotes}/2)`
                 : `Jugar revancha (${onlineState!.rematchVotes}/2)`}
             </button>
           ) : (
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]">
               {legalMoves.some((m) => m.captured !== null)
                 ? 'Captura obligatoria disponible'
                 : canInteract
@@ -540,8 +540,8 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
             }}
             className={`min-h-[42px] px-5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               local.winner
-                ? 'bg-neutral-950 dark:bg-white text-white dark:text-neutral-950'
-                : 'border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                : 'border border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
             }`}
           >
             {local.winner ? 'Nueva partida' : 'Reiniciar tablero'}

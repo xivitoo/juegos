@@ -167,8 +167,8 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
         playerName={online.playerName}
         onPlayerNameChange={online.updatePlayerName}
         lobbyExtra={
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/60 px-3 py-2.5 text-xs text-neutral-600 dark:text-neutral-300 space-y-1">
-            <div className="font-semibold text-neutral-900 dark:text-white">
+          <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 px-3 py-2.5 text-xs text-[var(--md-on-surface-variant)] space-y-1">
+            <div className="font-semibold text-[var(--md-on-surface)]">
               Sobre del crimen secreto en el servidor
             </div>
             <p className="text-[11px] leading-relaxed">
@@ -265,17 +265,17 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
       )}
 
       {/* Players + Turn Status Strip */}
-      <div className="shrink-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 px-2.5 py-1.5 space-y-1">
+      <div className="shrink-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/95 px-2.5 py-1.5 space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {mySuspectMeta && (
               <span
-                className="h-3 w-3 rounded-full ring-2 ring-black/20 dark:ring-white/30 shrink-0"
+                className="h-3 w-3 rounded-full ring-2 ring-[var(--md-outline-variant)]/60 shrink-0"
                 style={{ backgroundColor: mySuspectMeta.color }}
                 title={mySuspectMeta.name}
               />
             )}
-            <div className="text-xs font-bold text-neutral-950 dark:text-white truncate">
+            <div className="text-xs font-bold text-[var(--md-on-surface)] truncate">
               {state.phase === 'finished'
                 ? state.winnerSeat !== null
                   ? `¡Caso resuelto por ${
@@ -290,21 +290,21 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
 
           <div className="flex items-center gap-2 shrink-0">
             {state.dice && (
-              <div className="flex items-center gap-1 font-mono-tabular text-[11px] font-bold px-2 py-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100">
+              <div className="flex items-center gap-1 font-mono-tabular text-[11px] font-bold px-2 py-0.5 rounded-lg bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)]">
                 <span>🎲 {state.dice[0]}+{state.dice[1]}</span>
-                <span className="text-neutral-500 dark:text-neutral-400">
+                <span className="text-[var(--md-on-surface-variant)]">
                   = {state.dice[0] + state.dice[1]}
                 </span>
               </div>
             )}
-            <span className="font-mono-tabular text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+            <span className="font-mono-tabular text-[11px] font-semibold text-[var(--md-on-surface-variant)]">
               R{state.round}
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <p className="text-[11px] text-neutral-600 dark:text-neutral-300 truncate max-w-full sm:max-w-[52%]">
+          <p className="text-[11px] text-[var(--md-on-surface-variant)] truncate max-w-full sm:max-w-[52%]">
             {state.lastEventText}
           </p>
           <div className="flex flex-wrap gap-1">
@@ -316,8 +316,8 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                   key={p.seat}
                   className={`px-1.5 py-0.5 rounded-md border text-[10px] flex items-center gap-1 ${
                     active
-                      ? 'border-neutral-900 dark:border-white bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 font-bold'
-                      : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 text-neutral-700 dark:text-neutral-300'
+                      ? 'border-[var(--md-tertiary)] bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] font-bold'
+                      : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/60 text-[var(--md-on-surface-variant)]'
                   } ${p.eliminated ? 'opacity-50 line-through' : ''}`}
                 >
                   <span
@@ -337,15 +337,15 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
       </div>
 
       {/* Main Workspace: Mansion Board + Right Controls/Notebook */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[minmax(0,1fr)_350px] gap-2 overflow-hidden">
+      <div className="flex-1 min-h-0 grid grid-cols-1 land:grid-cols-[minmax(0,1fr)_245px] md:grid-cols-[minmax(0,1fr)_280px] lg:grid-cols-[minmax(0,1fr)_350px] gap-2 land:gap-1.5 overflow-hidden">
         {/* Left: Mansion Grid + Action Controls */}
         <div className="flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
           <div
-            className="flex-1 min-h-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 p-1.5 sm:p-2 flex items-center justify-center overflow-hidden"
+            className="flex-1 min-h-0 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/95 p-1.5 sm:p-2 flex items-center justify-center overflow-hidden"
             style={{ containerType: 'size' }}
           >
             <div
-              className="relative aspect-square grid grid-cols-11 grid-rows-11 gap-[2px] rounded-xl bg-neutral-200 dark:bg-neutral-800 p-1 select-none"
+              className="relative aspect-square grid grid-cols-11 grid-rows-11 gap-[2px] rounded-xl bg-[var(--md-surface-container-highest)] p-1 select-none"
               style={{ width: 'min(100cqw, 100cqh)' }}
             >
                 {Array.from({ length: CLUEDO_BOARD_SIZE * CLUEDO_BOARD_SIZE }, (_, idx) => {
@@ -389,8 +389,8 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                           : isReachableCell
                           ? 'bg-emerald-200 dark:bg-emerald-900/75 ring-1 ring-emerald-500 cursor-pointer hover:brightness-95'
                           : isDoorAdjacent
-                          ? 'bg-neutral-50 dark:bg-[#191919] ring-1 ring-amber-400/50 dark:ring-amber-600/40'
-                          : 'bg-neutral-100 dark:bg-[#141414]'
+                          ? 'bg-[var(--md-surface-container)] ring-1 ring-amber-400/50 dark:ring-amber-600/40'
+                          : 'bg-[var(--md-surface-container-high)] dark:bg-[#141414]'
                       }`}
                     >
                       {isCenter && roomMeta && (
@@ -424,7 +424,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                                     : 'h-3.5 w-3.5 sm:h-4.5 sm:w-4.5'
                                 } ${
                                   isMine
-                                    ? 'ring-2 ring-neutral-950 dark:ring-white'
+                                    ? 'ring-2 ring-[var(--md-tertiary)]'
                                     : isCurrentTurnSus
                                     ? 'ring-2 ring-amber-400'
                                     : 'ring-1 ring-black/40'
@@ -447,7 +447,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                 <div className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                   Te toca refutar en secreto
                 </div>
-                <p className="text-xs text-neutral-800 dark:text-neutral-200">
+                <p className="text-xs text-[var(--md-on-surface)]">
                   <span className="font-semibold">
                     {state.players.find((p) => p.seat === state.pendingSuggestion!.bySeat)?.name ||
                       'Un detective'}
@@ -475,7 +475,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                         soundService.step();
                         online.sendAction({ type: 'cluedo:refute', cardId: cid });
                       }}
-                      className="min-h-[44px] px-3.5 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+                      className="min-h-[44px] px-3.5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90 active:scale-[0.98]"
                     >
                       Mostrar: {getCluedoCardName(cid)}
                     </button>
@@ -485,9 +485,9 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
             )}
 
             {state.phase === 'refuting' && !isRefutingForMe && state.pendingSuggestion && (
-              <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-3 text-xs text-neutral-700 dark:text-neutral-300">
+              <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-3 text-xs text-[var(--md-on-surface-variant)]">
                 Esperando a que{' '}
-                <span className="font-bold text-neutral-950 dark:text-white">
+                <span className="font-bold text-[var(--md-on-surface)]">
                   {state.players.find((p) => p.seat === state.pendingSuggestion!.refuterSeat)?.name ||
                     'un detective'}
                 </span>{' '}
@@ -496,14 +496,14 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
             )}
 
             {state.phase === 'finished' && (
-              <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 space-y-3">
+              <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                       Solución del sobre secreto
                     </div>
                     {state.solution && (
-                      <div className="text-sm font-bold text-neutral-950 dark:text-white mt-0.5">
+                      <div className="text-sm font-bold text-[var(--md-on-surface)] mt-0.5">
                         {getCluedoCardName(state.solution.suspect)} ·{' '}
                         {getCluedoCardName(state.solution.weapon)} ·{' '}
                         {getCluedoCardName(state.solution.room)}
@@ -524,7 +524,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                     soundService.tap();
                     online.sendAction({ type: 'room:rematch' });
                   }}
-                  className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50"
+                  className="w-full min-h-[44px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50"
                 >
                   {state.myRematchVoted
                     ? `Voto enviado (${state.rematchVotes}/${state.players.length})`
@@ -534,7 +534,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
             )}
 
             {state.phase !== 'finished' && isMyTurn && me && !me.eliminated && (
-              <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 p-3 space-y-2.5">
+              <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/95 p-3 space-y-2.5">
                 <div className="flex flex-wrap gap-2">
                   {state.phase === 'roll' && (
                     <button
@@ -543,7 +543,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                         soundService.tap();
                         online.sendAction({ type: 'cluedo:roll' });
                       }}
-                      className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90 active:scale-[0.98]"
+                      className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90 active:scale-[0.98]"
                     >
                       Tirar 2 dados
                     </button>
@@ -569,7 +569,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                         soundService.tap();
                         online.sendAction({ type: 'cluedo:end_turn' });
                       }}
-                      className="min-h-[44px] px-3.5 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                      className="min-h-[44px] px-3.5 rounded-xl border border-[var(--md-outline-variant)]/65 text-xs font-semibold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]"
                     >
                       Pasar turno
                     </button>
@@ -597,8 +597,8 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                 )}
 
                 {canSuggest && currentRoomMeta && (
-                  <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 space-y-2">
-                    <div className="text-xs font-bold text-neutral-900 dark:text-white">
+                  <div className="pt-2 border-t border-[var(--md-outline-variant)]/45 space-y-2">
+                    <div className="text-xs font-bold text-[var(--md-on-surface)]">
                       Sospechar en {currentRoomMeta.name}
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
@@ -606,7 +606,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                         value={suggestSuspect}
                         onChange={(e) => setSuggestSuspect(e.target.value as CluedoSuspectId)}
                         aria-label="Sospechoso"
-                        className="min-h-[44px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#111] text-xs font-semibold"
+                        className="min-h-[44px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface)] text-xs font-semibold"
                       >
                         {CLUEDO_SUSPECTS.map((s) => (
                           <option key={s.id} value={s.id}>
@@ -619,7 +619,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                         value={suggestWeapon}
                         onChange={(e) => setSuggestWeapon(e.target.value as CluedoWeaponId)}
                         aria-label="Arma"
-                        className="min-h-[44px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#111] text-xs font-semibold"
+                        className="min-h-[44px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface)] text-xs font-semibold"
                       >
                         {CLUEDO_WEAPONS.map((w) => (
                           <option key={w.id} value={w.id}>
@@ -638,7 +638,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                             weapon: suggestWeapon,
                           });
                         }}
-                        className="min-h-[44px] px-4 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-bold hover:opacity-90"
+                        className="min-h-[44px] px-4 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold hover:opacity-90"
                       >
                         Sospechar
                       </button>
@@ -656,7 +656,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                         value={accuseSuspect}
                         onChange={(e) => setAccuseSuspect(e.target.value as CluedoSuspectId)}
                         aria-label="Acusar sospechoso"
-                        className="min-h-[44px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#111] text-xs font-semibold"
+                        className="min-h-[44px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface)] text-xs font-semibold"
                       >
                         {CLUEDO_SUSPECTS.map((s) => (
                           <option key={s.id} value={s.id}>
@@ -668,7 +668,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                         value={accuseWeapon}
                         onChange={(e) => setAccuseWeapon(e.target.value as CluedoWeaponId)}
                         aria-label="Acusar arma"
-                        className="min-h-[44px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#111] text-xs font-semibold"
+                        className="min-h-[44px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface)] text-xs font-semibold"
                       >
                         {CLUEDO_WEAPONS.map((w) => (
                           <option key={w.id} value={w.id}>
@@ -680,7 +680,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                         value={accuseRoom}
                         onChange={(e) => setAccuseRoom(e.target.value as CluedoRoomId)}
                         aria-label="Acusar estancia"
-                        className="min-h-[44px] px-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-[#111] text-xs font-semibold"
+                        className="min-h-[44px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface)] text-xs font-semibold"
                       >
                         {CLUEDO_ROOMS.map((r) => (
                           <option key={r.id} value={r.id}>
@@ -711,15 +711,15 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
             )}
 
             {me?.eliminated && state.phase !== 'finished' && (
-              <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 p-3 text-xs text-neutral-600 dark:text-neutral-300">
+              <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/60 p-3 text-xs text-[var(--md-on-surface-variant)]">
                 Fallaste tu acusación y ya no puedes mover ni acusar, pero sigues en la mesa para refutar sospechas con tus cartas.
               </div>
             )}
           </div>
 
           {/* Right: Private Cards + Detective Notebook + Log */}
-          <div className="min-h-0 max-h-[190px] md:max-h-none md:h-full flex flex-col rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-[#171717]/95 overflow-hidden">
-            <div className="shrink-0 grid grid-cols-3 border-b border-neutral-200 dark:border-neutral-800 p-1 gap-1 bg-neutral-50 dark:bg-neutral-900/60">
+          <div className="min-h-0 max-h-[190px] land:max-h-none land:h-full md:max-h-none md:h-full flex flex-col rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/95 overflow-hidden">
+            <div className="shrink-0 grid grid-cols-3 border-b border-[var(--md-outline-variant)]/45 p-1 gap-1 bg-[var(--md-surface-container)]/60">
               {(
                 [
                   { id: 'clues', label: `Pistas (${state.myCards.length + state.mySecretClues.length})` },
@@ -736,8 +736,8 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                   }}
                   className={`min-h-[34px] rounded-xl text-xs font-bold transition-colors ${
                     sideTab === t.id
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                      : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-white'
+                      ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                      : 'text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]'
                   }`}
                 >
                   {t.label}
@@ -748,19 +748,19 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
             {sideTab === 'clues' && (
               <div className="flex-1 min-h-0 p-2.5 space-y-2 overflow-y-auto native-scroll">
                 <div className="space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                     Tus cartas secretas ({state.myCards.length})
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {state.myCards.map((c) => (
                       <div
                         key={c.id}
-                        className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/70 px-2.5 py-2"
+                        className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]/70 px-2.5 py-2"
                       >
-                        <div className="text-[10px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                        <div className="text-[10px] uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                           {CATEGORY_LABELS[c.category]}
                         </div>
-                        <div className="text-xs font-bold text-neutral-950 dark:text-white truncate">
+                        <div className="text-xs font-bold text-[var(--md-on-surface)] truncate">
                           {c.name}
                         </div>
                       </div>
@@ -768,12 +768,12 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                   </div>
                 </div>
 
-                <div className="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                <div className="space-y-2 pt-2 border-t border-[var(--md-outline-variant)]/45">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                     Pistas mostradas en secreto ({state.mySecretClues.length})
                   </div>
                   {state.mySecretClues.length === 0 ? (
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    <p className="text-xs text-[var(--md-on-surface-variant)]">
                       Cuando entres en una estancia y hagas una sospecha, las cartas que te enseñen aparecerán solo aquí.
                     </p>
                   ) : (
@@ -784,15 +784,15 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                           className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/70 dark:bg-emerald-950/30 px-2.5 py-2 flex items-center justify-between gap-2 text-xs"
                         >
                           <div>
-                            <span className="font-bold text-neutral-950 dark:text-white">
+                            <span className="font-bold text-[var(--md-on-surface)]">
                               {clue.card.name}
                             </span>
-                            <span className="text-neutral-500 dark:text-neutral-400">
+                            <span className="text-[var(--md-on-surface-variant)]">
                               {' '}
                               · de {clue.fromName}
                             </span>
                           </div>
-                          <span className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400">
+                          <span className="font-mono-tabular text-[11px] text-[var(--md-on-surface-variant)]">
                             R{clue.round}
                           </span>
                         </div>
@@ -805,7 +805,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
 
             {sideTab === 'notebook' && (
               <div className="flex-1 min-h-0 p-2.5 space-y-2 overflow-y-auto native-scroll">
-                <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--md-on-surface-variant)]">
                   <span>Toca para marcar: ? → ✕ → ✓</span>
                   <button
                     type="button"
@@ -813,7 +813,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                       soundService.tap();
                       setManualNotes({});
                     }}
-                    className="underline underline-offset-2 hover:text-neutral-900 dark:hover:text-white"
+                    className="underline underline-offset-2 hover:text-[var(--md-on-surface)]"
                   >
                     Limpiar manuales
                   </button>
@@ -827,7 +827,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                   ] as const
                 ).map((group) => (
                   <div key={group.title} className="space-y-1">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                       {group.title}
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-1 gap-1">
@@ -840,12 +840,12 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                             type="button"
                             disabled={locked}
                             onClick={() => toggleNote(item.id)}
-                            className={`w-full min-h-[30px] px-2 py-1 rounded-lg border border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-[11px] text-left transition-colors ${
+                            className={`w-full min-h-[30px] px-2 py-1 rounded-lg border border-[var(--md-outline-variant)]/45 flex items-center justify-between text-[11px] text-left transition-colors ${
                               mark === 'ruled_out'
-                                ? 'bg-neutral-50 dark:bg-neutral-900/50 text-neutral-400 dark:text-neutral-500 line-through'
+                                ? 'bg-[var(--md-surface-container)]/50 text-[var(--md-on-surface-variant)]/75 line-through'
                                 : mark === 'suspect'
                                 ? 'bg-amber-50 dark:bg-amber-950/35 text-amber-950 dark:text-amber-100 font-bold'
-                                : 'bg-white dark:bg-[#171717] text-neutral-900 dark:text-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-900/40'
+                                : 'bg-[var(--md-surface-container-low)] text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container)]'
                             }`}
                           >
                             <span className="truncate">{item.name}</span>
@@ -866,7 +866,7 @@ export const CluedoGame: React.FC<CluedoGameProps> = ({
                 {state.log.map((entry, i) => (
                   <div
                     key={i}
-                    className="text-[11px] text-neutral-700 dark:text-neutral-300 pb-1.5 border-b border-neutral-100 dark:border-neutral-800 last:border-none"
+                    className="text-[11px] text-[var(--md-on-surface-variant)] pb-1.5 border-b border-[var(--md-outline-variant)]/45 last:border-none"
                   >
                     {entry}
                   </div>

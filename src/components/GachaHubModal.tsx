@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BOOSTER_CATALOG,
   BoosterId,
@@ -84,18 +84,18 @@ export function countAllReadyFusions(profile: EconomyProfileDTO): number {
 
 function getTierCardClasses(tier: CardCollectionEntry['highestTier']): string {
   if (tier === 'holo') {
-    return 'border-fuchsia-400/75 dark:border-fuchsia-400/75 gacha-holo-foil bg-white dark:bg-[#181818]';
+    return 'border-fuchsia-400/75 gacha-holo-foil bg-[var(--md-surface-container-low)]';
   }
   if (tier === 'gold') {
-    return 'border-amber-400 dark:border-amber-500 bg-amber-50/45 dark:bg-amber-950/20';
+    return 'border-[var(--md-warning)]/55 bg-[var(--md-warning-container)]/35';
   }
   if (tier === 'silver') {
-    return 'border-slate-300 dark:border-slate-500 bg-slate-50/60 dark:bg-slate-900/40';
+    return 'border-[var(--md-tertiary)]/55 bg-[var(--md-tertiary-container)]/35';
   }
   if (tier === 'normal') {
-    return 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#191919]';
+    return 'border-[var(--md-outline-variant)]/70 bg-[var(--md-surface-container)]';
   }
-  return 'border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/40 opacity-80';
+  return 'border-[var(--md-outline-variant)]/35 bg-[var(--md-surface-container)]/60 opacity-85';
 }
 
 function getNextFusionTarget(entry: CardCollectionEntry): {
@@ -135,6 +135,15 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
     type: 'ok' | 'error';
     text: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!open || openingPackId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, openingPackId, onClose]);
 
   const albumStats = useMemo(() => {
     let unlocked = 0;
@@ -245,16 +254,25 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Sobres, Álbum y Mochila"
-        className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-black/50 backdrop-blur-xs"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[var(--md-scrim)] backdrop-blur-xs"
+        onClick={onClose}
       >
-        <div className="w-full max-w-5xl max-h-[92dvh] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] shadow-2xl flex flex-col overflow-hidden">
+        <div
+          className="w-full max-w-5xl max-h-[92dvh] rounded-t-[28px] sm:rounded-[28px] border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] shadow-2xl flex flex-col overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Mobile grab handle */}
+          <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
+            <div className="w-10 h-1 rounded-full bg-[var(--md-outline-variant)]/75" />
+          </div>
+
           {/* Modal Header */}
-          <div className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
+          <div className="shrink-0 px-5 sm:px-6 py-3.5 border-b border-[var(--md-outline-variant)]/35 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-bold tracking-tight text-neutral-950 dark:text-white truncate">
+              <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--md-on-surface)] truncate">
                 Sobres, Álbum y Mochila
               </h2>
-              <p className="text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 truncate">
+              <p className="text-[11px] sm:text-xs text-[var(--md-on-surface-variant)] truncate">
                 Colecciona cartas de los 40 juegos · Bonus permanentes y potenciadores globales
               </p>
             </div>
@@ -267,7 +285,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                     soundService.tap();
                     onTabChange('backpack');
                   }}
-                  className="min-h-[38px] px-2.5 rounded-xl border border-amber-400/70 bg-amber-50 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 font-mono-tabular text-xs font-bold flex items-center gap-1"
+                  className="md-transition min-h-[38px] px-3 rounded-full border border-[var(--md-warning)]/40 bg-[var(--md-warning-container)] text-[var(--md-on-warning-container)] font-mono-tabular tabular-nums text-xs font-bold flex items-center gap-1"
                 >
                   <IconBolt className="w-3.5 h-3.5" />
                   <span>x{profile.activeBooster.multiplier}</span>
@@ -276,7 +294,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                 </button>
               )}
 
-              <div className="min-h-[38px] px-3 rounded-xl bg-neutral-100 dark:bg-neutral-900 flex items-center font-mono-tabular text-xs font-bold text-neutral-950 dark:text-white">
+              <div className="min-h-[38px] px-3.5 rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] flex items-center font-mono-tabular tabular-nums text-xs font-bold">
                 {profile.xoins.toLocaleString('es-ES')} Xoin
               </div>
 
@@ -287,7 +305,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                   onClose();
                 }}
                 aria-label="Cerrar ventana"
-                className="h-10 w-10 rounded-xl border border-neutral-200 dark:border-neutral-800 flex items-center justify-center text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                className="md-transition h-10 w-10 rounded-full border border-[var(--md-outline-variant)]/50 flex items-center justify-center text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
               >
                 <IconClose className="w-5 h-5" />
               </button>
@@ -295,7 +313,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
           </div>
 
           {/* Hub Navigation Tabs */}
-          <div className="shrink-0 px-4 sm:px-6 pt-3 pb-2 border-b border-neutral-100 dark:border-neutral-800 grid grid-cols-3 gap-2">
+          <div className="shrink-0 px-5 sm:px-6 py-3 border-b border-[var(--md-outline-variant)]/30 bg-[var(--md-surface-container)]/50 grid grid-cols-3 gap-2">
             {(
               [
                 {
@@ -329,20 +347,20 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                     setStatusFeedback(null);
                     onTabChange(item.id);
                   }}
-                  className={`min-h-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                  className={`md-transition min-h-[44px] px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 ${
                     active
-                      ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                      : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-800'
+                      ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
+                      : 'bg-[var(--md-surface-container-low)] text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="truncate">{item.label}</span>
                   {item.badge && (
                     <span
-                      className={`font-mono-tabular px-1.5 py-0.5 rounded text-[10px] leading-none ${
+                      className={`font-mono-tabular tabular-nums px-1.5 py-0.5 rounded-full text-[10px] leading-none ${
                         active
-                          ? 'bg-white/20 text-white dark:bg-black/15 dark:text-neutral-950'
-                          : 'bg-emerald-600 text-white'
+                          ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)]'
+                          : 'bg-[var(--md-success)] text-white'
                       }`}
                     >
                       {item.badge}
@@ -355,13 +373,13 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
 
           {/* Feedback Banner */}
           {statusFeedback && (
-            <div className="shrink-0 px-4 sm:px-6 pt-3">
+            <div className="shrink-0 px-5 sm:px-6 pt-3">
               <div
                 role="status"
-                className={`rounded-xl px-3.5 py-2 text-xs font-semibold border ${
+                className={`rounded-2xl px-4 py-2.5 text-xs font-semibold border ${
                   statusFeedback.type === 'error'
-                    ? 'border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200'
-                    : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
+                    ? 'border-[var(--md-error)]/30 bg-[var(--md-error-container)] text-[var(--md-on-error-container)]'
+                    : 'border-[var(--md-success)]/30 bg-[var(--md-success-container)] text-[var(--md-on-success-container)]'
                 }`}
               >
                 {statusFeedback.text}
@@ -370,11 +388,11 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
           )}
 
           {/* Body Content */}
-          <div className="flex-1 min-h-0 overflow-y-auto native-scroll p-4 sm:p-6">
+          <div className="flex-1 min-h-0 overflow-y-auto native-scroll lg:md-scrollbar p-4 sm:p-6">
             {tab === 'store' && (
               <div className="space-y-4">
                 {!isOnline && (
-                  <div className="rounded-xl border border-amber-400/70 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
+                  <div className="rounded-2xl border border-[var(--md-warning)]/35 bg-[var(--md-warning-container)] px-4 py-2.5 text-xs font-semibold text-[var(--md-on-warning-container)]">
                     Modo sin conexión detectado: la apertura de sobres se valida en el servidor al recuperar conexión.
                   </div>
                 )}
@@ -389,21 +407,21 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                     return (
                       <div
                         key={pid}
-                        className={`rounded-2xl border p-4 flex flex-col justify-between gap-4 ${
+                        className={`rounded-[24px] border p-5 flex flex-col justify-between gap-4 ${
                           pid === 'legendary'
-                            ? 'border-amber-400/80 dark:border-amber-500/80 bg-gradient-to-b from-amber-50/70 to-white dark:from-amber-950/25 dark:to-[#1a1a1a]'
+                            ? 'border-[var(--md-warning)]/55 bg-gradient-to-b from-[var(--md-warning-container)]/50 to-[var(--md-surface-container)]'
                             : pid === 'epic'
-                            ? 'border-slate-300 dark:border-slate-600 bg-gradient-to-b from-slate-50 to-white dark:from-slate-900/40 dark:to-[#1a1a1a]'
-                            : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a]'
+                            ? 'border-[var(--md-tertiary)]/45 bg-gradient-to-b from-[var(--md-tertiary-container)]/45 to-[var(--md-surface-container)]'
+                            : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)]'
                         }`}
                       >
                         <div className="space-y-3">
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)] tabular-nums">
                                 {pack.itemCount} recompensas · Abiertos: {openedCount}
                               </div>
-                              <h3 className="text-lg font-extrabold text-neutral-950 dark:text-white mt-0.5">
+                              <h3 className="text-lg font-extrabold text-[var(--md-on-surface)] mt-0.5">
                                 {pack.name}
                               </h3>
                             </div>
@@ -414,10 +432,10 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                                 setOddsOpenFor((cur) => (cur === pid ? null : pid));
                               }}
                               aria-label={`Ver probabilidades de ${pack.name}`}
-                              className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1 transition-colors shrink-0 ${
+                              className={`md-transition min-h-[36px] px-3 rounded-full border text-xs font-semibold flex items-center gap-1 shrink-0 ${
                                 oddsOpen
-                                  ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                                  : 'border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                                  ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)] border-[var(--md-primary)]'
+                                  : 'border-[var(--md-outline-variant)]/60 text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
                               }`}
                             >
                               <IconInfo className="w-3.5 h-3.5" />
@@ -425,17 +443,17 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                             </button>
                           </div>
 
-                          <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                          <p className="text-xs text-[var(--md-on-surface-variant)] leading-relaxed">
                             {pack.subtitle}
                           </p>
 
-                          <div className="rounded-xl bg-neutral-100/90 dark:bg-neutral-900/75 px-3 py-2 text-[11px] font-semibold text-neutral-800 dark:text-neutral-200">
+                          <div className="rounded-2xl bg-[var(--md-surface-container-high)] px-3.5 py-2.5 text-[11px] font-semibold text-[var(--md-on-surface)]">
                             {pack.guarantee}
                           </div>
 
                           {oddsOpen && (
-                            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/90 p-3 space-y-1.5">
-                              <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                            <div className="rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-3.5 space-y-1.5">
+                              <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--md-on-surface-variant)]">
                                 Probabilidades verificadas
                               </div>
                               {pack.odds.map((entry) => (
@@ -443,10 +461,10 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                                   key={entry.label}
                                   className="flex items-center justify-between gap-2 text-xs"
                                 >
-                                  <span className="text-neutral-700 dark:text-neutral-300">
+                                  <span className="text-[var(--md-on-surface-variant)]">
                                     {entry.label}
                                   </span>
-                                  <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white shrink-0">
+                                  <span className="font-mono-tabular tabular-nums font-bold text-[var(--md-on-surface)] shrink-0">
                                     {entry.chancePct}
                                   </span>
                                 </div>
@@ -455,10 +473,10 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                           )}
                         </div>
 
-                        <div className="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                        <div className="space-y-2.5 pt-3 border-t border-[var(--md-outline-variant)]/35">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-neutral-500 dark:text-neutral-400">Precio</span>
-                            <span className="font-mono-tabular text-base font-extrabold text-neutral-950 dark:text-white">
+                            <span className="text-[var(--md-on-surface-variant)]">Precio</span>
+                            <span className="font-mono-tabular tabular-nums text-base font-extrabold text-[var(--md-on-surface)]">
                               {pack.price.toLocaleString('es-ES')} Xoin
                             </span>
                           </div>
@@ -469,7 +487,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                               soundService.tap();
                               setOpeningPackId(pid);
                             }}
-                            className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 text-xs sm:text-sm font-bold transition-colors disabled:opacity-45 active:scale-[0.98]"
+                            className="md-transition w-full min-h-[44px] rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] hover:opacity-92 text-xs sm:text-sm font-bold disabled:opacity-45 active:scale-[0.98]"
                           >
                             {!isOnline
                               ? 'Requiere conexión'
@@ -484,11 +502,11 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                 </div>
 
                 {/* Economy formula clarity footer */}
-                <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/75 dark:bg-neutral-900/45 px-4 py-3 text-xs text-neutral-600 dark:text-neutral-300 flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-2xl border border-[var(--md-outline-variant)]/40 bg-[var(--md-surface-container)] px-4 py-3 text-xs text-[var(--md-on-surface-variant)] flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    Fórmula de partida: <strong className="text-neutral-950 dark:text-white">Base × (1 + Bonus Carta) × Potenciador</strong>
+                    Fórmula de partida: <strong className="text-[var(--md-on-surface)]">Base × (1 + Bonus Carta) × Potenciador</strong>
                   </span>
-                  <span className="font-mono-tabular text-[11px] font-semibold">
+                  <span className="font-mono-tabular tabular-nums text-[11px] font-semibold">
                     10 Normales → 1 Plata · 25 Plata → 1 Oro · 50 Oro → 1 Holo
                   </span>
                 </div>
@@ -500,27 +518,27 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                 {/* Summary + Filter Controls */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-3 text-xs">
-                    <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
+                    <span className="font-mono-tabular tabular-nums font-bold text-[var(--md-on-surface)]">
                       {albumStats.unlocked}/40 desbloqueadas
                     </span>
-                    <span className="text-neutral-400">·</span>
-                    <span className="font-mono-tabular font-semibold text-neutral-600 dark:text-neutral-300">
+                    <span className="text-[var(--md-outline)]">·</span>
+                    <span className="font-mono-tabular tabular-nums font-semibold text-[var(--md-on-surface-variant)]">
                       +{albumStats.totalBonus}% suma total de bonus
                     </span>
-                    <span className="text-neutral-400">·</span>
-                    <span className="font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-400">
+                    <span className="text-[var(--md-outline)]">·</span>
+                    <span className="font-mono-tabular tabular-nums font-semibold text-[var(--md-success)]">
                       {albumStats.fusibleGames} listas para fusionar
                     </span>
                   </div>
 
-                  <div className="relative sm:w-60">
-                    <IconSearch className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <div className="relative sm:w-64">
+                    <IconSearch className="w-4 h-4 text-[var(--md-on-surface-variant)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={albumQuery}
                       onChange={(e) => setAlbumQuery(e.target.value)}
                       placeholder="Buscar juego o #..."
-                      className="w-full min-h-[38px] pl-9 pr-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-xs text-neutral-950 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white"
+                      className="w-full min-h-[40px] pl-10 pr-4 rounded-full border border-[var(--md-outline-variant)]/55 bg-[var(--md-surface-container)] text-xs text-[var(--md-on-surface)] placeholder:text-[var(--md-on-surface-variant)]/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-primary)]"
                     />
                   </div>
                 </div>
@@ -541,10 +559,10 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                         soundService.tap();
                         setAlbumFilter(f.id);
                       }}
-                      className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors ${
+                      className={`md-transition min-h-[36px] px-3.5 rounded-full text-xs font-semibold ${
                         albumFilter === f.id
-                          ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                          : 'border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                          ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)]'
+                          : 'border border-[var(--md-outline-variant)]/55 text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
                       }`}
                     >
                       {f.label}
@@ -553,7 +571,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                 </div>
 
                 {/* 40 Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                   {filteredCards.map((card) => {
                     const entry = profile.collection[card.gameId] || {
                       normal: 0,
@@ -570,25 +588,25 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                     return (
                       <div
                         key={card.gameId}
-                        className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 ${getTierCardClasses(
+                        className={`rounded-[24px] border p-4 flex flex-col justify-between gap-3 ${getTierCardClasses(
                           entry.highestTier
                         )}`}
                       >
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-10 h-10 rounded-xl border border-black/10 dark:border-white/15 bg-black/5 dark:bg-white/10 flex items-center justify-center shrink-0 text-neutral-900 dark:text-white">
+                            <div className="w-10 h-10 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] flex items-center justify-center shrink-0 text-[var(--md-on-surface)]">
                               <GameIcon id={card.gameId} className="w-5 h-5" />
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
-                                <span className="font-mono-tabular text-[11px] text-neutral-500 dark:text-neutral-400">
+                                <span className="font-mono-tabular tabular-nums text-[11px] text-[var(--md-on-surface-variant)]">
                                   #{String(card.number).padStart(2, '0')}
                                 </span>
-                                <span className="text-xs font-bold text-neutral-950 dark:text-white truncate">
+                                <span className="text-xs font-bold text-[var(--md-on-surface)] truncate">
                                   {card.name}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                              <div className="text-[11px] text-[var(--md-on-surface-variant)] truncate">
                                 {entry.highestTier === 'none'
                                   ? 'Sin desbloquear'
                                   : `Rango máx: ${RARITY_CONFIG[entry.highestTier].label}`}
@@ -599,37 +617,37 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
 
                           <div className="text-right shrink-0">
                             <div
-                              className={`font-mono-tabular text-xs font-extrabold ${
+                              className={`font-mono-tabular tabular-nums text-xs font-extrabold ${
                                 bonusPct > 0
-                                  ? 'text-emerald-700 dark:text-emerald-400'
-                                  : 'text-neutral-400 dark:text-neutral-500'
+                                  ? 'text-[var(--md-success)]'
+                                  : 'text-[var(--md-on-surface-variant)]/70'
                               }`}
                             >
                               +{bonusPct}%
                             </div>
-                            <div className="text-[10px] text-neutral-500 dark:text-neutral-400">
+                            <div className="text-[10px] text-[var(--md-on-surface-variant)]">
                               Xoin
                             </div>
                           </div>
                         </div>
 
                         {/* Duplicate Stock Breakdown */}
-                        <div className="grid grid-cols-4 gap-1 text-center font-mono-tabular text-[10px]">
-                          <div className="rounded-lg bg-black/5 dark:bg-white/5 py-1 px-1">
-                            <div className="text-neutral-500 dark:text-neutral-400">Norm</div>
-                            <div className="font-bold text-neutral-900 dark:text-white">{entry.normal}</div>
+                        <div className="grid grid-cols-4 gap-1 text-center font-mono-tabular tabular-nums text-[10px]">
+                          <div className="rounded-xl bg-[var(--md-surface-container-low)]/85 py-1.5 px-1">
+                            <div className="text-[var(--md-on-surface-variant)]">Norm</div>
+                            <div className="font-bold text-[var(--md-on-surface)]">{entry.normal}</div>
                           </div>
-                          <div className="rounded-lg bg-black/5 dark:bg-white/5 py-1 px-1">
-                            <div className="text-neutral-500 dark:text-neutral-400">Plata</div>
-                            <div className="font-bold text-neutral-900 dark:text-white">{entry.silver}</div>
+                          <div className="rounded-xl bg-[var(--md-surface-container-low)]/85 py-1.5 px-1">
+                            <div className="text-[var(--md-on-surface-variant)]">Plata</div>
+                            <div className="font-bold text-[var(--md-on-surface)]">{entry.silver}</div>
                           </div>
-                          <div className="rounded-lg bg-black/5 dark:bg-white/5 py-1 px-1">
-                            <div className="text-neutral-500 dark:text-neutral-400">Oro</div>
-                            <div className="font-bold text-neutral-900 dark:text-white">{entry.gold}</div>
+                          <div className="rounded-xl bg-[var(--md-surface-container-low)]/85 py-1.5 px-1">
+                            <div className="text-[var(--md-on-surface-variant)]">Oro</div>
+                            <div className="font-bold text-[var(--md-on-surface)]">{entry.gold}</div>
                           </div>
-                          <div className="rounded-lg bg-black/5 dark:bg-white/5 py-1 px-1">
-                            <div className="text-neutral-500 dark:text-neutral-400">Holo</div>
-                            <div className="font-bold text-neutral-900 dark:text-white">{entry.holo}</div>
+                          <div className="rounded-xl bg-[var(--md-surface-container-low)]/85 py-1.5 px-1">
+                            <div className="text-[var(--md-on-surface-variant)]">Holo</div>
+                            <div className="font-bold text-[var(--md-on-surface)]">{entry.holo}</div>
                           </div>
                         </div>
 
@@ -637,16 +655,16 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                         {nextProgress && (
                           <div className="space-y-1">
                             <div className="flex items-center justify-between text-[11px] font-semibold">
-                              <span className="text-neutral-600 dark:text-neutral-300">
+                              <span className="text-[var(--md-on-surface-variant)]">
                                 {nextProgress.label}
                               </span>
-                              <span className="font-mono-tabular text-neutral-900 dark:text-white">
+                              <span className="font-mono-tabular tabular-nums text-[var(--md-on-surface)]">
                                 {Math.min(nextProgress.current, nextProgress.target)}/{nextProgress.target}
                               </span>
                             </div>
-                            <div className="h-1.5 w-full rounded-sm bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
+                            <div className="h-1.5 w-full rounded-full bg-[var(--md-surface-container-highest)] overflow-hidden">
                               <div
-                                className="h-full bg-neutral-900 dark:bg-white transition-all"
+                                className="h-full rounded-full bg-[var(--md-primary)] transition-all"
                                 style={{
                                   width: `${Math.min(
                                     100,
@@ -668,7 +686,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                                 type="button"
                                 disabled={!isOnline || busyKey === key}
                                 onClick={() => void handleFuseCard(card.gameId, rf.fromTier)}
-                                className="flex-1 min-h-[36px] px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold disabled:opacity-45 active:scale-[0.98]"
+                                className="md-transition flex-1 min-h-[38px] px-3 rounded-full bg-[var(--md-success)] hover:opacity-92 text-white text-[11px] font-bold disabled:opacity-45 active:scale-[0.98]"
                               >
                                 {busyKey === key
                                   ? 'Fusionando...'
@@ -683,7 +701,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                               onSelectGame(card.gameId);
                               onClose();
                             }}
-                            className="min-h-[36px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                            className="md-transition min-h-[38px] px-3.5 rounded-full border border-[var(--md-outline-variant)]/65 text-[11px] font-semibold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]"
                           >
                             Jugar
                           </button>
@@ -699,32 +717,32 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
               <div className="space-y-4">
                 {/* Active Booster Banner */}
                 {remainingBoosterSec > 0 && profile.activeBooster ? (
-                  <div className="rounded-2xl border border-amber-400 dark:border-amber-500 bg-amber-50/75 dark:bg-amber-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="rounded-[24px] border border-[var(--md-warning)]/45 bg-[var(--md-warning-container)]/75 p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center font-mono-tabular text-sm font-extrabold shrink-0">
+                      <div className="w-11 h-11 rounded-2xl bg-[var(--md-warning)] text-white flex items-center justify-center font-mono-tabular tabular-nums text-sm font-extrabold shrink-0">
                         x{profile.activeBooster.multiplier}
                       </div>
                       <div>
-                        <div className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                        <div className="text-xs font-bold uppercase tracking-wider text-[var(--md-on-warning-container)]/85">
                           Potenciador activo en todas tus partidas
                         </div>
-                        <div className="text-sm font-extrabold text-neutral-950 dark:text-white">
+                        <div className="text-sm font-extrabold text-[var(--md-on-warning-container)]">
                           {profile.activeBooster.name}
                         </div>
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <div className="text-[11px] text-neutral-600 dark:text-neutral-300">
+                      <div className="text-[11px] text-[var(--md-on-warning-container)]/80">
                         Tiempo restante
                       </div>
-                      <div className="font-mono-tabular text-xl font-extrabold text-neutral-950 dark:text-white">
+                      <div className="font-mono-tabular tabular-nums text-xl font-extrabold text-[var(--md-on-warning-container)]">
                         {formatDurationMMSS(remainingBoosterSec)}
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-900/50 px-4 py-3 text-xs text-neutral-600 dark:text-neutral-300">
+                  <div className="rounded-[24px] border border-[var(--md-outline-variant)]/40 bg-[var(--md-surface-container)] px-4 py-3.5 text-xs text-[var(--md-on-surface-variant)]">
                     No hay ningún potenciador activo en este momento. Activa uno justo antes de empezar a jugar para maximizar tus Xoins (solo puede haber 1 activo a la vez).
                   </div>
                 )}
@@ -740,23 +758,23 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                     return (
                       <div
                         key={bid}
-                        className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1a1a1a] p-4 flex flex-col justify-between gap-3.5"
+                        className="rounded-[24px] border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] p-4 flex flex-col justify-between gap-3.5"
                       >
                         <div className="space-y-2.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono-tabular px-2.5 py-1 rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-extrabold">
+                            <span className="font-mono-tabular tabular-nums px-3 py-1 rounded-full bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] text-xs font-extrabold">
                               x{def.multiplier}
                             </span>
-                            <span className="font-mono-tabular text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                            <span className="font-mono-tabular tabular-nums text-xs font-bold text-[var(--md-on-surface-variant)]">
                               {count} {count === 1 ? 'unidad' : 'unidades'}
                             </span>
                           </div>
 
                           <div>
-                            <h3 className="text-base font-bold text-neutral-950 dark:text-white">
+                            <h3 className="text-base font-bold text-[var(--md-on-surface)]">
                               {def.name}
                             </h3>
-                            <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1 leading-relaxed">
+                            <p className="text-xs text-[var(--md-on-surface-variant)] mt-1 leading-relaxed">
                               {def.description}
                             </p>
                           </div>
@@ -766,7 +784,7 @@ export const GachaHubModal: React.FC<GachaHubModalProps> = ({
                           type="button"
                           disabled={count <= 0 || blockedByActive || !isOnline || busy}
                           onClick={() => void handleActivateBooster(bid)}
-                          className="w-full min-h-[44px] rounded-xl bg-neutral-900 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 text-xs font-bold transition-colors disabled:opacity-45 active:scale-[0.98]"
+                          className="md-transition w-full min-h-[44px] rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] hover:opacity-92 text-xs font-bold disabled:opacity-45 active:scale-[0.98]"
                         >
                           {busy
                             ? 'Activando...'

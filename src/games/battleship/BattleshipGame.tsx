@@ -401,14 +401,14 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
           </div>
         )}
 
-        <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_270px] gap-2 overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col land:grid land:grid-cols-[minmax(0,1fr)_225px] md:grid md:grid-cols-[minmax(0,1fr)_270px] gap-2 land:gap-1.5 overflow-hidden">
           {/* 10x10 Placement Grid */}
           <div
             className="flex-1 min-h-0 flex items-center justify-center"
             style={{ containerType: 'size' }}
           >
             <div
-              className="aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-1.5 shadow-sm"
+              className="aspect-square rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-1.5 shadow-sm"
               style={{ width: 'min(100cqw, 100cqh)' }}
             >
               <div className="grid grid-cols-10 grid-rows-10 gap-1 w-full h-full">
@@ -427,9 +427,9 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                       className={`rounded-md border transition-colors ${
                         shipId
                           ? isSelectedShip
-                            ? 'bg-neutral-900 dark:bg-white border-neutral-900 dark:border-white'
-                            : 'bg-neutral-600 dark:bg-neutral-400 border-neutral-700 dark:border-neutral-300'
-                          : 'bg-neutral-100 dark:bg-[#101010] border-neutral-200 dark:border-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-800'
+                            ? 'bg-[var(--md-tertiary)] border-[var(--md-tertiary)]'
+                            : 'bg-[var(--md-secondary)] dark:bg-[var(--md-outline-variant)] border-[var(--md-outline)]/80 dark:border-[var(--md-outline-variant)]/65'
+                          : 'bg-[var(--md-surface-container-high)] dark:bg-[#101010] border-[var(--md-outline-variant)]/45 hover:bg-[var(--md-surface-container-highest)]'
                       }`}
                     />
                   );
@@ -445,8 +445,8 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                 <TurnTimerBar timer={turnTimer} label="Coloca tu flota" compact />
               )}
 
-              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-2.5 py-1.5 flex items-center justify-between gap-2">
-                <div className="text-[11px] font-semibold text-neutral-900 dark:text-white truncate">
+              <div className="rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-2.5 py-1.5 flex items-center justify-between gap-2">
+                <div className="text-[11px] font-semibold text-[var(--md-on-surface)] truncate">
                   {waitingOpponent ? 'Flota confirmada · Esperando...' : 'Coloca tu flota'}
                 </div>
                 {!waitingOpponent && (
@@ -457,7 +457,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                         soundService.tap();
                         setHorizontal((h) => !h);
                       }}
-                      className="min-h-[32px] px-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                      className="min-h-[32px] px-2 rounded-lg border border-[var(--md-outline-variant)]/65 text-[11px] font-semibold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]"
                     >
                       {horizontal ? 'Horiz. ↔' : 'Vert. ↕'}
                     </button>
@@ -468,7 +468,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                         turnTimer.registerAction();
                         setSetupShips(buildRandomFleet());
                       }}
-                      className="min-h-[32px] px-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-[11px] font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                      className="min-h-[32px] px-2 rounded-lg border border-[var(--md-outline-variant)]/65 text-[11px] font-semibold text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]"
                     >
                       Aleatorio
                     </button>
@@ -491,8 +491,8 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                         }}
                         className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors ${
                           active
-                            ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                            : 'bg-white dark:bg-[#171717] text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-800'
+                            ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                            : 'bg-[var(--md-surface-container-low)] text-[var(--md-on-surface-variant)] border-[var(--md-outline-variant)]/45'
                         }`}
                       >
                         {spec.name} ({spec.size})
@@ -507,7 +507,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
               type="button"
               disabled={waitingOpponent || setupShips.length !== FLEET_SPECS.length}
               onClick={confirmFleet}
-              className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98]"
+              className="w-full min-h-[40px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-50 hover:opacity-90 active:scale-[0.98]"
             >
               {waitingOpponent ? 'Esperando al rival...' : '¡Flota lista! Empezar batalla'}
             </button>
@@ -613,16 +613,16 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
       )}
 
       {/* Top HUD */}
-      <div className="shrink-0 w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
-        <span className="font-semibold text-neutral-950 dark:text-white truncate">{statusText}</span>
-        <div className="font-mono-tabular flex items-center gap-2.5 text-[11px] text-neutral-600 dark:text-neutral-300 shrink-0">
+      <div className="shrink-0 w-full rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-[var(--md-on-surface)] truncate">{statusText}</span>
+        <div className="font-mono-tabular flex items-center gap-2.5 text-[11px] text-[var(--md-on-surface-variant)] shrink-0">
           <span>Hundidos: {enemySunkCount}/5</span>
           <span>Bajas: {mySunkCount}/5</span>
         </div>
       </div>
 
       {/* Portrait Board Switcher (<640px) */}
-      <div className="sm:hidden shrink-0 w-full grid grid-cols-2 gap-1 rounded-xl p-1 bg-white dark:bg-[#171717] border border-neutral-200 dark:border-neutral-800">
+      <div className="sm:hidden shrink-0 w-full grid grid-cols-2 gap-1 rounded-xl p-1 bg-[var(--md-surface-container-low)] border border-[var(--md-outline-variant)]/45">
         <button
           type="button"
           onClick={() => {
@@ -631,8 +631,8 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
           }}
           className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors ${
             mobileBoardTab === 'radar'
-              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-              : 'text-neutral-600 dark:text-neutral-400'
+              ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+              : 'text-[var(--md-on-surface-variant)]'
           }`}
         >
           Radar {isMyTurn ? '(Disparar)' : ''}
@@ -645,8 +645,8 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
           }}
           className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors ${
             mobileBoardTab === 'fleet'
-              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-              : 'text-neutral-600 dark:text-neutral-400'
+              ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+              : 'text-[var(--md-on-surface-variant)]'
           }`}
         >
           Mi flota ({5 - mySunkCount}/5)
@@ -654,14 +654,14 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
       </div>
 
       {/* Dual Grids */}
-      <div className="flex-1 min-h-0 w-full grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 overflow-hidden">
+      <div className="flex-1 min-h-0 w-full grid grid-cols-1 land:grid-cols-2 sm:grid-cols-2 gap-2 land:gap-2.5 sm:gap-4 overflow-hidden">
         {/* Enemy Radar */}
         <div
           className={`${
-            mobileBoardTab === 'radar' ? 'flex' : 'hidden sm:flex'
+            mobileBoardTab === 'radar' ? 'flex' : 'hidden land:flex sm:flex'
           } flex-col min-h-0 gap-1 overflow-hidden`}
         >
-          <div className="hidden sm:flex shrink-0 w-full justify-between text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 px-1">
+          <div className="hidden land:flex sm:flex shrink-0 w-full justify-between text-[11px] font-semibold text-[var(--md-on-surface-variant)] px-1">
             <span>Radar enemigo</span>
             <span className="font-mono-tabular">{isMyTurn ? 'Tu turno' : 'Esperando'}</span>
           </div>
@@ -670,7 +670,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
             style={{ containerType: 'size' }}
           >
             <div
-              className="aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-1.5 shadow-sm"
+              className="aspect-square rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-1.5 shadow-sm"
               style={{ width: 'min(100cqw, 100cqh)' }}
             >
               <div className="grid grid-cols-10 grid-rows-10 gap-0.5 sm:gap-1 w-full h-full">
@@ -691,10 +691,10 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                           : mark === 'hit'
                           ? 'bg-amber-500 border-amber-600 text-white'
                           : mark === 'miss'
-                          ? 'bg-neutral-200 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-500'
+                          ? 'bg-[var(--md-surface-container-highest)] border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]'
                           : isMyTurn
-                          ? 'bg-neutral-50 dark:bg-[#111111] border-neutral-200 dark:border-neutral-800 hover:border-neutral-900 dark:hover:border-white'
-                          : 'bg-neutral-50/70 dark:bg-[#111111]/70 border-neutral-200 dark:border-neutral-800 opacity-85'
+                          ? 'bg-[var(--md-surface)] border-[var(--md-outline-variant)]/45 hover:border-[var(--md-tertiary)]'
+                          : 'bg-[var(--md-surface-container)]/70 border-[var(--md-outline-variant)]/45 opacity-85'
                       }`}
                     >
                       {mark === 'miss' && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
@@ -712,10 +712,10 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
         {/* My Fleet */}
         <div
           className={`${
-            mobileBoardTab === 'fleet' ? 'flex' : 'hidden sm:flex'
+            mobileBoardTab === 'fleet' ? 'flex' : 'hidden land:flex sm:flex'
           } flex-col min-h-0 gap-1 overflow-hidden`}
         >
-          <div className="hidden sm:flex shrink-0 w-full justify-between text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 px-1">
+          <div className="hidden land:flex sm:flex shrink-0 w-full justify-between text-[11px] font-semibold text-[var(--md-on-surface-variant)] px-1">
             <span>Mi flota</span>
             <span className="font-mono-tabular">{5 - mySunkCount}/5 a flote</span>
           </div>
@@ -724,7 +724,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
             style={{ containerType: 'size' }}
           >
             <div
-              className="aspect-square rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-1.5 shadow-sm"
+              className="aspect-square rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-1.5 shadow-sm"
               style={{ width: 'min(100cqw, 100cqh)' }}
             >
               <div className="grid grid-cols-10 grid-rows-10 gap-0.5 sm:gap-1 w-full h-full">
@@ -742,10 +742,10 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                             ? 'bg-red-600 border-red-700 text-white'
                             : 'bg-amber-500 border-amber-600 text-white'
                           : ship
-                          ? 'bg-neutral-800 dark:bg-neutral-300 border-neutral-900 dark:border-neutral-200'
+                          ? 'bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border-[var(--md-tertiary)] dark:border-[var(--md-outline-variant)]/45'
                           : shot === 'miss'
-                          ? 'bg-neutral-200 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-500'
-                          : 'bg-neutral-50 dark:bg-[#111111] border-neutral-200 dark:border-neutral-800'
+                          ? 'bg-[var(--md-surface-container-highest)] border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)]'
+                          : 'bg-[var(--md-surface)] border-[var(--md-outline-variant)]/45'
                       }`}
                     >
                       {shot === 'miss' && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
@@ -770,7 +770,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                 soundService.tap();
                 online.sendAction({ type: 'room:rematch' });
               }}
-              className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold disabled:opacity-50"
+              className="w-full min-h-[40px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold disabled:opacity-50"
             >
               {onlineState.myRematchVoted
                 ? `Esperando revancha (${onlineState.rematchVotes}/2)...`
@@ -783,7 +783,7 @@ export const BattleshipGame: React.FC<BattleshipGameProps> = ({
                 soundService.tap();
                 resetSolo();
               }}
-              className="w-full min-h-[40px] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+              className="w-full min-h-[40px] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold"
             >
               Nueva batalla
             </button>

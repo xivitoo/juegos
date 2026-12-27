@@ -575,14 +575,14 @@ export const ChessGame: React.FC<ChessGameProps> = ({
       )}
 
       {/* Compact Top & Status HUD */}
-      <div className="shrink-0 flex items-center justify-between gap-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/85 dark:bg-[#171717]/85 px-3 py-1.5 text-xs">
+      <div className="shrink-0 flex items-center justify-between gap-2 rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/85 px-3 py-1.5 text-xs">
         <div className="min-w-0">
-          <div className="font-bold text-neutral-950 dark:text-white truncate">
+          <div className="font-bold text-[var(--md-on-surface)] truncate">
             {isOnlineActive
               ? onlineState!.lastEventText
               : local.statusText}
           </div>
-          <div className="text-[10px] text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+          <div className="text-[10px] text-[var(--md-on-surface-variant)] flex items-center gap-2">
             <span>
               Turno: {activeTurnSeat === 0 ? 'Blancas' : 'Negras'}
               {diff !== 0 ? ` · Ventaja ${diff > 0 ? `Blancas +${diff}` : `Negras +${Math.abs(diff)}`}` : ''}
@@ -598,7 +598,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
                 soundService.tap();
                 setFlipLocalBoard((f) => !f);
               }}
-              className="h-8 px-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+              className="h-8 px-2.5 rounded-lg border border-[var(--md-outline-variant)]/45 text-[11px] font-semibold text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)] cursor-pointer"
             >
               Girar
             </button>
@@ -639,7 +639,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
       {/* 8x8 Chessboard */}
       <div className="flex-1 flex items-center justify-center min-h-0 w-full" style={{ containerType: 'size' }}>
         <div
-          className="relative aspect-square rounded-xl border-2 border-neutral-800 dark:border-neutral-600 overflow-hidden shadow-md grid grid-cols-8 grid-rows-8 select-none"
+          className="relative aspect-square rounded-xl border-2 border-[var(--md-tertiary)] border-[var(--md-outline-variant)]/65 overflow-hidden shadow-md grid grid-cols-8 grid-rows-8 select-none"
           style={{ width: 'min(100cqw, 100cqh, 460px)' }}
         >
           {rowIndices.map((r, visR) =>
@@ -671,7 +671,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
                             : 'bg-amber-500/55 dark:bg-amber-900/60'
                           : light
                             ? 'bg-stone-200 dark:bg-stone-400/75'
-                            : 'bg-stone-600 dark:bg-neutral-800'
+                            : 'bg-stone-600 bg-[var(--md-surface-container-high)]'
                   } ${
                     isTarget || (canInteract && piece?.color === activeCore.turn)
                       ? 'cursor-pointer'
@@ -681,7 +681,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
                   {visC === 0 && (
                     <span
                       className={`absolute top-0.5 left-0.5 text-[8px] sm:text-[9px] font-mono-tabular font-bold leading-none pointer-events-none ${
-                        light ? 'text-stone-600 dark:text-neutral-900' : 'text-stone-200/80'
+                        light ? 'text-stone-600 dark:text-[var(--md-on-surface)]' : 'text-stone-200/80'
                       }`}
                     >
                       {8 - r}
@@ -690,7 +690,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
                   {visR === 7 && (
                     <span
                       className={`absolute bottom-0.5 right-0.5 text-[8px] sm:text-[9px] font-mono-tabular font-bold leading-none pointer-events-none ${
-                        light ? 'text-stone-600 dark:text-neutral-900' : 'text-stone-200/80'
+                        light ? 'text-stone-600 dark:text-[var(--md-on-surface)]' : 'text-stone-200/80'
                       }`}
                     >
                       {String.fromCharCode(97 + c)}
@@ -698,7 +698,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
                   )}
 
                   {isTarget && !hasCapture && (
-                    <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-neutral-900/35 dark:bg-white/60 z-10 pointer-events-none" />
+                    <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[var(--md-tertiary)]/55 z-10 pointer-events-none" />
                   )}
                   {hasCapture && (
                     <span className="absolute inset-0.5 rounded-full border-[3px] border-emerald-500/90 z-10 pointer-events-none" />
@@ -718,9 +718,9 @@ export const ChessGame: React.FC<ChessGameProps> = ({
 
       {/* Promotion Modal */}
       {pendingPromoMove && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-xs rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] p-4 shadow-2xl space-y-3">
-            <div className="text-sm font-bold text-center text-neutral-950 dark:text-white">
+        <div className="fixed inset-0 z-50 bg-[var(--md-scrim)] backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-xs rounded-2xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] p-4 shadow-2xl space-y-3">
+            <div className="text-sm font-bold text-center text-[var(--md-on-surface)]">
               Elige pieza de coronación
             </div>
             <div className="grid grid-cols-4 gap-2">
@@ -739,10 +739,10 @@ export const ChessGame: React.FC<ChessGameProps> = ({
                     );
                     if (match) dispatchMove(match);
                   }}
-                  className="flex flex-col items-center gap-1 p-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                  className="flex flex-col items-center gap-1 p-2 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container)] hover:bg-[var(--md-surface-container-high)] cursor-pointer"
                 >
                   <ChessPieceSvg piece={{ color: activeCore.turn, type: promo }} className="w-8 h-8" />
-                  <span className="text-[10px] font-semibold text-neutral-800 dark:text-neutral-200">
+                  <span className="text-[10px] font-semibold text-[var(--md-on-surface)]">
                     {PROMO_LABELS[promo]}
                   </span>
                 </button>
@@ -760,14 +760,14 @@ export const ChessGame: React.FC<ChessGameProps> = ({
               type="button"
               disabled={onlineState!.myRematchVoted}
               onClick={() => online.sendAction({ type: 'room:rematch' })}
-              className="min-h-[42px] px-5 rounded-xl bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="min-h-[42px] px-5 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-bold disabled:opacity-50 cursor-pointer"
             >
               {onlineState!.myRematchVoted
                 ? `Esperando revancha (${onlineState!.rematchVotes}/2)`
                 : `Jugar revancha (${onlineState!.rematchVotes}/2)`}
             </button>
           ) : (
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[11px] text-[var(--md-on-surface-variant)]">
               {canInteract ? 'Tu turno · Toca una pieza' : 'Esperando al oponente...'}
             </div>
           )
@@ -784,8 +784,8 @@ export const ChessGame: React.FC<ChessGameProps> = ({
             }}
             className={`min-h-[42px] px-5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               local.winner
-                ? 'bg-neutral-950 dark:bg-white text-white dark:text-neutral-950'
-                : 'border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)]'
+                : 'border border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)]'
             }`}
           >
             {local.winner ? 'Nueva partida' : 'Reiniciar partida'}

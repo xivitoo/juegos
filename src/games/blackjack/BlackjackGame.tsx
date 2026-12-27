@@ -122,17 +122,17 @@ const PlayingCardView: React.FC<{
   if (hidden || !card) {
     return (
       <div
-        className={`${dims} rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white flex items-center justify-center shadow-sm ${animClass}`}
+        className={`${dims} rounded-xl bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border-2 border-[var(--md-tertiary)] flex items-center justify-center shadow-sm ${animClass}`}
       >
-        <div className="w-[74%] h-[78%] rounded-lg border border-dashed border-neutral-500/70 dark:border-neutral-600/70" />
+        <div className="w-[74%] h-[78%] rounded-lg border border-dashed border-[var(--md-outline)]/65 border-[var(--md-outline-variant)]/65" />
       </div>
     );
   }
   const isOutlined = card.suit === 'hearts' || card.suit === 'diamonds';
   return (
     <div
-      className={`${dims} rounded-xl bg-white dark:bg-[#1c1c1c] border border-neutral-300 dark:border-neutral-700 shadow-sm p-1 sm:p-1.5 flex flex-col justify-between select-none ${animClass} ${
-        isOutlined ? 'text-neutral-600 dark:text-neutral-300' : 'text-neutral-950 dark:text-white'
+      className={`${dims} rounded-xl bg-[var(--md-surface-container)] border border-[var(--md-outline-variant)]/65 shadow-sm p-1 sm:p-1.5 flex flex-col justify-between select-none ${animClass} ${
+        isOutlined ? 'text-[var(--md-on-surface-variant)]' : 'text-[var(--md-on-surface)]'
       }`}
     >
       <div className="flex items-center justify-between leading-none">
@@ -643,21 +643,21 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
         />
 
         {/* Bank & Status Header */}
-        <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-[var(--md-outline-variant)]/45">
           <div>
-            <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">
+            <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)]">
               Tus Xoin
             </div>
-            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-neutral-950 dark:text-white leading-tight">
+            <div className="font-mono-tabular text-sm sm:text-lg font-bold text-[var(--md-on-surface)] leading-tight">
               {displayedBank.toLocaleString('es-ES')}
             </div>
           </div>
 
           <div className="text-right min-w-0">
-            <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+            <div className="text-xs font-semibold text-[var(--md-on-surface)] truncate">
               {onlineState.statusText}
             </div>
-            <div className="text-[10px] font-mono-tabular text-neutral-500 dark:text-neutral-400">
+            <div className="text-[10px] font-mono-tabular text-[var(--md-on-surface-variant)]">
               Mazo: {onlineState.deckRemaining} cartas
             </div>
           </div>
@@ -669,7 +669,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                 soundService.win();
                 onChipsChange(storageService.claimRescueXoin('Rescate Blackjack'));
               }}
-              className="min-h-[34px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold shrink-0"
+              className="min-h-[34px] px-3 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold shrink-0"
             >
               Rescate +50
             </button>
@@ -680,12 +680,12 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
         <div className="flex-1 min-h-0 overflow-hidden flex flex-col justify-evenly gap-1.5 py-0.5">
           {/* Dealer */}
           <div className="flex flex-col items-center gap-1 shrink-0">
-            <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+            <div className="text-xs text-[var(--md-on-surface-variant)] flex items-center gap-2">
               <span>Crupier</span>
               {onlineState.dealerCards.length > 0 && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
+                  <span className="font-mono-tabular font-bold text-[var(--md-on-surface)]">
                     {onlineState.dealerTotal}
                   </span>
                 </>
@@ -693,7 +693,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
             </div>
             <div className="flex flex-wrap items-center justify-center gap-1.5 min-h-[66px] sm:min-h-[90px]">
               {onlineState.dealerCards.length === 0 ? (
-                <div className="text-xs text-neutral-400">
+                <div className="text-xs text-[var(--md-on-surface-variant)]/80">
                   Los 2 jugadores contra el crupier
                 </div>
               ) : (
@@ -726,15 +726,15 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                   key={seatData.seat}
                   className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition-colors ${
                     isActiveTurn
-                      ? 'border-neutral-900 dark:border-white ring-1 ring-neutral-900 dark:ring-white bg-white dark:bg-[#171717]'
-                      : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-[#171717]/70'
+                      ? 'border-[var(--md-tertiary)] ring-1 ring-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]'
+                      : 'border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/70'
                   }`}
                 >
                   <div className="w-full flex items-center justify-between gap-1 text-[11px]">
-                    <span className="font-bold text-neutral-950 dark:text-white truncate">
+                    <span className="font-bold text-[var(--md-on-surface)] truncate">
                       {isMe ? `Tú (J${seatData.seat + 1})` : `Compañero (J${seatData.seat + 1})`}
                     </span>
-                    <span className="font-mono-tabular text-neutral-500 dark:text-neutral-400 shrink-0">
+                    <span className="font-mono-tabular text-[var(--md-on-surface-variant)] shrink-0">
                       {seatData.bet} X
                     </span>
                   </div>
@@ -750,20 +750,20 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                       ))}
                     </div>
                   ) : (
-                    <div className="h-[64px] sm:h-[88px] flex items-center justify-center text-[11px] font-medium text-neutral-400">
+                    <div className="h-[64px] sm:h-[88px] flex items-center justify-center text-[11px] font-medium text-[var(--md-on-surface-variant)]/80">
                       {seatData.betReady ? 'Apuesta lista' : 'Eligiendo apuesta...'}
                     </div>
                   )}
 
                   {seatData.cards.length > 0 && (
-                    <div className="text-[11px] font-mono-tabular font-bold text-neutral-950 dark:text-white">
+                    <div className="text-[11px] font-mono-tabular font-bold text-[var(--md-on-surface)]">
                       {seatData.total}
                       {seatData.isSoft && seatData.total !== 21 ? ' suave' : ''}
                     </div>
                   )}
 
                   {seatData.outcome && (
-                    <div className="text-[11px] font-bold text-center text-neutral-950 dark:text-white">
+                    <div className="text-[11px] font-bold text-center text-[var(--md-on-surface)]">
                       {seatData.outcome}
                     </div>
                   )}
@@ -778,7 +778,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
           {onlineState.phase === 'betting' && (
             mySeatData.betReady ? (
               <div className="flex items-center gap-2">
-                <div className="flex-1 min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80 flex items-center justify-center text-xs font-semibold text-neutral-700 dark:text-neutral-200 px-3">
+                <div className="flex-1 min-h-[44px] rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/80 flex items-center justify-center text-xs font-semibold text-[var(--md-on-surface-variant)] px-3">
                   Listo ({mySeatData.bet} Xoin) · Esperando al compañero...
                 </div>
                 <button
@@ -787,7 +787,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                     soundService.tap();
                     online.sendAction({ type: 'bj:unready' });
                   }}
-                  className="min-h-[44px] px-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs font-semibold text-neutral-900 dark:text-white shrink-0"
+                  className="min-h-[44px] px-3 rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs font-semibold text-[var(--md-on-surface)] shrink-0"
                 >
                   Cambiar
                 </button>
@@ -805,8 +805,8 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                       }}
                       className={`h-[clamp(34px,5dvh,42px)] px-3 rounded-xl font-mono-tabular text-xs font-semibold border transition-colors ${
                         bet === amount
-                          ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                          : 'bg-white dark:bg-[#171717] border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200'
+                          ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                          : 'bg-[var(--md-surface-container-low)] border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface)]'
                       }`}
                     >
                       {amount}
@@ -820,7 +820,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                     soundService.tap();
                     online.sendAction({ type: 'bj:ready', bet });
                   }}
-                  className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 active:scale-[0.98]"
+                  className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-semibold disabled:opacity-40 active:scale-[0.98]"
                 >
                   Apostar y Listo ({bet} Xoin)
                 </button>
@@ -837,7 +837,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                     soundService.tap();
                     online.sendAction({ type: 'bj:action', action: 'hit' });
                   }}
-                  className="h-[clamp(40px,5.6dvh,48px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs sm:text-sm font-semibold active:scale-[0.98]"
+                  className="h-[clamp(40px,5.6dvh,48px)] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold active:scale-[0.98]"
                 >
                   Pedir carta
                 </button>
@@ -847,7 +847,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                     soundService.step();
                     online.sendAction({ type: 'bj:action', action: 'stand' });
                   }}
-                  className="h-[clamp(40px,5.6dvh,48px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white active:scale-[0.98]"
+                  className="h-[clamp(40px,5.6dvh,48px)] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs sm:text-sm font-semibold text-[var(--md-on-surface)] active:scale-[0.98]"
                 >
                   Plantarse
                 </button>
@@ -858,13 +858,13 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                     soundService.tap();
                     online.sendAction({ type: 'bj:action', action: 'double' });
                   }}
-                  className="h-[clamp(40px,5.6dvh,48px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white disabled:opacity-35 active:scale-[0.98]"
+                  className="h-[clamp(40px,5.6dvh,48px)] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs sm:text-sm font-semibold text-[var(--md-on-surface)] disabled:opacity-35 active:scale-[0.98]"
                 >
                   Doblar
                 </button>
               </div>
             ) : (
-              <div className="h-[clamp(40px,5.8dvh,48px)] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80 flex items-center justify-center text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+              <div className="h-[clamp(40px,5.8dvh,48px)] rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/80 flex items-center justify-center text-xs font-semibold text-[var(--md-on-surface-variant)]">
                 Turno de tu compañero (J{(onlineState.turnSeat ?? 0) + 1})...
               </div>
             )
@@ -878,7 +878,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                 soundService.tap();
                 online.sendAction({ type: 'bj:next_round' });
               }}
-              className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-55 active:scale-[0.98]"
+              className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-semibold disabled:opacity-55 active:scale-[0.98]"
             >
               {mySeatData.nextRoundReady
                 ? `Esperando compañero (${nextReadyCount}/2)`
@@ -911,10 +911,10 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
   return (
     <div className="w-full h-full max-w-3xl mx-auto flex flex-col justify-between py-1 sm:py-2 px-2.5 sm:px-6 overflow-hidden">
       {/* Bank header + Shoe indicator */}
-      <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="shrink-0 flex items-center justify-between gap-2 py-1 border-b border-[var(--md-outline-variant)]/45">
         <div>
-          <div className="text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">Cartera Xoin</div>
-          <div className="font-mono-tabular text-base sm:text-xl font-bold text-neutral-950 dark:text-white leading-tight">
+          <div className="text-[10px] sm:text-[11px] text-[var(--md-on-surface-variant)]">Cartera Xoin</div>
+          <div className="font-mono-tabular text-base sm:text-xl font-bold text-[var(--md-on-surface)] leading-tight">
             {chips.toLocaleString('es-ES')}
           </div>
         </div>
@@ -925,16 +925,16 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
             disabled={phase === 'playing' || phase === 'dealing' || isShuffling}
             onClick={triggerReshuffle}
             title="Barajar mazo"
-            className="min-h-[34px] px-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#171717] flex items-center gap-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 disabled:opacity-50"
+            className="min-h-[34px] px-2.5 rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)] flex items-center gap-2 text-xs font-medium text-[var(--md-on-surface-variant)] disabled:opacity-50"
           >
             <div className="relative w-4 h-5 flex items-center justify-center">
               <span
-                className={`absolute inset-0 rounded-[3px] bg-neutral-900 dark:bg-neutral-200 border border-neutral-950 dark:border-white ${
+                className={`absolute inset-0 rounded-[3px] bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border border-[var(--md-tertiary)] ${
                   isShuffling ? 'animate-shuffle-left' : ''
                 }`}
               />
               <span
-                className={`absolute inset-0 translate-x-0.5 -translate-y-0.5 rounded-[3px] bg-neutral-700 dark:bg-neutral-400 border border-neutral-950 dark:border-white ${
+                className={`absolute inset-0 translate-x-0.5 -translate-y-0.5 rounded-[3px] bg-[var(--md-secondary)] dark:bg-[var(--md-outline-variant)] border border-[var(--md-tertiary)] ${
                   isShuffling ? 'animate-shuffle-right' : ''
                 }`}
               />
@@ -951,7 +951,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                 soundService.win();
                 onChipsChange(storageService.claimRescueXoin('Rescate Blackjack'));
               }}
-              className="min-h-[34px] px-3 rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs font-semibold"
+              className="min-h-[34px] px-3 rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs font-semibold"
             >
               Rescate +50 Xoin
             </button>
@@ -964,22 +964,22 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
         {isShuffling ? (
           <div className="flex flex-col items-center justify-center gap-2 py-4">
             <div className="relative w-20 h-20 flex items-center justify-center">
-              <div className="w-[48px] h-[68px] sm:w-16 sm:h-24 rounded-xl bg-neutral-900 dark:bg-neutral-200 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-left" />
-              <div className="absolute w-[48px] h-[68px] sm:w-16 sm:h-24 rounded-xl bg-neutral-800 dark:bg-neutral-300 border-2 border-neutral-950 dark:border-white shadow-md animate-shuffle-right" />
+              <div className="w-[48px] h-[68px] sm:w-16 sm:h-24 rounded-xl bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border-2 border-[var(--md-tertiary)] shadow-md animate-shuffle-left" />
+              <div className="absolute w-[48px] h-[68px] sm:w-16 sm:h-24 rounded-xl bg-[var(--md-tertiary)] dark:bg-[var(--md-surface-container-highest)] border-2 border-[var(--md-tertiary)] shadow-md animate-shuffle-right" />
             </div>
-            <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+            <span className="text-xs font-semibold text-[var(--md-on-surface-variant)]">
               Barajando mazo...
             </span>
           </div>
         ) : (
           <>
             <div className="flex flex-col items-center gap-1 shrink-0">
-              <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+              <div className="text-xs text-[var(--md-on-surface-variant)] flex items-center gap-2">
                 <span>Banca</span>
                 {dealerCards.length > 0 && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono-tabular font-semibold text-neutral-950 dark:text-white">
+                    <span className="font-mono-tabular font-semibold text-[var(--md-on-surface)]">
                       {dealerVisibleEval}
                     </span>
                   </>
@@ -987,7 +987,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               </div>
               <div className="flex flex-wrap items-center justify-center gap-1.5 min-h-[68px] sm:min-h-[96px]">
                 {dealerCards.length === 0 ? (
-                  <div className="text-xs text-neutral-400">Selecciona tu apuesta y reparte</div>
+                  <div className="text-xs text-[var(--md-on-surface-variant)]/80">Selecciona tu apuesta y reparte</div>
                 ) : (
                   dealerCards.map((c, idx) => (
                     <PlayingCardView
@@ -1011,7 +1011,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                       key={hIdx}
                       className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-colors ${
                         isActive
-                          ? 'ring-2 ring-neutral-900 dark:ring-white bg-white/60 dark:bg-[#171717]/60'
+                          ? 'ring-2 ring-[var(--md-tertiary)] bg-[var(--md-surface-container-low)]/60'
                           : ''
                       }`}
                     >
@@ -1020,10 +1020,10 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                           <PlayingCardView key={cIdx} card={c} />
                         ))}
                       </div>
-                      <div className="text-xs text-neutral-600 dark:text-neutral-300 flex items-center gap-1.5 sm:gap-2">
+                      <div className="text-xs text-[var(--md-on-surface-variant)] flex items-center gap-1.5 sm:gap-2">
                         <span>{hands.length > 1 ? `Mano ${hIdx + 1}` : 'Tu mano'}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono-tabular font-bold text-neutral-950 dark:text-white">
+                        <span className="font-mono-tabular font-bold text-[var(--md-on-surface)]">
                           {ev.total}
                           {ev.isSoft && ev.total !== 21 ? ' suave' : ''}
                         </span>
@@ -1031,7 +1031,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                         <span className="font-mono-tabular">{hand.bet} Xoin</span>
                       </div>
                       {hand.outcome && (
-                        <div className="text-xs font-bold text-neutral-950 dark:text-white">
+                        <div className="text-xs font-bold text-[var(--md-on-surface)]">
                           {hand.outcome}
                         </div>
                       )}
@@ -1047,7 +1047,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
       {/* Controls */}
       <div className="shrink-0 space-y-1.5 pb-0.5">
         {phase === 'dealing' ? (
-          <div className="h-[clamp(40px,5.8dvh,48px)] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-[#171717]/80 flex items-center justify-center text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+          <div className="h-[clamp(40px,5.8dvh,48px)] rounded-xl border border-[var(--md-outline-variant)]/45 bg-[var(--md-surface-container-low)]/80 flex items-center justify-center text-xs font-semibold text-[var(--md-on-surface-variant)]">
             {isShuffling ? 'Barajando cartas...' : 'Repartiendo cartas...'}
           </div>
         ) : phase === 'playing' ? (
@@ -1055,14 +1055,14 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
             <button
               type="button"
               onClick={hit}
-              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-xs sm:text-sm font-semibold active:scale-[0.98]"
+              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-xs sm:text-sm font-semibold active:scale-[0.98]"
             >
               Pedir carta
             </button>
             <button
               type="button"
               onClick={stand}
-              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white active:scale-[0.98]"
+              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs sm:text-sm font-semibold text-[var(--md-on-surface)] active:scale-[0.98]"
             >
               Plantarse
             </button>
@@ -1070,7 +1070,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               type="button"
               disabled={!canDouble}
               onClick={doubleDown}
-              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white disabled:opacity-35 active:scale-[0.98]"
+              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs sm:text-sm font-semibold text-[var(--md-on-surface)] disabled:opacity-35 active:scale-[0.98]"
             >
               Doblar
             </button>
@@ -1078,7 +1078,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               type="button"
               disabled={!canSplit}
               onClick={split}
-              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#171717] text-xs sm:text-sm font-semibold text-neutral-950 dark:text-white disabled:opacity-35 active:scale-[0.98]"
+              className="h-[clamp(38px,5.5dvh,46px)] rounded-xl border border-[var(--md-outline-variant)]/65 bg-[var(--md-surface-container-low)] text-xs sm:text-sm font-semibold text-[var(--md-on-surface)] disabled:opacity-35 active:scale-[0.98]"
             >
               Dividir
             </button>
@@ -1096,8 +1096,8 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
                   }}
                   className={`h-[clamp(34px,5.2dvh,44px)] px-3 rounded-xl font-mono-tabular text-xs font-semibold border transition-colors ${
                     bet === amount
-                      ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                      : 'bg-white dark:bg-[#171717] border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200'
+                      ? 'bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] border-[var(--md-tertiary)]'
+                      : 'bg-[var(--md-surface-container-low)] border-[var(--md-outline-variant)]/65 text-[var(--md-on-surface)]'
                   }`}
                 >
                   {amount}
@@ -1108,7 +1108,7 @@ export const BlackjackGame: React.FC<BlackjackGameProps> = ({
               type="button"
               disabled={chips < bet}
               onClick={deal}
-              className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 text-sm font-semibold disabled:opacity-40 active:scale-[0.98] transition-transform"
+              className="w-full h-[clamp(40px,5.8dvh,48px)] rounded-xl bg-[var(--md-tertiary)] text-[var(--md-on-tertiary)] text-sm font-semibold disabled:opacity-40 active:scale-[0.98] transition-transform"
             >
               {phase === 'settled' ? `Nueva mano (${bet} Xoin)` : `Repartir (${bet} Xoin)`}
             </button>
